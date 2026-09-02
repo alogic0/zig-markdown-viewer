@@ -126,9 +126,45 @@
     }
   }
 
-  function selectSourceRange(selection) {
+  function revealActiveSearchMatch() {
+    if (state.searchActive === null) return false;
+    const match = sourceHighlight.querySelector(
+      `.zig-editor-search-match[data-search-index="${state.searchActive}"]`
+    );
+    if (!match) return false;
+
+    const sourceRect = sourceInput.getBoundingClientRect();
+    const matchRect = match.getBoundingClientRect();
+    const gutterRect = sourceLineNumbers.getBoundingClientRect();
+    const margin = 10;
+    const visibleTop = sourceRect.top + margin;
+    const visibleBottom = sourceRect.top + sourceInput.clientHeight - margin;
+    const visibleLeft = Math.max(sourceRect.left, gutterRect.right) + margin;
+    const visibleRight = sourceRect.left + sourceInput.clientWidth - margin;
+
+    let verticalDelta = 0;
+    if (matchRect.height > visibleBottom - visibleTop || matchRect.top < visibleTop) {
+      verticalDelta = matchRect.top - visibleTop;
+    } else if (matchRect.bottom > visibleBottom) {
+      verticalDelta = matchRect.bottom - visibleBottom;
+    }
+
+    let horizontalDelta = 0;
+    if (matchRect.width > visibleRight - visibleLeft || matchRect.left < visibleLeft) {
+      horizontalDelta = matchRect.left - visibleLeft;
+    } else if (matchRect.right > visibleRight) {
+      horizontalDelta = matchRect.right - visibleRight;
+    }
+
+    sourceInput.scrollTop += verticalDelta;
+    sourceInput.scrollLeft += horizontalDelta;
+    syncSourceScroll();
+    return true;
+  }
+
+  function selectSourceRange(selection, revealSearchMatch = false) {
     sourceInput.setSelectionRange(selection.start, selection.end);
-    revealSourceOffset(selection.end);
+    if (!revealSearchMatch || !revealActiveSearchMatch()) revealSourceOffset(selection.end);
   }
 
   function renderNow() {
@@ -308,7 +344,7 @@
       state.searchTruncated = result.truncated;
       updateSearchStatus();
       renderSourceHighlight();
-      if (selectMatch && result.active !== null) selectSourceRange(result.selection);
+      if (selectMatch && result.active !== null) selectSourceRange(result.selection, true);
     } catch (error) {
       resetSearchState();
       updateSearchStatus(error.message, true);
@@ -323,7 +359,7 @@
     state.searchActive = result.active;
     updateSearchStatus();
     updateActiveSearchHighlights();
-    selectSourceRange(result.selection);
+    selectSourceRange(result.selection, true);
   }
 
   function openSearch() {

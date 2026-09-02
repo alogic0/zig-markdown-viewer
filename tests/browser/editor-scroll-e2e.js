@@ -29,8 +29,9 @@
     assert(source.value.length > 0, 'editor did not initialize');
 
     source.value = Array.from({ length: 100 }, (_, index) =>
-      `## Heading ${index + 1}\n\nParagraph ${index + 1} with enough text to render.\n`
-    ).join('\n');
+      `## Heading ${index + 1}${index === 0 || index === 89 ? ' ScrollTarget' : ''}` +
+      `\n\nParagraph ${index + 1} with enough text to render.\n`
+    ).join('\n') + `\nHorizontalTarget\n${'x'.repeat(240)} HorizontalTarget\n`;
     source.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(300);
 
@@ -103,6 +104,7 @@
     const searchQuery = document.querySelector('#editor-search-query');
     const searchRegex = document.querySelector('#editor-search-regex');
     const searchStatus = document.querySelector('#editor-search-status');
+    const searchNext = document.querySelector('#editor-search-next');
     assert(!searchBar.hidden, 'custom search bar did not open');
     assert(document.activeElement === searchQuery, 'search query did not receive focus');
 
@@ -143,6 +145,50 @@
       'next match was not selected in the source'
     );
 
+    searchRegex.checked = false;
+    searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
+    source.setSelectionRange(0, 0);
+    source.scrollTop = 0;
+    searchQuery.value = 'ScrollTarget';
+    searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(25);
+    assert(searchStatus.textContent === '1 of 2', 'vertical reveal search setup failed');
+    searchNext.click();
+    await wait(25);
+    const verticalMatch = document.querySelector('.zig-editor-search-match.is-active');
+    const verticalSourceRect = source.getBoundingClientRect();
+    const verticalMatchRect = verticalMatch.getBoundingClientRect();
+    assert(source.scrollTop > 0, 'Next did not scroll down to the distant match');
+    assert(
+      verticalMatchRect.top >= verticalSourceRect.top &&
+        verticalMatchRect.bottom <= verticalSourceRect.top + source.clientHeight,
+      'Next left the distant match below the visible source area'
+    );
+
+    source.setSelectionRange(0, 0);
+    source.scrollLeft = 0;
+    searchQuery.value = 'HorizontalTarget';
+    searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(25);
+    assert(searchStatus.textContent === '1 of 2', 'horizontal reveal search setup failed');
+    searchNext.click();
+    await wait(25);
+    const horizontalMatch = document.querySelector('.zig-editor-search-match.is-active');
+    const horizontalSourceRect = source.getBoundingClientRect();
+    const horizontalMatchRect = horizontalMatch.getBoundingClientRect();
+    const gutterRect = lineNumbers.getBoundingClientRect();
+    assert(source.scrollLeft > 0, 'Next did not scroll across the long source line');
+    assert(
+      horizontalMatchRect.left >= gutterRect.right - 1 &&
+        horizontalMatchRect.right <= horizontalSourceRect.left + source.clientWidth + 1,
+      `Next left the long-line match outside the visible source area ` +
+        `(${horizontalMatchRect.left}-${horizontalMatchRect.right}, ` +
+        `${gutterRect.right}-${horizontalSourceRect.left + source.clientWidth}, ` +
+        `scroll ${source.scrollLeft})`
+    );
+
+    searchRegex.checked = true;
+    searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
     searchQuery.value = '[';
     searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(25);

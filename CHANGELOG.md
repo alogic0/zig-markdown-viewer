@@ -32,6 +32,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   from the other highlighted results.
 - Rendered search-result text in a fixed dark color for contrast against both
   yellow highlight strengths.
+- Kept the active editor search result inside the visible source viewport when
+  next/previous navigation moves vertically or across long lines.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 
