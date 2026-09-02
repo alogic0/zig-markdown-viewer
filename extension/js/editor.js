@@ -11,6 +11,9 @@
   const searchStatus = document.querySelector('#editor-search-status');
   const searchPrevious = document.querySelector('#editor-search-previous');
   const searchNext = document.querySelector('#editor-search-next');
+  const replaceQuery = document.querySelector('#editor-replace-query');
+  const replaceOne = document.querySelector('#editor-replace-one');
+  const replaceAll = document.querySelector('#editor-replace-all');
   const editorUrl = new URL(location.href);
   const initialUrl = editorUrl.searchParams.get('url') || '';
   const rawReturnTabId = editorUrl.searchParams.get('returnTab');
@@ -304,7 +307,7 @@
     };
   }
 
-  function updateSearchStatus(message = null, isError = false) {
+  function updateSearchStatus(message = null, isError = false, invalidQuery = isError) {
     const count = state.searchMatches.length;
     const suffix = state.searchTruncated ? '+' : '';
     searchStatus.textContent = message ?? (
@@ -313,9 +316,11 @@
         : `${state.searchActive + 1} of ${count}${suffix}`
     );
     searchStatus.classList.toggle('is-error', isError);
-    searchQuery.setAttribute('aria-invalid', String(isError));
-    searchPrevious.disabled = count === 0 || isError;
-    searchNext.disabled = count === 0 || isError;
+    searchQuery.setAttribute('aria-invalid', String(invalidQuery));
+    searchPrevious.disabled = count === 0 || invalidQuery;
+    searchNext.disabled = count === 0 || invalidQuery;
+    replaceOne.disabled = count === 0 || invalidQuery;
+    replaceAll.disabled = count === 0 || invalidQuery;
   }
 
   function resetSearchState() {
@@ -362,7 +367,25 @@
     selectSourceRange(result.selection, true);
   }
 
-  function openSearch() {
+  function substitute(replaceEveryMatch) {
+    if (!state.renderer || state.searchMatches.length === 0) return;
+    try {
+      const result = state.renderer.substituteEditor(replaceQuery.value, replaceEveryMatch);
+      if (result.count === 0) return;
+      sourceInput.value = result.source;
+      sourceInput.setSelectionRange(result.selection.start, result.selection.end);
+      renderLineNumbers();
+      updateDocumentState();
+      updateSearch();
+      const remainingStatus = searchStatus.textContent;
+      updateSearchStatus(`${result.count} replaced · ${remainingStatus}`);
+      scheduleRender();
+    } catch (error) {
+      updateSearchStatus(error.message, true, false);
+    }
+  }
+
+  function openSearch(focusReplacement = false) {
     const wasOpen = state.searchOpen;
     state.searchOpen = true;
     searchBar.hidden = false;
@@ -373,8 +396,9 @@
       }
       updateSearch();
     }
-    searchQuery.focus();
-    searchQuery.select();
+    const target = focusReplacement ? replaceQuery : searchQuery;
+    target.focus();
+    target.select();
   }
 
   function closeSearch() {
@@ -559,6 +583,11 @@
       openSearch();
       return;
     }
+    if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'h') {
+      event.preventDefault();
+      openSearch(true);
+      return;
+    }
     if (state.searchOpen && event.key === 'F3' && !primary && !event.altKey) {
       event.preventDefault();
       moveSearch(event.shiftKey);
@@ -577,6 +606,21 @@
       event.preventDefault();
       event.stopPropagation();
       moveSearch(event.shiftKey);
+    }
+  }
+
+  function handleReplaceKeydown(event) {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSearch();
+      return;
+    }
+    if (event.key === 'Enter' && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      substitute(event.ctrlKey || event.metaKey);
     }
   }
 
@@ -662,11 +706,14 @@
     searchBar.addEventListener('submit', event => event.preventDefault());
     searchQuery.addEventListener('input', () => updateSearch());
     searchQuery.addEventListener('keydown', handleSearchKeydown);
+    replaceQuery.addEventListener('keydown', handleReplaceKeydown);
     for (const option of searchBar.querySelectorAll('.zig-editor-search-option input')) {
       option.addEventListener('change', () => updateSearch());
     }
     searchPrevious.addEventListener('click', () => moveSearch(true));
     searchNext.addEventListener('click', () => moveSearch(false));
+    replaceOne.addEventListener('click', () => substitute(false));
+    replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
     document.querySelector('#toggle-mode').addEventListener('click', () => {
       setMode(state.mode === 'insert' ? 'navigation' : 'insert');

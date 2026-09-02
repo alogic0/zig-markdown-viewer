@@ -31,6 +31,9 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editor, /id="editor-search-case"[^>]*type="checkbox"/);
   assert.match(editor, /id="editor-search-word"[^>]*type="checkbox"/);
   assert.match(editor, /id="editor-search-regex"[^>]*type="checkbox"/);
+  assert.match(editor, /id="editor-replace-query"[^>]*type="text"/);
+  assert.match(editor, /id="editor-replace-one"[^>]*>Replace</);
+  assert.match(editor, /id="editor-replace-all"[^>]*>Replace All</);
   assert.match(editor, /src="js\/sanitizer\.js"/);
   assert.doesNotMatch(editor, /editor-keymap/);
   assert.doesNotMatch(editor, /<script(?![^>]+src=)/);
@@ -48,7 +51,9 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorStyles, /#zig-md-document::\-webkit-scrollbar \{[^}]*width: 0;/s);
   assert.match(editorScript, /state\.renderer\.moveEditor\(command\)/);
   assert.match(editorScript, /state\.renderer\.searchEditor\(query, searchOptions\(\)\)/);
+  assert.match(editorScript, /state\.renderer\.substituteEditor\(replaceQuery\.value, replaceEveryMatch\)/);
   assert.match(editorScript, /event\.key\.toLowerCase\(\) === 'f'/);
+  assert.match(editorScript, /event\.key\.toLowerCase\(\) === 'h'/);
   assert.match(editorScript, /NodeFilter\.SHOW_TEXT/);
   assert.match(editorScript, /state\.renderer\?\.setEditorSource/);
   assert.match(editorScript, /showOpenFilePicker/);

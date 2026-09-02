@@ -9,6 +9,8 @@
     5: 'Invalid regular expression.',
     6: 'Search patterns are limited to 4096 UTF-8 bytes.',
     7: 'Regular expression is too complex.',
+    8: 'Replace All is unavailable when search results are truncated.',
+    9: 'The substituted document is too large for the editor.',
   };
   const editorCommands = Object.freeze({
     left: 1,
@@ -100,6 +102,26 @@
       this.exports.editorClearSearch();
     }
 
+    substituteEditor(replacement, replaceAll) {
+      const bytes = this.encoder.encode(replacement);
+      return this.withInput(bytes, () => {
+        const count = this.exports.editorSubstitute(bytes.length, replaceAll ? 1 : 0);
+        if (this.exports.errorCode() !== 0) this.throwLastError();
+        const sourceLength = this.exports.editorSourceLength();
+        const sourcePointer = this.exports.editorSourcePointer();
+        return {
+          count,
+          source: this.decoder.decode(
+            new Uint8Array(this.exports.memory.buffer, sourcePointer, sourceLength)
+          ),
+          selection: {
+            start: this.exports.editorSelectionStart(),
+            end: this.exports.editorSelectionEnd(),
+          },
+        };
+      });
+    }
+
     editorSearchState() {
       const count = this.exports.editorSearchMatchCount();
       const activeValue = this.exports.editorSearchActiveIndex();
@@ -130,7 +152,9 @@
       if (bytes.length !== 0 && sourcePointer === 0) this.throwLastError();
 
       try {
-        new Uint8Array(this.exports.memory.buffer, sourcePointer, bytes.length).set(bytes);
+        if (bytes.length !== 0) {
+          new Uint8Array(this.exports.memory.buffer, sourcePointer, bytes.length).set(bytes);
+        }
         return operation();
       } finally {
         this.exports.releaseSource();

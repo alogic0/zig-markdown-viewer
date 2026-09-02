@@ -20,6 +20,7 @@ pub const SearchMatch = struct {
 };
 
 pub const SearchError = error{ OutOfMemory, InvalidPattern, PatternTooLong, PatternTooComplex };
+pub const SubstituteError = error{ OutOfMemory, InvalidUtf8, TooManyMatches, DocumentTooLarge };
 
 pub const Command = enum(u32) {
     left = 1,
@@ -216,6 +217,60 @@ pub const State = struct {
         self.search_active = next;
         self.selectSearchMatch(next);
         return true;
+    }
+
+    /// Replaces either the active match or every complete stored match with
+    /// literal UTF-8 text. Search options are already reflected in the stored
+    /// ranges, so mutation does not need to recompile the query.
+    pub fn substitute(self: *State, replacement: []const u8, replace_all: bool) SubstituteError!usize {
+        if (!std.unicode.utf8ValidateSlice(replacement)) return error.InvalidUtf8;
+        if (self.search_matches.len == 0) return 0;
+        if (replace_all and self.search_truncated) return error.TooManyMatches;
+
+        const active = self.search_active orelse 0;
+        if (active >= self.search_matches.len) return 0;
+        const targets = if (replace_all)
+            self.search_matches
+        else
+            self.search_matches[active .. active + 1];
+        const replaced_count = targets.len;
+
+        var new_length: u64 = self.source.len;
+        for (targets) |target| {
+            new_length -= target.end_byte - target.start_byte;
+            new_length += replacement.len;
+        }
+        if (new_length > std.math.maxInt(u32)) return error.DocumentTooLarge;
+        const output_length: usize = @intCast(new_length);
+
+        const updated = if (output_length == 0)
+            @as([]u8, &.{})
+        else
+            try self.allocator.alloc(u8, output_length);
+        errdefer if (updated.len != 0) self.allocator.free(updated);
+
+        var read_offset: usize = 0;
+        var write_offset: usize = 0;
+        var replacement_end: usize = 0;
+        for (targets) |target| {
+            const prefix = self.source[read_offset..target.start_byte];
+            @memcpy(updated[write_offset..][0..prefix.len], prefix);
+            write_offset += prefix.len;
+            @memcpy(updated[write_offset..][0..replacement.len], replacement);
+            write_offset += replacement.len;
+            replacement_end = write_offset;
+            read_offset = target.end_byte;
+        }
+        const suffix = self.source[read_offset..];
+        @memcpy(updated[write_offset..][0..suffix.len], suffix);
+
+        const previous = self.source;
+        self.source = updated;
+        if (previous.len != 0) self.allocator.free(previous);
+        self.anchor = replacement_end;
+        self.focus = replacement_end;
+        self.clearSearch();
+        return replaced_count;
     }
 
     fn selectSearchMatch(self: *State, index: usize) void {
@@ -492,4 +547,47 @@ test "reports invalid and oversized search patterns" {
         error.PatternTooComplex,
         state.search("a{5000}", .{ .case_sensitive = true, .regex = true }),
     );
+}
+
+test "substitutes the active match and then all remaining matches" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("Cat cat scatter CAT 😀 cat", 0, 0);
+    try state.search("cat", .{ .whole_word = true });
+    try std.testing.expectEqual(@as(usize, 1), try state.substitute("dog", false));
+    try std.testing.expectEqualStrings("dog cat scatter CAT 😀 cat", state.source);
+    try std.testing.expectEqual(@as(usize, 3), state.selectionEndUtf16());
+    try std.testing.expectEqual(@as(usize, 0), state.search_matches.len);
+
+    try state.search("cat", .{ .whole_word = true });
+    try std.testing.expectEqual(@as(usize, 3), try state.substitute("🐶", true));
+    try std.testing.expectEqualStrings("dog 🐶 scatter 🐶 😀 🐶", state.source);
+    try std.testing.expectEqual(@as(usize, 0), state.search_matches.len);
+    try std.testing.expectEqual(@as(usize, 23), state.selectionEndUtf16());
+}
+
+test "guards substitution input and truncated replace-all operations" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("one one", 0, 0);
+    try state.search("one", .{});
+    try std.testing.expectError(error.InvalidUtf8, state.substitute("\xff", false));
+    try std.testing.expectEqualStrings("one one", state.source);
+
+    state.search_truncated = true;
+    try std.testing.expectError(error.TooManyMatches, state.substitute("two", true));
+    try std.testing.expectEqualStrings("one one", state.source);
+
+    state.search_truncated = false;
+    try state.setSourceUtf16("a1 b22", 0, 0);
+    try state.search("[0-9]", .{ .case_sensitive = true, .regex = true });
+    try std.testing.expectEqual(@as(usize, 3), try state.substitute("$1", true));
+    try std.testing.expectEqualStrings("a$1 b$1$1", state.source);
+
+    try state.setSourceUtf16("x", 0, 0);
+    try state.search("x", .{});
+    try std.testing.expectEqual(@as(usize, 1), try state.substitute("", true));
+    try std.testing.expectEqualStrings("", state.source);
 }

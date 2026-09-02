@@ -68,6 +68,8 @@ const ErrorCode = enum(u32) {
     invalid_pattern = 5,
     pattern_too_long = 6,
     pattern_too_complex = 7,
+    too_many_matches = 8,
+    document_too_large = 9,
 };
 
 /// Reserves a source buffer in WebAssembly memory. A later call invalidates
@@ -238,6 +240,35 @@ export fn editorSearchMove(backward: u32) u32 {
 
 export fn editorClearSearch() void {
     editor_state.clearSearch();
+}
+
+/// Replaces the active search match, or every stored match, with the literal
+/// UTF-8 replacement in the shared input buffer.
+export fn editorSubstitute(length: u32, replace_all: u32) u32 {
+    last_error = .none;
+    if (length > input.len or replace_all > 1) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    const replaced = editor_state.substitute(input[0..length], replace_all == 1) catch |err| {
+        last_error = switch (err) {
+            error.OutOfMemory => .out_of_memory,
+            error.InvalidUtf8 => .invalid_input,
+            error.TooManyMatches => .too_many_matches,
+            error.DocumentTooLarge => .document_too_large,
+        };
+        return 0;
+    };
+    return @intCast(replaced);
+}
+
+export fn editorSourcePointer() u32 {
+    if (editor_state.source.len == 0) return 0;
+    return @intCast(@intFromPtr(editor_state.source.ptr));
+}
+
+export fn editorSourceLength() u32 {
+    return @intCast(editor_state.source.len);
 }
 
 export fn releaseEditor() void {

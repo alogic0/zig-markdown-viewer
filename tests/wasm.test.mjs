@@ -48,6 +48,9 @@ test('exports the browser ABI', () => {
     'editorSearchTruncated',
     'editorSearchMove',
     'editorClearSearch',
+    'editorSubstitute',
+    'editorSourcePointer',
+    'editorSourceLength',
     'renderedLength',
     'errorCode',
     'releaseSource',
@@ -127,6 +130,43 @@ test('searches editor text through the vendored Zig regex engine', () => {
     /Regular expression is too complex/
   );
   browserRenderer.clearEditorSearch();
+});
+
+test('substitutes editor search matches through Zig', () => {
+  browserRenderer.setEditorSource('Cat cat scatter CAT 😀 cat', 0, 0);
+  browserRenderer.searchEditor('cat', {
+    caseSensitive: false,
+    wholeWord: true,
+    regex: false,
+  });
+  assert.deepEqual(browserRenderer.substituteEditor('dog', false), {
+    count: 1,
+    source: 'dog cat scatter CAT 😀 cat',
+    selection: { start: 3, end: 3 },
+  });
+
+  browserRenderer.searchEditor('cat', {
+    caseSensitive: false,
+    wholeWord: true,
+    regex: false,
+  });
+  assert.deepEqual(browserRenderer.substituteEditor('🐶', true), {
+    count: 3,
+    source: 'dog 🐶 scatter 🐶 😀 🐶',
+    selection: { start: 23, end: 23 },
+  });
+
+  browserRenderer.setEditorSource('x', 0, 0);
+  browserRenderer.searchEditor('x', {
+    caseSensitive: true,
+    wholeWord: false,
+    regex: false,
+  });
+  assert.deepEqual(browserRenderer.substituteEditor('', true), {
+    count: 1,
+    source: '',
+    selection: { start: 0, end: 0 },
+  });
 });
 
 test('highlights complete source files through WebAssembly', () => {

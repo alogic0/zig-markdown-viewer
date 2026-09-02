@@ -202,6 +202,51 @@
     assert(searchBar.hidden, 'Escape did not close custom search');
     assert(document.activeElement === source, 'closing search did not restore editor focus');
 
+    source.setSelectionRange(0, 0);
+    const substituteShortcut = new KeyboardEvent('keydown', {
+      key: 'h',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    assert(!window.dispatchEvent(substituteShortcut), 'Ctrl+H did not prevent browser history');
+    const replaceQuery = document.querySelector('#editor-replace-query');
+    const replaceOne = document.querySelector('#editor-replace-one');
+    const replaceAll = document.querySelector('#editor-replace-all');
+    assert(!searchBar.hidden, 'substitute shortcut did not open custom search');
+    assert(document.activeElement === replaceQuery, 'replacement field did not receive focus');
+
+    searchRegex.checked = false;
+    searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
+    searchQuery.value = 'ScrollTarget';
+    searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
+    replaceQuery.value = 'ChangedTarget';
+    await wait(25);
+    replaceOne.click();
+    await wait(25);
+    assert(searchStatus.textContent === '1 replaced · 1 of 1', 'Replace status is incorrect');
+    assert(
+      source.value.includes('ScrollTarget') && source.value.includes('ChangedTarget'),
+      'Replace did not mutate only the active match'
+    );
+    replaceAll.click();
+    await wait(180);
+    assert(searchStatus.textContent === '1 replaced · No results', 'Replace All status is incorrect');
+    assert(!source.value.includes('ScrollTarget'), 'Replace All left a matching occurrence');
+    assert(
+      source.value.match(/ChangedTarget/g)?.length === 2,
+      'substitution did not preserve both replacement values'
+    );
+    assert(
+      lineNumbers.textContent.split('\n').length === expectedLineCount,
+      'substitution changed line-number alignment'
+    );
+    assert(
+      document.querySelector('#zig-editor-state').textContent === 'Unsaved changes',
+      'substitution did not mark the document dirty'
+    );
+    assert(preview.textContent.includes('ChangedTarget'), 'substitution did not refresh preview');
+
     document.title = 'editor-scroll-e2e: pass';
   }
 

@@ -27,25 +27,34 @@
       </header>
 
       <form id="editor-search" class="zig-editor-search" role="search" hidden>
-        <label class="zig-editor-search-field">
-          <input id="editor-search-query" type="search" aria-label="Find in Markdown" autocomplete="off" spellcheck="false" placeholder="Find in Markdown">
-        </label>
-        <output id="editor-search-status" aria-live="polite">Type to search</output>
-        <button id="editor-search-previous" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
-        <button id="editor-search-next" type="button" title="Next match (Enter)" aria-label="Next match">↓</button>
-        <label class="zig-editor-search-option" title="Match uppercase and lowercase exactly">
-          <input id="editor-search-case" type="checkbox">
-          <span>Case</span>
-        </label>
-        <label class="zig-editor-search-option" title="Match complete Unicode words only">
-          <input id="editor-search-word" type="checkbox">
-          <span>Word</span>
-        </label>
-        <label class="zig-editor-search-option" title="Interpret the query as a regular expression">
-          <input id="editor-search-regex" type="checkbox">
-          <span>Regex</span>
-        </label>
-        <button id="editor-search-close" type="button" title="Close search (Escape)" aria-label="Close search">×</button>
+        <div class="zig-editor-search-row">
+          <label class="zig-editor-search-field">
+            <input id="editor-search-query" type="search" aria-label="Find in Markdown" autocomplete="off" spellcheck="false" placeholder="Find in Markdown">
+          </label>
+          <output id="editor-search-status" aria-live="polite">Type to search</output>
+          <button id="editor-search-previous" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
+          <button id="editor-search-next" type="button" title="Next match (Enter)" aria-label="Next match">↓</button>
+          <label class="zig-editor-search-option" title="Match uppercase and lowercase exactly">
+            <input id="editor-search-case" type="checkbox">
+            <span>Case</span>
+          </label>
+          <label class="zig-editor-search-option" title="Match complete Unicode words only">
+            <input id="editor-search-word" type="checkbox">
+            <span>Word</span>
+          </label>
+          <label class="zig-editor-search-option" title="Interpret the query as a regular expression">
+            <input id="editor-search-regex" type="checkbox">
+            <span>Regex</span>
+          </label>
+          <button id="editor-search-close" type="button" title="Close search (Escape)" aria-label="Close search">×</button>
+        </div>
+        <div class="zig-editor-replace-row">
+          <label class="zig-editor-replace-field">
+            <input id="editor-replace-query" type="text" aria-label="Replace with literal text" autocomplete="off" spellcheck="false" placeholder="Replace with literal text">
+          </label>
+          <button id="editor-replace-one" type="button" title="Replace current match (Enter in replacement field)">Replace</button>
+          <button id="editor-replace-all" type="button" title="Replace every match (Ctrl/Command+Enter in replacement field)">Replace All</button>
+        </div>
       </form>
 
       <main class="zig-editor-workspace">
@@ -75,7 +84,7 @@
 
       <footer class="zig-editor-help">
         <span id="editor-mode" class="is-insert">INSERT</span>
-        <span>Ctrl/⌘+F search · Esc navigation · i insert · h/j/k/l move · w/b words · 0/$ line · gg/G document · {/} headings</span>
+        <span>Ctrl/⌘+F search · Ctrl/⌘+H substitute · Esc navigation · i insert · h/j/k/l move · w/b words · 0/$ line · gg/G document · {/} headings</span>
       </footer>
     </div>
 

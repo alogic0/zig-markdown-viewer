@@ -19,6 +19,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   regex parser and NFA/VM engine.
 - A responsive editor line-number gutter that remains aligned while the source
   scrolls and expands for documents with larger line counts.
+- Zig/Wasm-backed search substitution with active-match and replace-all modes,
+  literal Unicode replacements, live result updates, and a `Ctrl/Command+H`
+  shortcut.
 
 ### Fixed
 
@@ -34,6 +37,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   yellow highlight strengths.
 - Kept the active editor search result inside the visible source viewport when
   next/previous navigation moves vertically or across long lines.
+- Avoided constructing an invalid JavaScript memory view when an editor or
+  replacement operation sends an empty buffer to Wasm.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 
