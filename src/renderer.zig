@@ -242,8 +242,8 @@ export fn editorClearSearch() void {
     editor_state.clearSearch();
 }
 
-/// Replaces the active search match, or every stored match, with the literal
-/// UTF-8 replacement in the shared input buffer.
+/// Replaces the active search match, or every stored match, expanding numbered
+/// capture references for regex searches in the shared input buffer.
 export fn editorSubstitute(length: u32, replace_all: u32) u32 {
     last_error = .none;
     if (length > input.len or replace_all > 1) {

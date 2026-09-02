@@ -51,7 +51,7 @@
         </div>
         <div id="editor-replace-row" class="zig-editor-replace-row" hidden>
           <label class="zig-editor-replace-field">
-            <input id="editor-replace-query" type="text" aria-label="Replace with literal text" autocomplete="off" spellcheck="false" placeholder="Replace with literal text">
+            <input id="editor-replace-query" type="text" aria-label="Replace; use dollar one, dollar two, and so on for regex groups" autocomplete="off" spellcheck="false" placeholder="Replace ($1, $2, …)" title="Use $1, $2, and so on for regex groups; $$ inserts a literal dollar sign">
           </label>
           <button id="editor-replace-one" type="button" title="Replace current match (Enter in replacement field)">Replace</button>
           <button id="editor-replace-all" type="button" title="Replace every match (Ctrl/Command+Enter in replacement field)">Replace All</button>

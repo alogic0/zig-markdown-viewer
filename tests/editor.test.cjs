@@ -36,6 +36,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editor, /id="editor-replace-toggle"[^>]*aria-pressed="false"/);
   assert.match(editor, /id="editor-replace-row"[^>]*hidden/);
   assert.match(editor, /id="editor-replace-query"[^>]*type="text"/);
+  assert.match(editor, /id="editor-replace-query"[^>]*placeholder="Replace \(\$1, \$2, …\)"/);
   assert.match(editor, /id="editor-replace-one"[^>]*>Replace</);
   assert.match(editor, /id="editor-replace-all"[^>]*>Replace All</);
   assert.match(editor, /src="js\/sanitizer\.js"/);

@@ -20,8 +20,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - A responsive editor line-number gutter that remains aligned while the source
   scrolls and expands for documents with larger line counts.
 - Zig/Wasm-backed search substitution with active-match and replace-all modes,
-  literal Unicode replacements, live result updates, and a `Ctrl/Command+H`
-  shortcut.
+  literal Unicode replacements, numbered regex capture references (`$0`, `$1`,
+  `$2`, …), live result updates, and a `Ctrl/Command+H` shortcut.
 
 ### Fixed
 

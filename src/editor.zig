@@ -17,6 +17,7 @@ pub const SearchMatch = struct {
     end_byte: usize,
     start_utf16: usize,
     end_utf16: usize,
+    groups: []regex.vm.Capture,
 };
 
 pub const SearchError = error{ OutOfMemory, InvalidPattern, PatternTooLong, PatternTooComplex };
@@ -45,6 +46,7 @@ pub const State = struct {
     search_matches: []SearchMatch = &.{},
     search_active: ?usize = null,
     search_truncated: bool = false,
+    search_regex: bool = false,
 
     pub fn init(allocator: std.mem.Allocator) State {
         return .{ .allocator = allocator };
@@ -52,7 +54,7 @@ pub const State = struct {
 
     pub fn deinit(self: *State) void {
         if (self.source.len != 0) self.allocator.free(self.source);
-        if (self.search_matches.len != 0) self.allocator.free(self.search_matches);
+        self.clearSearch();
         self.* = .{ .allocator = self.allocator };
     }
 
@@ -139,9 +141,11 @@ pub const State = struct {
             else => return error.InvalidPattern,
         };
         defer compiled.deinit();
+        self.search_regex = options.regex;
 
         var matches: std.ArrayList(SearchMatch) = .empty;
         defer matches.deinit(self.allocator);
+        errdefer for (matches.items) |match| self.allocator.free(match.groups);
 
         var offset: usize = 0;
         while (offset <= self.source.len) {
@@ -162,20 +166,26 @@ pub const State = struct {
                 found.deinit(self.allocator);
                 return error.InvalidPattern;
             };
-            found.deinit(self.allocator);
             if (!options.whole_word or
                 (isWordBoundary(self.source, start) and isWordBoundary(self.source, end)))
             {
                 if (matches.items.len == max_search_matches) {
+                    found.deinit(self.allocator);
                     self.search_truncated = true;
                     break;
                 }
-                try matches.append(self.allocator, .{
+                matches.append(self.allocator, .{
                     .start_byte = start,
                     .end_byte = end,
                     .start_utf16 = utf16OffsetForByte(self.source, start),
                     .end_utf16 = utf16OffsetForByte(self.source, end),
-                });
+                    .groups = found.groups,
+                }) catch |err| {
+                    found.deinit(self.allocator);
+                    return err;
+                };
+            } else {
+                found.deinit(self.allocator);
             }
 
             if (end > start) {
@@ -201,10 +211,12 @@ pub const State = struct {
     }
 
     pub fn clearSearch(self: *State) void {
+        for (self.search_matches) |match| self.allocator.free(match.groups);
         if (self.search_matches.len != 0) self.allocator.free(self.search_matches);
         self.search_matches = &.{};
         self.search_active = null;
         self.search_truncated = false;
+        self.search_regex = false;
     }
 
     pub fn moveSearch(self: *State, backward: bool) bool {
@@ -219,9 +231,8 @@ pub const State = struct {
         return true;
     }
 
-    /// Replaces either the active match or every complete stored match with
-    /// literal UTF-8 text. Search options are already reflected in the stored
-    /// ranges, so mutation does not need to recompile the query.
+    /// Replaces either the active match or every complete stored match. Regex
+    /// searches expand numbered capture references in the replacement text.
     pub fn substitute(self: *State, replacement: []const u8, replace_all: bool) SubstituteError!usize {
         if (!std.unicode.utf8ValidateSlice(replacement)) return error.InvalidUtf8;
         if (self.search_matches.len == 0) return 0;
@@ -238,7 +249,13 @@ pub const State = struct {
         var new_length: u64 = self.source.len;
         for (targets) |target| {
             new_length -= target.end_byte - target.start_byte;
-            new_length += replacement.len;
+            var parts = ReplacementIterator.init(
+                self.source,
+                target,
+                replacement,
+                self.search_regex,
+            );
+            while (parts.next()) |part| new_length += part.len;
         }
         if (new_length > std.math.maxInt(u32)) return error.DocumentTooLarge;
         const output_length: usize = @intCast(new_length);
@@ -256,8 +273,16 @@ pub const State = struct {
             const prefix = self.source[read_offset..target.start_byte];
             @memcpy(updated[write_offset..][0..prefix.len], prefix);
             write_offset += prefix.len;
-            @memcpy(updated[write_offset..][0..replacement.len], replacement);
-            write_offset += replacement.len;
+            var parts = ReplacementIterator.init(
+                self.source,
+                target,
+                replacement,
+                self.search_regex,
+            );
+            while (parts.next()) |part| {
+                @memcpy(updated[write_offset..][0..part.len], part);
+                write_offset += part.len;
+            }
             replacement_end = write_offset;
             read_offset = target.end_byte;
         }
@@ -279,6 +304,81 @@ pub const State = struct {
         self.focus = match.end_byte;
     }
 };
+
+const CaptureReference = struct {
+    index: usize,
+    end: usize,
+};
+
+const ReplacementIterator = struct {
+    source: []const u8,
+    target: SearchMatch,
+    replacement: []const u8,
+    expand_groups: bool,
+    offset: usize = 0,
+
+    fn init(
+        source: []const u8,
+        target: SearchMatch,
+        replacement: []const u8,
+        expand_groups: bool,
+    ) ReplacementIterator {
+        return .{
+            .source = source,
+            .target = target,
+            .replacement = replacement,
+            .expand_groups = expand_groups,
+        };
+    }
+
+    fn next(self: *ReplacementIterator) ?[]const u8 {
+        if (self.offset >= self.replacement.len) return null;
+        if (!self.expand_groups) {
+            self.offset = self.replacement.len;
+            return self.replacement;
+        }
+
+        const start = self.offset;
+        if (self.replacement[start] != '$') {
+            self.offset += 1;
+            while (self.offset < self.replacement.len and self.replacement[self.offset] != '$') {
+                self.offset += 1;
+            }
+            return self.replacement[start..self.offset];
+        }
+
+        if (start + 1 < self.replacement.len and self.replacement[start + 1] == '$') {
+            self.offset += 2;
+            return self.replacement[start .. start + 1];
+        }
+
+        const reference = captureReference(self.replacement, start) orelse {
+            self.offset += 1;
+            return self.replacement[start..self.offset];
+        };
+        self.offset = reference.end;
+        return captureSlice(self.source, self.target, reference.index) orelse
+            self.replacement[start..reference.end];
+    }
+};
+
+fn captureReference(replacement: []const u8, dollar: usize) ?CaptureReference {
+    var end = dollar + 1;
+    if (end >= replacement.len or !std.ascii.isDigit(replacement[end])) return null;
+    while (end < replacement.len and std.ascii.isDigit(replacement[end])) end += 1;
+    const index = std.fmt.parseInt(usize, replacement[dollar + 1 .. end], 10) catch return null;
+    return .{ .index = index, .end = end };
+}
+
+fn captureSlice(source: []const u8, target: SearchMatch, index: usize) ?[]const u8 {
+    if (index == 0) return source[target.start_byte..target.end_byte];
+    if (index > target.groups.len) return null;
+    const capture = target.groups[index - 1];
+    const start = capture.start orelse return source[0..0];
+    const end = capture.end orelse return source[0..0];
+    if (start > end or end > source.len) return null;
+    return source[start..end];
+}
 
 fn appendEscapedLiteral(
     allocator: std.mem.Allocator,
@@ -565,6 +665,26 @@ test "substitutes the active match and then all remaining matches" {
     try std.testing.expectEqualStrings("dog 🐶 scatter 🐶 😀 🐶", state.source);
     try std.testing.expectEqual(@as(usize, 0), state.search_matches.len);
     try std.testing.expectEqual(@as(usize, 23), state.selectionEndUtf16());
+}
+
+test "expands numbered regex capture groups in substitutions" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("Ada-42 and Zig-07", 0, 0);
+    try state.search("([A-Za-z][A-Za-z][A-Za-z])-([0-9][0-9])", .{ .case_sensitive = true, .regex = true });
+    try std.testing.expectEqual(@as(usize, 2), try state.substitute("$2:$1 [$0] $$ $3", true));
+    try std.testing.expectEqualStrings("42:Ada [Ada-42] $ $3 and 07:Zig [Zig-07] $ $3", state.source);
+
+    try state.setSourceUtf16("b ab", 0, 0);
+    try state.search("(a)?b", .{ .case_sensitive = true, .regex = true });
+    try std.testing.expectEqual(@as(usize, 2), try state.substitute("<$1>", true));
+    try std.testing.expectEqualStrings("<> <a>", state.source);
+
+    try state.setSourceUtf16("literal", 0, 0);
+    try state.search("literal", .{});
+    try std.testing.expectEqual(@as(usize, 1), try state.substitute("$0 $$ $1", false));
+    try std.testing.expectEqualStrings("$0 $$ $1", state.source);
 }
 
 test "guards substitution input and truncated replace-all operations" {

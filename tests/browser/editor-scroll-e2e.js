@@ -240,17 +240,17 @@
     assert(replaceToggle.getAttribute('aria-pressed') === 'true', 'substitute toggle is not active');
     assert(document.activeElement === replaceQuery, 'replacement field did not receive focus');
 
-    searchRegex.checked = false;
+    searchRegex.checked = true;
     searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
-    searchQuery.value = 'ScrollTarget';
+    searchQuery.value = '(Scroll)(Target)';
     searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
-    replaceQuery.value = 'ChangedTarget';
+    replaceQuery.value = '$2$1';
     await wait(25);
     replaceOne.click();
     await wait(25);
     assert(searchStatus.textContent === '1 replaced · 1 of 1', 'Replace status is incorrect');
     assert(
-      source.value.includes('ScrollTarget') && source.value.includes('ChangedTarget'),
+      source.value.includes('ScrollTarget') && source.value.includes('TargetScroll'),
       'Replace did not mutate only the active match'
     );
     replaceAll.click();
@@ -258,8 +258,8 @@
     assert(searchStatus.textContent === '1 replaced · No results', 'Replace All status is incorrect');
     assert(!source.value.includes('ScrollTarget'), 'Replace All left a matching occurrence');
     assert(
-      source.value.match(/ChangedTarget/g)?.length === 2,
-      'substitution did not preserve both replacement values'
+      source.value.match(/TargetScroll/g)?.length === 2,
+      'substitution did not expand both numbered-group replacements'
     );
     assert(
       lineNumbers.textContent.split('\n').length === expectedLineCount,
@@ -269,7 +269,7 @@
       document.querySelector('#zig-editor-state').textContent === 'Unsaved changes',
       'substitution did not mark the document dirty'
     );
-    assert(preview.textContent.includes('ChangedTarget'), 'substitution did not refresh preview');
+    assert(preview.textContent.includes('TargetScroll'), 'substitution did not refresh preview');
 
     document.title = 'editor-scroll-e2e: pass';
   }
