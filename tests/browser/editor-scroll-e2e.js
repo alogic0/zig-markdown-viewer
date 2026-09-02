@@ -3,6 +3,7 @@
 
   const source = document.querySelector('#zig-editor-source');
   const sourcePane = source.closest('.zig-editor-pane');
+  const sourceHighlight = document.querySelector('#zig-editor-highlight');
   const lineNumbers = document.querySelector('#zig-editor-line-numbers');
   const workspace = document.querySelector('.zig-editor-workspace');
   const previewPane = document.querySelector('#editor-preview-pane');
@@ -56,6 +57,22 @@
       sourcePane.getBoundingClientRect().width >= workspace.getBoundingClientRect().width - 1,
       'source pane did not expand across the hidden preview'
     );
+    assert(source.clientHeight > window.innerHeight / 2, 'hidden preview collapsed the source height');
+    assert(
+      sourceHighlight.textContent.includes('Heading 1 ScrollTarget') &&
+        sourceHighlight.querySelector('pre').getBoundingClientRect().height > 0,
+      'source text disappeared after hiding the preview'
+    );
+    assert(!source.readOnly, 'source became read-only after hiding the preview');
+    assert(
+      source.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      })),
+      'Escape still activated modal navigation'
+    );
+    assert(!source.readOnly, 'source entered navigation mode after Escape');
 
     source.value += '\nPreviewToggleTarget\n';
     source.dispatchEvent(new Event('input', { bubbles: true }));

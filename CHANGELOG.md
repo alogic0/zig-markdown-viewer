@@ -8,7 +8,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 ### Added
 
 - An experimental Markdown editor with local open/save, live sanitized preview,
-  modal keyboard navigation, and guarded return to the originating viewer tab.
+  and guarded return to the originating viewer tab.
 - Zig/Wasm Markdown source highlighting behind the editor's accessible textarea.
 - A stateful Zig/Wasm editor engine for Unicode-safe cursor, word, line,
   document, and Markdown-heading navigation; JavaScript now only adapts that
@@ -27,6 +27,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Kept the source editor at full workspace height when search or Preview is
+  hidden instead of allowing the footer grid row to collapse the editing area.
 - Honored greedy regex quantifiers when a higher-priority match path can keep
   consuming, while preserving lazy-quantifier and leftmost-match priority.
 - Collapsed replacement controls by default for `Ctrl/Command+F` and added a
@@ -48,6 +50,11 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   replacement operation sends an empty buffer to Wasm.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
+
+### Removed
+
+- The experimental Insert/Navigate mode switch and modal-navigation shortcuts;
+  the source textarea now remains in standard editable mode.
 
 ## [0.7.7] - 2026-09-01
 

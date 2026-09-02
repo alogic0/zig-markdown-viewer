@@ -37,8 +37,6 @@
     searchTruncated: false,
     previewVisible: true,
     lineCount: 0,
-    mode: 'insert',
-    pendingPrefix: '',
     theme: 'auto',
     returnTabId: Number.isInteger(returnTabId) && returnTabId >= 0 ? returnTabId : null,
     allowClose: false,
@@ -100,21 +98,6 @@
     status.textContent = dirty ? 'Unsaved changes' : state.fileHandle ? 'Saved locally' : 'Save As required';
     status.classList.toggle('is-dirty', dirty);
     document.title = `${dirty ? '● ' : ''}${document.querySelector('#zig-editor-name').textContent} · Markdown Editor`;
-  }
-
-  function setMode(mode) {
-    state.mode = mode;
-    state.pendingPrefix = '';
-    const navigating = mode === 'navigation';
-    sourceInput.readOnly = navigating;
-    sourceInput.classList.toggle('is-navigation', navigating);
-    sourceInput.parentElement.classList.toggle('is-navigation', navigating);
-    const indicator = document.querySelector('#editor-mode');
-    indicator.textContent = navigating ? 'NAVIGATE' : 'INSERT';
-    indicator.className = navigating ? 'is-navigation' : 'is-insert';
-    const toggle = document.querySelector('#toggle-mode');
-    toggle.textContent = navigating ? 'Navigate' : 'Insert';
-    toggle.setAttribute('aria-pressed', String(navigating));
   }
 
   function setPreviewVisible(visible) {
@@ -582,32 +565,6 @@
     document.querySelector('#return-dialog').showModal();
   }
 
-  function moveCursor(command) {
-    if (!state.renderer) return;
-    const browserSelection = textareaSelection();
-    state.renderer.setEditorSelection(browserSelection.anchor, browserSelection.focus);
-    const movedSelection = state.renderer.moveEditor(command);
-    selectSourceRange(movedSelection);
-  }
-
-  function navigationCommand(event) {
-    if (event.altKey && !event.ctrlKey && !event.metaKey) {
-      if (event.key === 'ArrowUp') return 'heading-previous';
-      if (event.key === 'ArrowDown') return 'heading-next';
-    }
-    if (state.mode !== 'navigation' || event.altKey || event.ctrlKey || event.metaKey) return null;
-    return {
-      h: 'left', ArrowLeft: 'left',
-      l: 'right', ArrowRight: 'right',
-      k: 'up', ArrowUp: 'up',
-      j: 'down', ArrowDown: 'down',
-      '0': 'line-start', '$': 'line-end',
-      w: 'word-forward', b: 'word-backward',
-      G: 'document-end',
-      '{': 'heading-previous', '}': 'heading-next',
-    }[event.key] || null;
-  }
-
   function handleGlobalKeydown(event) {
     if (event.isComposing) return;
     const primary = event.ctrlKey || event.metaKey;
@@ -671,45 +628,6 @@
       openFile();
       return;
     }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setMode('navigation');
-      return;
-    }
-    if (state.mode === 'navigation' && !primary && !event.altKey) {
-      if (event.key === 'i' || event.key === 'Enter') {
-        event.preventDefault();
-        setMode('insert');
-        return;
-      }
-      if (event.key === 'a') {
-        event.preventDefault();
-        moveCursor('right');
-        setMode('insert');
-        return;
-      }
-      if (event.key === 'g') {
-        event.preventDefault();
-        if (state.pendingPrefix === 'g') {
-          state.pendingPrefix = '';
-          moveCursor('document-start');
-        } else {
-          state.pendingPrefix = 'g';
-        }
-        return;
-      }
-      state.pendingPrefix = '';
-    }
-
-    const command = navigationCommand(event);
-    if (command) {
-      event.preventDefault();
-      moveCursor(command);
-      return;
-    }
-    if (state.mode === 'navigation' && event.key.length === 1 && !primary && !event.altKey) {
-      event.preventDefault();
-    }
   }
 
   async function cycleTheme() {
@@ -752,10 +670,6 @@
     replaceOne.addEventListener('click', () => substitute(false));
     replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
-    document.querySelector('#toggle-mode').addEventListener('click', () => {
-      setMode(state.mode === 'insert' ? 'navigation' : 'insert');
-      sourceInput.focus();
-    });
     sourceInput.addEventListener('keydown', handleKeydown);
     sourceInput.addEventListener('input', () => {
       const selection = textareaSelection();
@@ -785,8 +699,6 @@
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
     bindActions();
-    setMode('insert');
-
     try {
       state.renderer = await globalThis.ZigMarkdownRenderer.load();
     } catch (error) {
