@@ -25,6 +25,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Honored greedy regex quantifiers when a higher-priority match path can keep
+  consuming, while preserving lazy-quantifier and leftmost-match priority.
 - Collapsed replacement controls by default for `Ctrl/Command+F` and added a
   highlighted toggle that expands or hides them; `Ctrl/Command+H` still opens
   search with replacement controls expanded.

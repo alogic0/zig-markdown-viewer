@@ -242,7 +242,7 @@
 
     searchRegex.checked = true;
     searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
-    searchQuery.value = '(Scroll)(Target)';
+    searchQuery.value = '(Scroll)([A-Za-z]+)';
     searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
     replaceQuery.value = '$2$1';
     await wait(25);

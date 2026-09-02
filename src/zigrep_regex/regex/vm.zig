@@ -74,6 +74,9 @@ pub const MatchEngine = struct {
         var next: std.ArrayList(Thread) = .empty;
         defer self.deinitThreadList(&next);
 
+        var pending_match: ?Match = null;
+        defer if (pending_match) |match| match.deinit(self.allocator);
+
         const visited = try self.allocator.alloc(bool, program.instructions.len);
         defer self.allocator.free(visited);
 
@@ -81,7 +84,10 @@ pub const MatchEngine = struct {
         defer self.allocator.free(start_slots);
 
         @memset(visited, false);
-        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| return match;
+        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| {
+            if (current.items.len == 0) return match;
+            self.rememberMatch(&pending_match, match);
+        }
 
         var input = reader.CodePointReader(u8).init(haystack);
         while (true) {
@@ -93,20 +99,31 @@ pub const MatchEngine = struct {
             @memset(visited, false);
 
             for (current.items) |thread| {
-                if (try self.step(program, haystack, &next, visited, thread, cp, end)) |match| return match;
+                if (try self.step(program, haystack, &next, visited, thread, cp, end)) |match| {
+                    self.rememberMatch(&pending_match, match);
+                    break;
+                }
             }
             self.clearThreadList(&current);
 
+            if (next.items.len == 0 and pending_match != null) {
+                return takeMatch(&pending_match);
+            }
+
             std.mem.swap(std.ArrayList(Thread), &current, &next);
 
-            @memset(visited, false);
-            if (start != end) {
+            if (pending_match == null and start != end) {
+                @memset(visited, false);
                 const restart_slots = try self.allocSlots(program.slot_count);
                 defer self.allocator.free(restart_slots);
-                if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, end)) |match| return match;
+                if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, end)) |match| {
+                    if (current.items.len == 0) return match;
+                    self.rememberMatch(&pending_match, match);
+                }
             }
         }
 
+        if (pending_match != null) return takeMatch(&pending_match);
         return null;
     }
 
@@ -132,6 +149,9 @@ pub const MatchEngine = struct {
         var next: std.ArrayList(Thread) = .empty;
         defer self.deinitThreadList(&next);
 
+        var pending_match: ?Match = null;
+        defer if (pending_match) |match| match.deinit(self.allocator);
+
         const visited = try self.allocator.alloc(bool, program.instructions.len);
         defer self.allocator.free(visited);
 
@@ -147,7 +167,10 @@ pub const MatchEngine = struct {
             program.start,
             start_slots,
             start_offset,
-        )) |match| return match;
+        )) |match| {
+            if (current.items.len == 0) return match;
+            self.rememberMatch(&pending_match, match);
+        }
 
         var input = reader.CodePointReader(u8).init(haystack);
         input.pos = start_offset;
@@ -160,14 +183,21 @@ pub const MatchEngine = struct {
             @memset(visited, false);
 
             for (current.items) |thread| {
-                if (try self.step(program, haystack, &next, visited, thread, cp, end)) |match| return match;
+                if (try self.step(program, haystack, &next, visited, thread, cp, end)) |match| {
+                    self.rememberMatch(&pending_match, match);
+                    break;
+                }
             }
             self.clearThreadList(&current);
 
+            if (next.items.len == 0 and pending_match != null) {
+                return takeMatch(&pending_match);
+            }
+
             std.mem.swap(std.ArrayList(Thread), &current, &next);
 
-            @memset(visited, false);
-            if (start != end) {
+            if (pending_match == null and start != end) {
+                @memset(visited, false);
                 const restart_slots = try self.allocSlots(program.slot_count);
                 defer self.allocator.free(restart_slots);
                 if (try self.addThread(
@@ -178,10 +208,14 @@ pub const MatchEngine = struct {
                     program.start,
                     restart_slots,
                     end,
-                )) |match| return match;
+                )) |match| {
+                    if (current.items.len == 0) return match;
+                    self.rememberMatch(&pending_match, match);
+                }
             }
         }
 
+        if (pending_match != null) return takeMatch(&pending_match);
         return null;
     }
 
@@ -200,6 +234,9 @@ pub const MatchEngine = struct {
         var next: std.ArrayList(Thread) = .empty;
         defer self.deinitThreadList(&next);
 
+        var pending_match: ?Match = null;
+        defer if (pending_match) |match| match.deinit(self.allocator);
+
         const visited = try self.allocator.alloc(bool, program.instructions.len);
         defer self.allocator.free(visited);
 
@@ -207,7 +244,10 @@ pub const MatchEngine = struct {
         defer self.allocator.free(start_slots);
 
         @memset(visited, false);
-        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| return match;
+        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| {
+            if (current.items.len == 0) return match;
+            self.rememberMatch(&pending_match, match);
+        }
 
         var pos: usize = 0;
         while (nextTextUnit(haystack, &pos)) |unit| {
@@ -215,18 +255,31 @@ pub const MatchEngine = struct {
             @memset(visited, false);
 
             for (current.items) |thread| {
-                if (try self.stepByte(program, haystack, &next, visited, thread, unit)) |match| return match;
+                if (try self.stepByte(program, haystack, &next, visited, thread, unit)) |match| {
+                    self.rememberMatch(&pending_match, match);
+                    break;
+                }
             }
             self.clearThreadList(&current);
 
+            if (next.items.len == 0 and pending_match != null) {
+                return takeMatch(&pending_match);
+            }
+
             std.mem.swap(std.ArrayList(Thread), &current, &next);
 
-            @memset(visited, false);
-            const restart_slots = try self.allocSlots(program.slot_count);
-            defer self.allocator.free(restart_slots);
-            if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, unit.end)) |match| return match;
+            if (pending_match == null) {
+                @memset(visited, false);
+                const restart_slots = try self.allocSlots(program.slot_count);
+                defer self.allocator.free(restart_slots);
+                if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, unit.end)) |match| {
+                    if (current.items.len == 0) return match;
+                    self.rememberMatch(&pending_match, match);
+                }
+            }
         }
 
+        if (pending_match != null) return takeMatch(&pending_match);
         return null;
     }
 
@@ -237,6 +290,9 @@ pub const MatchEngine = struct {
         var next: std.ArrayList(Thread) = .empty;
         defer self.deinitThreadList(&next);
 
+        var pending_match: ?Match = null;
+        defer if (pending_match) |match| match.deinit(self.allocator);
+
         const visited = try self.allocator.alloc(bool, program.instructions.len);
         defer self.allocator.free(visited);
 
@@ -244,25 +300,41 @@ pub const MatchEngine = struct {
         defer self.allocator.free(start_slots);
 
         @memset(visited, false);
-        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| return match;
+        if (try self.addThread(program, haystack, &current, visited, program.start, start_slots, 0)) |match| {
+            if (current.items.len == 0) return match;
+            self.rememberMatch(&pending_match, match);
+        }
 
         for (haystack, 0..) |byte, index| {
             self.clearThreadList(&next);
             @memset(visited, false);
 
             for (current.items) |thread| {
-                if (try self.step(program, haystack, &next, visited, thread, byte, index + 1)) |match| return match;
+                if (try self.step(program, haystack, &next, visited, thread, byte, index + 1)) |match| {
+                    self.rememberMatch(&pending_match, match);
+                    break;
+                }
             }
             self.clearThreadList(&current);
 
+            if (next.items.len == 0 and pending_match != null) {
+                return takeMatch(&pending_match);
+            }
+
             std.mem.swap(std.ArrayList(Thread), &current, &next);
 
-            @memset(visited, false);
-            const restart_slots = try self.allocSlots(program.slot_count);
-            defer self.allocator.free(restart_slots);
-            if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, index + 1)) |match| return match;
+            if (pending_match == null) {
+                @memset(visited, false);
+                const restart_slots = try self.allocSlots(program.slot_count);
+                defer self.allocator.free(restart_slots);
+                if (try self.addThread(program, haystack, &current, visited, program.start, restart_slots, index + 1)) |match| {
+                    if (current.items.len == 0) return match;
+                    self.rememberMatch(&pending_match, match);
+                }
+            }
         }
 
+        if (pending_match != null) return takeMatch(&pending_match);
         return null;
     }
 
@@ -402,6 +474,11 @@ pub const MatchEngine = struct {
         }
     }
 
+    fn rememberMatch(self: *const MatchEngine, pending: *?Match, match: Match) void {
+        if (pending.*) |previous| previous.deinit(self.allocator);
+        pending.* = match;
+    }
+
     fn allocSlots(self: *const MatchEngine, slot_count: u32) MatchError![]?usize {
         const slots = try self.allocator.alloc(?usize, slot_count);
         @memset(slots, null);
@@ -445,6 +522,12 @@ pub const MatchEngine = struct {
         list.deinit(self.allocator);
     }
 };
+
+fn takeMatch(pending: *?Match) Match {
+    const match = pending.*.?;
+    pending.* = null;
+    return match;
+}
 
 fn canUseLazyDfa(program: nfa.Program) bool {
     if (program.capture_count != 0) return false;
@@ -910,7 +993,39 @@ test "VM honors lazy quantifier priority" {
 
     const greedy_match = (try engine.firstMatch(greedy, "zzaxxbxxbyy")).?;
     defer greedy_match.deinit(testing.allocator);
-    try testing.expectEqual(Capture{ .start = 2, .end = 6 }, greedy_match.span);
+    try testing.expectEqual(Capture{ .start = 2, .end = 9 }, greedy_match.span);
+}
+
+test "VM keeps terminal quantifiers greedy across match paths" {
+    const testing = std.testing;
+
+    const ascii = try compileProgram(testing.allocator, "([0-9]+)", .{});
+    defer ascii.deinit(testing.allocator);
+
+    var engine = MatchEngine.init(testing.allocator);
+    const first = (try engine.firstMatch(ascii, "x123 y45")).?;
+    defer first.deinit(testing.allocator);
+    try testing.expectEqual(Capture{ .start = 1, .end = 4 }, first.span);
+    try testing.expectEqual(Capture{ .start = 1, .end = 4 }, first.groups[0]);
+
+    const from = (try engine.firstMatchFrom(ascii, "x123 y45", 4)).?;
+    defer from.deinit(testing.allocator);
+    try testing.expectEqual(Capture{ .start = 6, .end = 8 }, from.span);
+    try testing.expectEqual(Capture{ .start = 6, .end = 8 }, from.groups[0]);
+
+    const unicode_program = try compileProgram(testing.allocator, "(é+)", .{});
+    defer unicode_program.deinit(testing.allocator);
+    const unicode_match = (try engine.firstMatch(unicode_program, "xééy")).?;
+    defer unicode_match.deinit(testing.allocator);
+    try testing.expectEqual(Capture{ .start = 1, .end = 5 }, unicode_match.span);
+    try testing.expectEqual(Capture{ .start = 1, .end = 5 }, unicode_match.groups[0]);
+
+    const bytes = try compileProgram(testing.allocator, "(a.+b)", .{});
+    defer bytes.deinit(testing.allocator);
+    const byte_match = (try engine.firstMatchBytes(bytes, "xa\xffbxb")).?;
+    defer byte_match.deinit(testing.allocator);
+    try testing.expectEqual(Capture{ .start = 1, .end = 6 }, byte_match.span);
+    try testing.expectEqual(Capture{ .start = 1, .end = 6 }, byte_match.groups[0]);
 }
 
 test "VM handles negated classes and class edge literals" {

@@ -671,10 +671,10 @@ test "expands numbered regex capture groups in substitutions" {
     var state = State.init(std.testing.allocator);
     defer state.deinit();
 
-    try state.setSourceUtf16("Ada-42 and Zig-07", 0, 0);
-    try state.search("([A-Za-z][A-Za-z][A-Za-z])-([0-9][0-9])", .{ .case_sensitive = true, .regex = true });
+    try state.setSourceUtf16("Ada-42 and Zig-7", 0, 0);
+    try state.search("([A-Za-z]+)-([0-9]+)", .{ .case_sensitive = true, .regex = true });
     try std.testing.expectEqual(@as(usize, 2), try state.substitute("$2:$1 [$0] $$ $3", true));
-    try std.testing.expectEqualStrings("42:Ada [Ada-42] $ $3 and 07:Zig [Zig-07] $ $3", state.source);
+    try std.testing.expectEqualStrings("42:Ada [Ada-42] $ $3 and 7:Zig [Zig-7] $ $3", state.source);
 
     try state.setSourceUtf16("b ab", 0, 0);
     try state.search("(a)?b", .{ .case_sensitive = true, .regex = true });

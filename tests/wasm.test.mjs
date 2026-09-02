@@ -156,16 +156,16 @@ test('substitutes editor search matches through Zig', () => {
     selection: { start: 23, end: 23 },
   });
 
-  browserRenderer.setEditorSource('Ada-42 and Zig-07', 0, 0);
-  browserRenderer.searchEditor('([A-Za-z][A-Za-z][A-Za-z])-([0-9][0-9])', {
+  browserRenderer.setEditorSource('Ada-42 and Zig-7', 0, 0);
+  browserRenderer.searchEditor('([A-Za-z]+)-([0-9]+)', {
     caseSensitive: true,
     wholeWord: false,
     regex: true,
   });
   assert.deepEqual(browserRenderer.substituteEditor('$2:$1 [$0] $$', true), {
     count: 2,
-    source: '42:Ada [Ada-42] $ and 07:Zig [Zig-07] $',
-    selection: { start: 39, end: 39 },
+    source: '42:Ada [Ada-42] $ and 7:Zig [Zig-7] $',
+    selection: { start: 37, end: 37 },
   });
 
   browserRenderer.setEditorSource('x', 0, 0);
