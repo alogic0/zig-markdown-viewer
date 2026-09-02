@@ -14,6 +14,8 @@
     sourceUrl: safeSourceUrl(initialUrl),
     savedSource: '',
     renderTimer: null,
+    scrollSyncFrame: null,
+    scrollSyncOwner: null,
     mode: 'insert',
     pendingPrefix: '',
     theme: 'auto',
@@ -106,6 +108,7 @@
       }
       preview.replaceChildren(fragment);
       preview.classList.remove('is-error');
+      syncPairedScroll(sourceInput, preview, 'source');
     } catch (error) {
       console.error('Unable to render editor preview:', error);
       preview.classList.add('is-error');
@@ -116,6 +119,36 @@
   function syncSourceScroll() {
     sourceHighlight.scrollTop = sourceInput.scrollTop;
     sourceHighlight.scrollLeft = sourceInput.scrollLeft;
+  }
+
+  function syncPairedScroll(origin, target, owner) {
+    if (state.scrollSyncOwner && state.scrollSyncOwner !== owner) return;
+    state.scrollSyncOwner = owner;
+
+    const originRange = Math.max(0, origin.scrollHeight - origin.clientHeight);
+    const targetRange = Math.max(0, target.scrollHeight - target.clientHeight);
+    const progress = originRange === 0
+      ? 0
+      : Math.max(0, Math.min(1, origin.scrollTop / originRange));
+    const atEnd = originRange > 0 && origin.scrollTop >= originRange - 1;
+    const targetTop = atEnd ? targetRange : progress * targetRange;
+    if (Math.abs(target.scrollTop - targetTop) > 0.5) target.scrollTop = targetTop;
+
+    if (state.scrollSyncFrame !== null) cancelAnimationFrame(state.scrollSyncFrame);
+    state.scrollSyncFrame = requestAnimationFrame(() => {
+      if (state.scrollSyncOwner === owner) state.scrollSyncOwner = null;
+      state.scrollSyncFrame = null;
+    });
+  }
+
+  function handleSourceScroll() {
+    syncSourceScroll();
+    syncPairedScroll(sourceInput, preview, 'source');
+  }
+
+  function handlePreviewScroll() {
+    syncPairedScroll(preview, sourceInput, 'preview');
+    syncSourceScroll();
   }
 
   function renderSourceHighlight() {
@@ -381,7 +414,8 @@
       renderSourceHighlight();
       scheduleRender();
     });
-    sourceInput.addEventListener('scroll', syncSourceScroll, { passive: true });
+    sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
+    preview.addEventListener('scroll', handlePreviewScroll, { passive: true });
     window.addEventListener('beforeunload', event => {
       if (state.allowClose || !isDirty()) return;
       event.preventDefault();

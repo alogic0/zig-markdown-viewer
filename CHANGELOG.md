@@ -16,6 +16,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Synchronized source and preview scrolling proportionally in both directions,
+  including exact bottom-to-bottom alignment for documents of unequal height.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 

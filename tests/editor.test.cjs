@@ -30,6 +30,10 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /ZigMarkdownSanitizer\.sanitize/);
   assert.match(editorScript, /renderSource\('markdown', sourceInput\.value\)/);
   assert.match(editorScript, /sourceHighlight\.scrollTop = sourceInput\.scrollTop/);
+  assert.match(editorScript, /origin\.scrollHeight - origin\.clientHeight/);
+  assert.match(editorScript, /const atEnd = originRange > 0/);
+  assert.match(editorScript, /atEnd \? targetRange/);
+  assert.match(editorScript, /preview\.addEventListener\('scroll', handlePreviewScroll/);
   assert.match(editorScript, /state\.renderer\.moveEditor\(command\)/);
   assert.match(editorScript, /state\.renderer\?\.setEditorSource/);
   assert.match(editorScript, /showOpenFilePicker/);
