@@ -10,6 +10,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - An experimental Markdown editor with local open/save, live sanitized preview,
   modal keyboard navigation, and guarded return to the originating viewer tab.
 - Zig/Wasm Markdown source highlighting behind the editor's accessible textarea.
+- A stateful Zig/Wasm editor engine for Unicode-safe cursor, word, line,
+  document, and Markdown-heading navigation; JavaScript now only adapts that
+  engine to the native browser textarea and file APIs.
 
 ### Fixed
 

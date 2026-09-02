@@ -35,13 +35,39 @@ test('exports the browser ABI', () => {
     'allocateSource',
     'renderMarkdown',
     'renderSource',
+    'editorSetSource',
+    'editorSetSelection',
+    'editorMove',
+    'editorSelectionStart',
+    'editorSelectionEnd',
     'renderedLength',
     'errorCode',
     'releaseSource',
     'releaseOutput',
+    'releaseEditor',
   ]) {
     assert.ok(name in wasm, `missing WebAssembly export: ${name}`);
   }
+});
+
+test('moves the editor selection through Zig without splitting Unicode', () => {
+  const source = '# One\nabc\nde\n## Two\n😀word next';
+  browserRenderer.setEditorSource(source, 22, 22);
+  assert.deepEqual(browserRenderer.moveEditor('left'), { start: 20, end: 20 });
+  assert.deepEqual(browserRenderer.moveEditor('right'), { start: 22, end: 22 });
+
+  browserRenderer.setEditorSelection(8, 8);
+  assert.deepEqual(browserRenderer.moveEditor('down'), { start: 12, end: 12 });
+  assert.deepEqual(browserRenderer.moveEditor('up'), { start: 8, end: 8 });
+
+  browserRenderer.setEditorSelection(0, 0);
+  assert.deepEqual(browserRenderer.moveEditor('heading-next'), { start: 13, end: 13 });
+  browserRenderer.setEditorSelection(source.length, source.length);
+  assert.deepEqual(browserRenderer.moveEditor('heading-previous'), { start: 13, end: 13 });
+
+  browserRenderer.setEditorSelection(20, 20);
+  assert.deepEqual(browserRenderer.moveEditor('word-forward'), { start: 22, end: 22 });
+  assert.deepEqual(browserRenderer.moveEditor('word-backward'), { start: 16, end: 16 });
 });
 
 test('highlights complete source files through WebAssembly', () => {

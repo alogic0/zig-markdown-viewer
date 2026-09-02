@@ -7,6 +7,20 @@
     3: 'The Markdown renderer could not produce HTML.',
     4: 'The WebAssembly renderer received an invalid input buffer.',
   };
+  const editorCommands = Object.freeze({
+    left: 1,
+    right: 2,
+    up: 3,
+    down: 4,
+    'line-start': 5,
+    'line-end': 6,
+    'word-forward': 7,
+    'word-backward': 8,
+    'document-start': 9,
+    'document-end': 10,
+    'heading-previous': 11,
+    'heading-next': 12,
+  });
 
   class Renderer {
     constructor(instance) {
@@ -32,12 +46,47 @@
       );
     }
 
-    renderBytes(bytes, render) {
+    setEditorSource(source, anchor, focus) {
+      const bytes = this.encoder.encode(source);
+      this.withInput(bytes, () => {
+        if (this.exports.editorSetSource(bytes.length, anchor, focus) === 0) {
+          this.throwLastError();
+        }
+      });
+    }
+
+    setEditorSelection(anchor, focus) {
+      this.exports.editorSetSelection(anchor, focus);
+    }
+
+    moveEditor(command) {
+      const commandValue = editorCommands[command];
+      if (commandValue === undefined) throw new Error(`Unknown editor command: ${command}.`);
+      if (this.exports.editorMove(commandValue) === 0) this.throwLastError();
+      return {
+        start: this.exports.editorSelectionStart(),
+        end: this.exports.editorSelectionEnd(),
+      };
+    }
+
+    releaseEditor() {
+      this.exports.releaseEditor();
+    }
+
+    withInput(bytes, operation) {
       const sourcePointer = this.exports.allocateSource(bytes.length);
       if (bytes.length !== 0 && sourcePointer === 0) this.throwLastError();
 
       try {
         new Uint8Array(this.exports.memory.buffer, sourcePointer, bytes.length).set(bytes);
+        return operation();
+      } finally {
+        this.exports.releaseSource();
+      }
+    }
+
+    renderBytes(bytes, render) {
+      return this.withInput(bytes, () => {
         const outputPointer = render();
         const outputLength = this.exports.renderedLength();
         if (outputPointer === 0 && outputLength === 0 && this.exports.errorCode() !== 0) {
@@ -47,9 +96,7 @@
         return this.decoder.decode(
           new Uint8Array(this.exports.memory.buffer, outputPointer, outputLength)
         );
-      } finally {
-        this.exports.releaseSource();
-      }
+      });
     }
 
     throwLastError() {

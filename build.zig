@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.9.0";
+const release_version = "0.10.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -406,10 +406,16 @@ fn addWasmRenderer(
         "allocateSource",
         "renderMarkdown",
         "renderSource",
+        "editorSetSource",
+        "editorSetSelection",
+        "editorMove",
+        "editorSelectionStart",
+        "editorSelectionEnd",
         "renderedLength",
         "errorCode",
         "releaseSource",
         "releaseOutput",
+        "releaseEditor",
     };
     const renderer = b.addExecutable(.{
         .name = name,

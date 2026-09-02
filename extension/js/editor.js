@@ -148,6 +148,7 @@
     state.sourceUrl = options.sourceUrl || '';
     document.querySelector('#zig-editor-name').textContent = name || 'Untitled.md';
     sourceInput.setSelectionRange(0, 0);
+    state.renderer?.setEditorSource(source, 0, 0);
     updateDocumentState();
     renderSourceHighlight();
     renderNow();
@@ -253,14 +254,15 @@
   }
 
   function moveCursor(command) {
-    const offset = globalThis.ZigMarkdownEditorKeymap.move(
-      sourceInput.value,
-      sourceInput.selectionStart,
-      command
-    );
-    sourceInput.setSelectionRange(offset, offset);
+    if (!state.renderer) return;
+    const backward = sourceInput.selectionDirection === 'backward';
+    const anchor = backward ? sourceInput.selectionEnd : sourceInput.selectionStart;
+    const focus = backward ? sourceInput.selectionStart : sourceInput.selectionEnd;
+    state.renderer.setEditorSelection(anchor, focus);
+    const selection = state.renderer.moveEditor(command);
+    sourceInput.setSelectionRange(selection.start, selection.end);
     const lineHeight = Number.parseFloat(getComputedStyle(sourceInput).lineHeight) || 22;
-    const line = sourceInput.value.slice(0, offset).split('\n').length - 1;
+    const line = sourceInput.value.slice(0, selection.end).split('\n').length - 1;
     const targetTop = line * lineHeight;
     if (targetTop < sourceInput.scrollTop) sourceInput.scrollTop = targetTop;
     else if (targetTop + lineHeight > sourceInput.scrollTop + sourceInput.clientHeight) {
@@ -371,6 +373,10 @@
     });
     sourceInput.addEventListener('keydown', handleKeydown);
     sourceInput.addEventListener('input', () => {
+      const backward = sourceInput.selectionDirection === 'backward';
+      const anchor = backward ? sourceInput.selectionEnd : sourceInput.selectionStart;
+      const focus = backward ? sourceInput.selectionStart : sourceInput.selectionEnd;
+      state.renderer?.setEditorSource(sourceInput.value, anchor, focus);
       updateDocumentState();
       renderSourceHighlight();
       scheduleRender();
@@ -381,6 +387,9 @@
       event.preventDefault();
       event.returnValue = '';
     });
+    window.addEventListener('pagehide', event => {
+      if (!event.persisted) state.renderer?.releaseEditor();
+    }, { once: true });
   }
 
   async function initialize() {

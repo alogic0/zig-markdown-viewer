@@ -2,6 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const markdown = @import("markdown");
 const math = @import("math_typesetter");
+const editor = @import("editor.zig");
 const highlight = @import("highlight.zig");
 const unicode_slug = @import("unicode_slug.zig");
 
@@ -55,6 +56,7 @@ const RenderContext = struct {
 
 var input: []u8 = &.{};
 var output: []u8 = &.{};
+var editor_state = editor.State.init(allocator);
 var last_error: ErrorCode = .none;
 
 const ErrorCode = enum(u32) {
@@ -129,6 +131,53 @@ export fn renderSource(language_length: u32, source_length: u32) u32 {
         return 0;
     };
     return @intCast(@intFromPtr(output.ptr));
+}
+
+/// Replaces the editor's UTF-8 source snapshot and maps the browser's UTF-16
+/// selection offsets onto scalar-safe byte boundaries.
+export fn editorSetSource(length: u32, anchor_utf16: u32, focus_utf16: u32) u32 {
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    editor_state.setSourceUtf16(input[0..length], anchor_utf16, focus_utf16) catch |err| {
+        last_error = switch (err) {
+            error.OutOfMemory => .out_of_memory,
+            error.InvalidUtf8 => .invalid_input,
+        };
+        return 0;
+    };
+    return 1;
+}
+
+/// Synchronizes a native textarea selection without copying the source again.
+export fn editorSetSelection(anchor_utf16: u32, focus_utf16: u32) void {
+    editor_state.setSelectionUtf16(anchor_utf16, focus_utf16);
+}
+
+/// Applies one editor navigation command and collapses the selection at the
+/// resulting cursor position.
+export fn editorMove(command_value: u32) u32 {
+    last_error = .none;
+    const command = std.enums.fromInt(editor.Command, command_value) orelse {
+        last_error = .invalid_input;
+        return 0;
+    };
+    editor_state.move(command);
+    return 1;
+}
+
+export fn editorSelectionStart() u32 {
+    return @intCast(editor_state.selectionStartUtf16());
+}
+
+export fn editorSelectionEnd() u32 {
+    return @intCast(editor_state.selectionEndUtf16());
+}
+
+export fn releaseEditor() void {
+    editor_state.deinit();
 }
 
 export fn renderedLength() u32 {
