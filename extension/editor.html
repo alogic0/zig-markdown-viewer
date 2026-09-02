@@ -29,7 +29,10 @@
       <main class="zig-editor-workspace">
         <section class="zig-editor-pane" aria-labelledby="source-heading">
           <h1 id="source-heading">Markdown</h1>
-          <textarea id="zig-editor-source" aria-label="Markdown source" autocomplete="off" spellcheck="true"></textarea>
+          <div class="zig-editor-source-stack">
+            <div id="zig-editor-highlight" aria-hidden="true"></div>
+            <textarea id="zig-editor-source" aria-label="Markdown source" autocomplete="off" spellcheck="false"></textarea>
+          </div>
         </section>
         <section class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
           <h1 id="preview-heading">Preview</h1>

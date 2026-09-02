@@ -54,6 +54,14 @@ test('highlights complete source files through WebAssembly', () => {
   assert.doesNotMatch(html, /<script>/);
 });
 
+test('highlights Markdown source for the editor overlay', () => {
+  const html = browserRenderer.renderSource('markdown', '# Heading\n\n- **bold**\n');
+  assert.match(html, /^<pre data-language="markdown"><code class="language-markdown">/);
+  assert.match(html, /class="syntax-markup-heading"># Heading<\/span>/);
+  assert.match(html, /class="syntax-markup-list">-<\/span>/);
+  assert.match(html, /class="syntax-markup-strong">\*\*bold\*\*<\/span>/);
+});
+
 test('renders document-local macros through WebAssembly', () => {
   const source = `\`\`\`math-macros
 \\newcommand{\\f}[2]{#1f(#2)}

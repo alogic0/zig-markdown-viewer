@@ -21,8 +21,9 @@ safe renderer output -> Markdown or source UI
 ```
 
 The viewer can open a dedicated extension editor page for a Markdown document.
-The editor keeps source changes in a plain textarea, renders its live preview
-through the same WebAssembly module and sanitizer as the viewer, and obtains a
+The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
+Markdown source highlighting, renders its live preview through the same
+WebAssembly module and sanitizer as the viewer, and obtains a
 writable file handle only through an explicit Chromium file picker. A document
 opened from an ordinary `file:` or remote URL therefore requires **Save As**;
 only a file selected from inside the editor can be overwritten directly.

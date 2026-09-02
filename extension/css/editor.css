@@ -146,24 +146,130 @@
   text-transform: uppercase;
 }
 
+.zig-editor-source-stack {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--zig-md-bg);
+}
+
+.zig-editor-source-stack.is-navigation {
+  background: color-mix(in srgb, var(--zig-md-accent-soft) 22%, var(--zig-md-bg));
+}
+
+#zig-editor-highlight,
 #zig-editor-source {
+  position: absolute;
+  inset: 0;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  resize: none;
   padding: 20px;
   border: 0;
-  outline: 0;
-  background: var(--zig-md-bg);
-  color: var(--zig-md-text);
-  caret-color: var(--zig-md-accent);
   font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   tab-size: 2;
+  white-space: pre;
+}
+
+#zig-editor-highlight {
+  z-index: 1;
+  overflow: hidden;
+  color: var(--zig-md-text);
+  pointer-events: none;
+}
+
+#zig-editor-highlight pre,
+#zig-editor-highlight code {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+}
+
+#zig-editor-highlight pre {
+  min-width: max-content;
+}
+
+#zig-editor-highlight.is-plain {
+  overflow-wrap: normal;
+}
+
+#zig-editor-source {
+  z-index: 2;
+  resize: none;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--zig-md-accent);
+  -webkit-text-fill-color: transparent;
+}
+
+#zig-editor-source::selection {
+  background: color-mix(in srgb, var(--zig-md-accent) 32%, transparent);
 }
 
 #zig-editor-source.is-navigation {
-  background: color-mix(in srgb, var(--zig-md-accent-soft) 22%, var(--zig-md-bg));
   caret-color: #d1242f;
+}
+
+#zig-editor-highlight :is(.syntax-comment, .syntax-documentation) {
+  color: var(--zig-md-syntax-comment);
+  font-style: italic;
+}
+
+#zig-editor-highlight :is(.syntax-keyword, .syntax-macro) {
+  color: var(--zig-md-syntax-keyword);
+  font-weight: bold;
+}
+
+#zig-editor-highlight :is(.syntax-string, .syntax-escape, .syntax-markup-code) {
+  color: var(--zig-md-syntax-string);
+}
+
+#zig-editor-highlight .syntax-builtin {
+  color: var(--zig-md-syntax-builtin);
+}
+
+#zig-editor-highlight :is(.syntax-boolean, .syntax-constant) {
+  color: var(--zig-md-syntax-null);
+}
+
+#zig-editor-highlight .syntax-number {
+  color: var(--zig-md-syntax-number);
+}
+
+#zig-editor-highlight :is(.syntax-function, .syntax-constructor) {
+  color: var(--zig-md-syntax-function);
+  font-weight: bold;
+}
+
+#zig-editor-highlight :is(.syntax-type, .syntax-namespace, .syntax-attribute, .syntax-label,
+  .syntax-parameter, .syntax-property) {
+  color: var(--zig-md-syntax-type);
+  font-weight: bold;
+}
+
+#zig-editor-highlight :is(.syntax-tag, .syntax-markup-heading, .syntax-markup-strong) {
+  color: var(--zig-md-syntax-function);
+}
+
+#zig-editor-highlight :is(.syntax-operator, .syntax-punctuation, .syntax-special) {
+  color: var(--zig-md-code-text);
+}
+
+#zig-editor-highlight :is(.syntax-markup-emphasis, .syntax-markup-link, .syntax-markup-list,
+  .syntax-markup-quote, .syntax-markup-strikethrough) {
+  color: var(--zig-md-accent);
+}
+
+#zig-editor-highlight .syntax-invalid {
+  color: var(--zig-md-syntax-keyword);
+  background: var(--zig-md-syntax-invalid-bg);
 }
 
 .zig-editor-preview-pane {
@@ -223,5 +329,16 @@
   .zig-editor-help span:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+@media (forced-colors: active) {
+  #zig-editor-highlight {
+    display: none;
+  }
+
+  #zig-editor-source {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
   }
 }

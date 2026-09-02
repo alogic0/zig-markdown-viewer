@@ -2,6 +2,7 @@
   'use strict';
 
   const sourceInput = document.querySelector('#zig-editor-source');
+  const sourceHighlight = document.querySelector('#zig-editor-highlight');
   const preview = document.querySelector('#zig-md-document');
   const editorUrl = new URL(location.href);
   const initialUrl = editorUrl.searchParams.get('url') || '';
@@ -84,6 +85,7 @@
     const navigating = mode === 'navigation';
     sourceInput.readOnly = navigating;
     sourceInput.classList.toggle('is-navigation', navigating);
+    sourceInput.parentElement.classList.toggle('is-navigation', navigating);
     const indicator = document.querySelector('#editor-mode');
     indicator.textContent = navigating ? 'NAVIGATE' : 'INSERT';
     indicator.className = navigating ? 'is-navigation' : 'is-insert';
@@ -111,6 +113,26 @@
     }
   }
 
+  function syncSourceScroll() {
+    sourceHighlight.scrollTop = sourceInput.scrollTop;
+    sourceHighlight.scrollLeft = sourceInput.scrollLeft;
+  }
+
+  function renderSourceHighlight() {
+    if (!state.renderer) return;
+    try {
+      const html = state.renderer.renderSource('markdown', sourceInput.value);
+      const fragment = globalThis.ZigMarkdownSanitizer.sanitize(html, location.href);
+      sourceHighlight.replaceChildren(fragment);
+      sourceHighlight.classList.remove('is-plain');
+    } catch (error) {
+      console.error('Unable to highlight Markdown source:', error);
+      sourceHighlight.classList.add('is-plain');
+      sourceHighlight.textContent = sourceInput.value;
+    }
+    syncSourceScroll();
+  }
+
   function scheduleRender() {
     if (state.renderTimer) clearTimeout(state.renderTimer);
     state.renderTimer = setTimeout(() => {
@@ -127,6 +149,7 @@
     document.querySelector('#zig-editor-name').textContent = name || 'Untitled.md';
     sourceInput.setSelectionRange(0, 0);
     updateDocumentState();
+    renderSourceHighlight();
     renderNow();
   }
 
@@ -349,8 +372,10 @@
     sourceInput.addEventListener('keydown', handleKeydown);
     sourceInput.addEventListener('input', () => {
       updateDocumentState();
+      renderSourceHighlight();
       scheduleRender();
     });
+    sourceInput.addEventListener('scroll', syncSourceScroll, { passive: true });
     window.addEventListener('beforeunload', event => {
       if (state.allowClose || !isDirty()) return;
       event.preventDefault();
