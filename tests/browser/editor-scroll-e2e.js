@@ -93,6 +93,14 @@
       document.querySelectorAll('.zig-editor-search-match').length === 2,
       'search matches were not highlighted'
     );
+    const initialActiveMatch = document.querySelector('.zig-editor-search-match.is-active');
+    const initialInactiveMatch = document.querySelector('.zig-editor-search-match:not(.is-active)');
+    assert(initialActiveMatch, 'current search match was not marked active');
+    assert(
+      getComputedStyle(initialActiveMatch).backgroundColor !==
+        getComputedStyle(initialInactiveMatch).backgroundColor,
+      'current search match is not visually distinct'
+    );
 
     searchQuery.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'Enter',

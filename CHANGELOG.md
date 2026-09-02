@@ -26,6 +26,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   scroll containers and the final rendered block remains reachable.
 - Kept only the source pane's center-divider scrollbar visible while retaining
   wheel, touch, and synchronized scrolling from the preview pane.
+- Made the current editor search match a brighter yellow so it stands apart
+  from the other highlighted results.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 
