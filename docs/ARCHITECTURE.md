@@ -24,12 +24,17 @@ The viewer can open a dedicated extension editor page for a Markdown document.
 The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
 Markdown source highlighting. The same WebAssembly module owns an editor source
 snapshot, UTF-8 cursor/selection state, Unicode word classification, and modal
-navigation commands. JavaScript is the browser adapter: it synchronizes the
-native textarea's UTF-16 selection, preserves IME and accessibility behavior,
-renders the live preview through the shared sanitizer, and obtains a writable
-file handle only through an explicit Chromium file picker. A document opened
-from an ordinary `file:` or remote URL therefore requires **Save As**; only a
-file selected from inside the editor can be overwritten directly.
+navigation commands. It also compiles literal and regular-expression searches,
+applies Unicode case and whole-word options, and returns bounded UTF-16 match
+ranges through the Wasm ABI. The regex parser, HIR, NFA, and VM are vendored
+under `src/zigrep_regex` with their original MIT license. JavaScript is the
+browser adapter: it intercepts `Ctrl/Command+F`, presents accessible controls,
+decorates match ranges over the source highlighting, synchronizes the native
+textarea's selection, preserves IME behavior, renders the live preview through
+the shared sanitizer, and obtains a writable file handle only through an
+explicit Chromium file picker. A document opened from an ordinary `file:` or
+remote URL therefore requires **Save As**; only a file selected from inside the
+editor can be overwritten directly.
 
 ## Local project boundaries
 

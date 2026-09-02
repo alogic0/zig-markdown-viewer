@@ -69,6 +69,56 @@
       'preview bottom did not map to source bottom'
     );
 
+    const searchShortcut = new KeyboardEvent('keydown', {
+      key: 'f',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    assert(!window.dispatchEvent(searchShortcut), 'Ctrl+F did not prevent browser search');
+    const searchBar = document.querySelector('#editor-search');
+    const searchQuery = document.querySelector('#editor-search-query');
+    const searchRegex = document.querySelector('#editor-search-regex');
+    const searchStatus = document.querySelector('#editor-search-status');
+    assert(!searchBar.hidden, 'custom search bar did not open');
+    assert(document.activeElement === searchQuery, 'search query did not receive focus');
+
+    searchRegex.checked = true;
+    searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
+    searchQuery.value = '(?m)^## Heading (9|10)$';
+    searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(50);
+    assert(searchStatus.textContent === '1 of 2', 'regex match count is incorrect');
+    assert(
+      document.querySelectorAll('.zig-editor-search-match').length === 2,
+      'search matches were not highlighted'
+    );
+
+    searchQuery.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    }));
+    await wait(25);
+    assert(searchStatus.textContent === '2 of 2', 'Enter did not select the next match');
+    assert(
+      source.value.slice(source.selectionStart, source.selectionEnd) === '## Heading 10',
+      'next match was not selected in the source'
+    );
+
+    searchQuery.value = '[';
+    searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(25);
+    assert(searchQuery.getAttribute('aria-invalid') === 'true', 'invalid regex was not reported');
+
+    searchQuery.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }));
+    assert(searchBar.hidden, 'Escape did not close custom search');
+    assert(document.activeElement === source, 'closing search did not restore editor focus');
+
     document.title = 'editor-scroll-e2e: pass';
   }
 

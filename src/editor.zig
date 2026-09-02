@@ -1,5 +1,25 @@
 const std = @import("std");
 const unicode_slug = @import("unicode_slug.zig");
+const regex = @import("zigrep_regex/regex/root.zig");
+
+const max_search_query_bytes = 4096;
+const max_search_matches = 10_000;
+const max_search_program_instructions = 4096;
+
+pub const SearchOptions = struct {
+    case_sensitive: bool = false,
+    whole_word: bool = false,
+    regex: bool = false,
+};
+
+pub const SearchMatch = struct {
+    start_byte: usize,
+    end_byte: usize,
+    start_utf16: usize,
+    end_utf16: usize,
+};
+
+pub const SearchError = error{ OutOfMemory, InvalidPattern, PatternTooLong, PatternTooComplex };
 
 pub const Command = enum(u32) {
     left = 1,
@@ -21,6 +41,9 @@ pub const State = struct {
     source: []u8 = &.{},
     anchor: usize = 0,
     focus: usize = 0,
+    search_matches: []SearchMatch = &.{},
+    search_active: ?usize = null,
+    search_truncated: bool = false,
 
     pub fn init(allocator: std.mem.Allocator) State {
         return .{ .allocator = allocator };
@@ -28,6 +51,7 @@ pub const State = struct {
 
     pub fn deinit(self: *State) void {
         if (self.source.len != 0) self.allocator.free(self.source);
+        if (self.search_matches.len != 0) self.allocator.free(self.search_matches);
         self.* = .{ .allocator = self.allocator };
     }
 
@@ -46,6 +70,7 @@ pub const State = struct {
         if (self.source.len != 0) self.allocator.free(self.source);
         self.source = owned;
         self.setSelectionUtf16(anchor_utf16, focus_utf16);
+        self.clearSearch();
     }
 
     pub fn setSelectionUtf16(
@@ -84,7 +109,134 @@ pub const State = struct {
     pub fn selectionEndUtf16(self: *const State) usize {
         return utf16OffsetForByte(self.source, @max(self.anchor, self.focus));
     }
+
+    pub fn search(
+        self: *State,
+        query: []const u8,
+        options: SearchOptions,
+    ) SearchError!void {
+        self.clearSearch();
+        if (query.len == 0) return;
+        if (query.len > max_search_query_bytes) return error.PatternTooLong;
+        if (!std.unicode.utf8ValidateSlice(query)) return error.InvalidPattern;
+
+        var pattern: std.ArrayList(u8) = .empty;
+        defer pattern.deinit(self.allocator);
+        if (options.regex) {
+            try pattern.appendSlice(self.allocator, query);
+        } else {
+            try appendEscapedLiteral(self.allocator, &pattern, query);
+        }
+
+        var compiled = regex.compileRe(self.allocator, pattern.items, .{
+            .multiline = true,
+            .case_insensitive = !options.case_sensitive,
+            .max_instructions = max_search_program_instructions,
+        }) catch |err| switch (err) {
+            error.OutOfMemory => return error.OutOfMemory,
+            error.ProgramTooLarge => return error.PatternTooComplex,
+            else => return error.InvalidPattern,
+        };
+        defer compiled.deinit();
+
+        var matches: std.ArrayList(SearchMatch) = .empty;
+        defer matches.deinit(self.allocator);
+
+        var offset: usize = 0;
+        while (offset <= self.source.len) {
+            const maybe_match = compiled.engine.firstMatchFrom(
+                compiled.program,
+                self.source,
+                offset,
+            ) catch |err| switch (err) {
+                error.OutOfMemory => return error.OutOfMemory,
+                else => return error.InvalidPattern,
+            };
+            const found = maybe_match orelse break;
+            const start = found.span.start orelse {
+                found.deinit(self.allocator);
+                return error.InvalidPattern;
+            };
+            const end = found.span.end orelse {
+                found.deinit(self.allocator);
+                return error.InvalidPattern;
+            };
+            found.deinit(self.allocator);
+            if (!options.whole_word or
+                (isWordBoundary(self.source, start) and isWordBoundary(self.source, end)))
+            {
+                if (matches.items.len == max_search_matches) {
+                    self.search_truncated = true;
+                    break;
+                }
+                try matches.append(self.allocator, .{
+                    .start_byte = start,
+                    .end_byte = end,
+                    .start_utf16 = utf16OffsetForByte(self.source, start),
+                    .end_utf16 = utf16OffsetForByte(self.source, end),
+                });
+            }
+
+            if (end > start) {
+                offset = end;
+            } else if (end < self.source.len) {
+                offset = nextScalar(self.source, end);
+            } else {
+                break;
+            }
+        }
+
+        self.search_matches = try matches.toOwnedSlice(self.allocator);
+        if (self.search_matches.len == 0) return;
+
+        self.search_active = 0;
+        for (self.search_matches, 0..) |match, index| {
+            if (match.start_byte >= self.focus) {
+                self.search_active = index;
+                break;
+            }
+        }
+        self.selectSearchMatch(self.search_active.?);
+    }
+
+    pub fn clearSearch(self: *State) void {
+        if (self.search_matches.len != 0) self.allocator.free(self.search_matches);
+        self.search_matches = &.{};
+        self.search_active = null;
+        self.search_truncated = false;
+    }
+
+    pub fn moveSearch(self: *State, backward: bool) bool {
+        if (self.search_matches.len == 0) return false;
+        const active = self.search_active orelse 0;
+        const next = if (backward)
+            (if (active == 0) self.search_matches.len - 1 else active - 1)
+        else
+            (active + 1) % self.search_matches.len;
+        self.search_active = next;
+        self.selectSearchMatch(next);
+        return true;
+    }
+
+    fn selectSearchMatch(self: *State, index: usize) void {
+        const match = self.search_matches[index];
+        self.anchor = match.start_byte;
+        self.focus = match.end_byte;
+    }
 };
+
+fn appendEscapedLiteral(
+    allocator: std.mem.Allocator,
+    pattern: *std.ArrayList(u8),
+    query: []const u8,
+) error{OutOfMemory}!void {
+    for (query) |byte| {
+        if (std.mem.indexOfScalar(u8, "\\.^$|?*+()[]{}", byte) != null) {
+            try pattern.append(allocator, '\\');
+        }
+        try pattern.append(allocator, byte);
+    }
+}
 
 fn byteOffsetForUtf16(source: []const u8, requested: usize) usize {
     var byte_offset: usize = 0;
@@ -175,6 +327,12 @@ fn isWordAt(source: []const u8, offset: usize) bool {
     const length = scalarLength(source, offset);
     const codepoint = decodeScalar(source, offset, length);
     return codepoint == '_' or unicode_slug.isLetter(codepoint) or unicode_slug.isNumber(codepoint);
+}
+
+fn isWordBoundary(source: []const u8, offset: usize) bool {
+    const before = offset > 0 and isWordAt(source, previousScalar(source, offset));
+    const after = offset < source.len and isWordAt(source, offset);
+    return before != after;
 }
 
 fn wordForward(source: []const u8, offset: usize) usize {
@@ -290,4 +448,48 @@ test "rejects invalid UTF-8 without replacing the editor snapshot" {
     try state.setSourceUtf16("valid", 5, 5);
     try std.testing.expectError(error.InvalidUtf8, state.setSourceUtf16("\xff", 0, 0));
     try std.testing.expectEqualStrings("valid", state.source);
+}
+
+test "searches literals with Unicode case folding and whole-word filtering" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("Cat cat scatter\nCAT\n😀 cat", 0, 0);
+    try state.search("cat", .{ .whole_word = true });
+    try std.testing.expectEqual(@as(usize, 4), state.search_matches.len);
+    try std.testing.expectEqual(@as(usize, 0), state.search_matches[0].start_utf16);
+    try std.testing.expectEqual(@as(usize, 23), state.search_matches[3].start_utf16);
+    try std.testing.expectEqual(@as(usize, 3), state.selectionEndUtf16());
+}
+
+test "searches regular expressions and wraps in both directions" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("# One\ntext\n# Two", 0, 0);
+    try state.search("(?m)^#.+$", .{ .case_sensitive = true, .regex = true });
+    try std.testing.expectEqual(@as(usize, 2), state.search_matches.len);
+    try std.testing.expectEqual(@as(usize, 0), state.search_active.?);
+    try std.testing.expect(state.moveSearch(true));
+    try std.testing.expectEqual(@as(usize, 1), state.search_active.?);
+    try std.testing.expectEqual(@as(usize, 11), state.selectionStartUtf16());
+    try std.testing.expect(state.moveSearch(false));
+    try std.testing.expectEqual(@as(usize, 0), state.search_active.?);
+}
+
+test "reports invalid and oversized search patterns" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("text", 0, 0);
+    try std.testing.expectError(
+        error.InvalidPattern,
+        state.search("[", .{ .case_sensitive = true, .regex = true }),
+    );
+    const oversized: [max_search_query_bytes + 1]u8 = @splat('a');
+    try std.testing.expectError(error.PatternTooLong, state.search(&oversized, .{}));
+    try std.testing.expectError(
+        error.PatternTooComplex,
+        state.search("a{5000}", .{ .case_sensitive = true, .regex = true }),
+    );
 }

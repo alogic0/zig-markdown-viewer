@@ -4,6 +4,11 @@
   const sourceInput = document.querySelector('#zig-editor-source');
   const sourceHighlight = document.querySelector('#zig-editor-highlight');
   const preview = document.querySelector('#zig-md-document');
+  const searchBar = document.querySelector('#editor-search');
+  const searchQuery = document.querySelector('#editor-search-query');
+  const searchStatus = document.querySelector('#editor-search-status');
+  const searchPrevious = document.querySelector('#editor-search-previous');
+  const searchNext = document.querySelector('#editor-search-next');
   const editorUrl = new URL(location.href);
   const initialUrl = editorUrl.searchParams.get('url') || '';
   const rawReturnTabId = editorUrl.searchParams.get('returnTab');
@@ -16,6 +21,10 @@
     renderTimer: null,
     scrollSyncFrame: null,
     scrollSyncOwner: null,
+    searchOpen: false,
+    searchMatches: [],
+    searchActive: null,
+    searchTruncated: false,
     mode: 'insert',
     pendingPrefix: '',
     theme: 'auto',
@@ -96,6 +105,29 @@
     toggle.setAttribute('aria-pressed', String(navigating));
   }
 
+  function textareaSelection() {
+    const backward = sourceInput.selectionDirection === 'backward';
+    return {
+      anchor: backward ? sourceInput.selectionEnd : sourceInput.selectionStart,
+      focus: backward ? sourceInput.selectionStart : sourceInput.selectionEnd,
+    };
+  }
+
+  function revealSourceOffset(offset) {
+    const lineHeight = Number.parseFloat(getComputedStyle(sourceInput).lineHeight) || 22;
+    const line = sourceInput.value.slice(0, offset).split('\n').length - 1;
+    const targetTop = line * lineHeight;
+    if (targetTop < sourceInput.scrollTop) sourceInput.scrollTop = targetTop;
+    else if (targetTop + lineHeight > sourceInput.scrollTop + sourceInput.clientHeight) {
+      sourceInput.scrollTop = targetTop - sourceInput.clientHeight + lineHeight;
+    }
+  }
+
+  function selectSourceRange(selection) {
+    sourceInput.setSelectionRange(selection.start, selection.end);
+    revealSourceOffset(selection.end);
+  }
+
   function renderNow() {
     if (!state.renderer) return;
     try {
@@ -151,6 +183,144 @@
     syncSourceScroll();
   }
 
+  function decorateSearchMatches() {
+    if (state.searchMatches.length === 0) return;
+    const walker = document.createTreeWalker(sourceHighlight, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let offset = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      nodes.push({ node, start: offset, end: offset + node.data.length });
+      offset += node.data.length;
+    }
+
+    for (const entry of nodes) {
+      const overlaps = [];
+      for (let index = 0; index < state.searchMatches.length; index += 1) {
+        const match = state.searchMatches[index];
+        if (match.end <= entry.start) continue;
+        if (match.start >= entry.end) break;
+        if (match.end > match.start) overlaps.push({ match, index });
+      }
+      if (overlaps.length === 0) continue;
+
+      const fragment = document.createDocumentFragment();
+      let localOffset = 0;
+      for (const { match, index } of overlaps) {
+        const start = Math.max(match.start, entry.start) - entry.start;
+        const end = Math.min(match.end, entry.end) - entry.start;
+        if (start > localOffset) fragment.append(entry.node.data.slice(localOffset, start));
+        const mark = document.createElement('mark');
+        mark.className = `zig-editor-search-match${index === state.searchActive ? ' is-active' : ''}`;
+        mark.dataset.searchIndex = String(index);
+        mark.textContent = entry.node.data.slice(start, end);
+        fragment.append(mark);
+        localOffset = end;
+      }
+      if (localOffset < entry.node.data.length) {
+        fragment.append(entry.node.data.slice(localOffset));
+      }
+      entry.node.replaceWith(fragment);
+    }
+  }
+
+  function updateActiveSearchHighlights() {
+    for (const mark of sourceHighlight.querySelectorAll('.zig-editor-search-match')) {
+      mark.classList.toggle('is-active', Number(mark.dataset.searchIndex) === state.searchActive);
+    }
+  }
+
+  function searchOptions() {
+    return {
+      caseSensitive: document.querySelector('#editor-search-case').checked,
+      wholeWord: document.querySelector('#editor-search-word').checked,
+      regex: document.querySelector('#editor-search-regex').checked,
+    };
+  }
+
+  function updateSearchStatus(message = null, isError = false) {
+    const count = state.searchMatches.length;
+    const suffix = state.searchTruncated ? '+' : '';
+    searchStatus.textContent = message ?? (
+      count === 0
+        ? 'No results'
+        : `${state.searchActive + 1} of ${count}${suffix}`
+    );
+    searchStatus.classList.toggle('is-error', isError);
+    searchQuery.setAttribute('aria-invalid', String(isError));
+    searchPrevious.disabled = count === 0 || isError;
+    searchNext.disabled = count === 0 || isError;
+  }
+
+  function resetSearchState() {
+    state.searchMatches = [];
+    state.searchActive = null;
+    state.searchTruncated = false;
+  }
+
+  function updateSearch(selectMatch = true) {
+    if (!state.renderer) return;
+    const query = searchQuery.value;
+    if (query.length === 0) {
+      state.renderer.clearEditorSearch();
+      resetSearchState();
+      updateSearchStatus('Type to search');
+      renderSourceHighlight();
+      return;
+    }
+
+    const selection = textareaSelection();
+    state.renderer.setEditorSelection(selection.anchor, selection.focus);
+    try {
+      const result = state.renderer.searchEditor(query, searchOptions());
+      state.searchMatches = result.matches;
+      state.searchActive = result.active;
+      state.searchTruncated = result.truncated;
+      updateSearchStatus();
+      renderSourceHighlight();
+      if (selectMatch && result.active !== null) selectSourceRange(result.selection);
+    } catch (error) {
+      resetSearchState();
+      updateSearchStatus(error.message, true);
+      renderSourceHighlight();
+    }
+  }
+
+  function moveSearch(backward) {
+    if (!state.renderer || state.searchMatches.length === 0) return;
+    const result = state.renderer.moveEditorSearch(backward);
+    if (!result) return;
+    state.searchActive = result.active;
+    updateSearchStatus();
+    updateActiveSearchHighlights();
+    selectSourceRange(result.selection);
+  }
+
+  function openSearch() {
+    const wasOpen = state.searchOpen;
+    state.searchOpen = true;
+    searchBar.hidden = false;
+    if (!wasOpen) {
+      const selection = sourceInput.value.slice(sourceInput.selectionStart, sourceInput.selectionEnd);
+      if (selection.length > 0 && selection.length <= 256 && !selection.includes('\n')) {
+        searchQuery.value = selection;
+      }
+      updateSearch();
+    }
+    searchQuery.focus();
+    searchQuery.select();
+  }
+
+  function closeSearch() {
+    if (!state.searchOpen) return;
+    state.searchOpen = false;
+    searchBar.hidden = true;
+    state.renderer?.clearEditorSearch();
+    resetSearchState();
+    renderSourceHighlight();
+    sourceInput.focus();
+  }
+
   function renderSourceHighlight() {
     if (!state.renderer) return;
     try {
@@ -163,6 +333,7 @@
       sourceHighlight.classList.add('is-plain');
       sourceHighlight.textContent = sourceInput.value;
     }
+    decorateSearchMatches();
     syncSourceScroll();
   }
 
@@ -183,7 +354,8 @@
     sourceInput.setSelectionRange(0, 0);
     state.renderer?.setEditorSource(source, 0, 0);
     updateDocumentState();
-    renderSourceHighlight();
+    if (state.searchOpen) updateSearch(false);
+    else renderSourceHighlight();
     renderNow();
   }
 
@@ -288,19 +460,10 @@
 
   function moveCursor(command) {
     if (!state.renderer) return;
-    const backward = sourceInput.selectionDirection === 'backward';
-    const anchor = backward ? sourceInput.selectionEnd : sourceInput.selectionStart;
-    const focus = backward ? sourceInput.selectionStart : sourceInput.selectionEnd;
-    state.renderer.setEditorSelection(anchor, focus);
-    const selection = state.renderer.moveEditor(command);
-    sourceInput.setSelectionRange(selection.start, selection.end);
-    const lineHeight = Number.parseFloat(getComputedStyle(sourceInput).lineHeight) || 22;
-    const line = sourceInput.value.slice(0, selection.end).split('\n').length - 1;
-    const targetTop = line * lineHeight;
-    if (targetTop < sourceInput.scrollTop) sourceInput.scrollTop = targetTop;
-    else if (targetTop + lineHeight > sourceInput.scrollTop + sourceInput.clientHeight) {
-      sourceInput.scrollTop = targetTop - sourceInput.clientHeight + lineHeight;
-    }
+    const browserSelection = textareaSelection();
+    state.renderer.setEditorSelection(browserSelection.anchor, browserSelection.focus);
+    const movedSelection = state.renderer.moveEditor(command);
+    selectSourceRange(movedSelection);
   }
 
   function navigationCommand(event) {
@@ -319,6 +482,35 @@
       G: 'document-end',
       '{': 'heading-previous', '}': 'heading-next',
     }[event.key] || null;
+  }
+
+  function handleGlobalKeydown(event) {
+    if (event.isComposing) return;
+    const primary = event.ctrlKey || event.metaKey;
+    if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    if (state.searchOpen && event.key === 'F3' && !primary && !event.altKey) {
+      event.preventDefault();
+      moveSearch(event.shiftKey);
+    }
+  }
+
+  function handleSearchKeydown(event) {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSearch();
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      moveSearch(event.shiftKey);
+    }
   }
 
   function handleKeydown(event) {
@@ -400,22 +592,31 @@
     document.querySelector('#save-file').addEventListener('click', save);
     document.querySelector('#save-file-as').addEventListener('click', saveAs);
     document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
+    searchBar.addEventListener('submit', event => event.preventDefault());
+    searchQuery.addEventListener('input', () => updateSearch());
+    searchQuery.addEventListener('keydown', handleSearchKeydown);
+    for (const option of searchBar.querySelectorAll('.zig-editor-search-option input')) {
+      option.addEventListener('change', () => updateSearch());
+    }
+    searchPrevious.addEventListener('click', () => moveSearch(true));
+    searchNext.addEventListener('click', () => moveSearch(false));
+    document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
     document.querySelector('#toggle-mode').addEventListener('click', () => {
       setMode(state.mode === 'insert' ? 'navigation' : 'insert');
       sourceInput.focus();
     });
     sourceInput.addEventListener('keydown', handleKeydown);
     sourceInput.addEventListener('input', () => {
-      const backward = sourceInput.selectionDirection === 'backward';
-      const anchor = backward ? sourceInput.selectionEnd : sourceInput.selectionStart;
-      const focus = backward ? sourceInput.selectionStart : sourceInput.selectionEnd;
-      state.renderer?.setEditorSource(sourceInput.value, anchor, focus);
+      const selection = textareaSelection();
+      state.renderer?.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
       updateDocumentState();
-      renderSourceHighlight();
+      if (state.searchOpen) updateSearch(false);
+      else renderSourceHighlight();
       scheduleRender();
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     preview.addEventListener('scroll', handlePreviewScroll, { passive: true });
+    window.addEventListener('keydown', handleGlobalKeydown, true);
     window.addEventListener('beforeunload', event => {
       if (state.allowClose || !isDirty()) return;
       event.preventDefault();

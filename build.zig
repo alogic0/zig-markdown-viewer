@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.10.3";
+const release_version = "0.11.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -138,7 +138,7 @@ pub fn build(b: *std.Build) void {
     run_chromium_editor_e2e.addFileArg(b.path("tests/browser/editor-scroll-e2e.js"));
     const chromium_editor_e2e_step = b.step(
         "chromium-editor-e2e",
-        "Verify editor pane scrolling and bottom visibility in Chromium",
+        "Verify editor scrolling and custom search in Chromium",
     );
     chromium_editor_e2e_step.dependOn(&run_chromium_editor_e2e.step);
 
@@ -422,6 +422,14 @@ fn addWasmRenderer(
         "editorMove",
         "editorSelectionStart",
         "editorSelectionEnd",
+        "editorSearch",
+        "editorSearchMatchCount",
+        "editorSearchMatchStart",
+        "editorSearchMatchEnd",
+        "editorSearchActiveIndex",
+        "editorSearchTruncated",
+        "editorSearchMove",
+        "editorClearSearch",
         "renderedLength",
         "errorCode",
         "releaseSource",

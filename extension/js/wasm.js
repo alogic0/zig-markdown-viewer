@@ -6,6 +6,9 @@
     2: 'The Markdown parser rejected this document.',
     3: 'The Markdown renderer could not produce HTML.',
     4: 'The WebAssembly renderer received an invalid input buffer.',
+    5: 'Invalid regular expression.',
+    6: 'Search patterns are limited to 4096 UTF-8 bytes.',
+    7: 'Regular expression is too complex.',
   };
   const editorCommands = Object.freeze({
     left: 1,
@@ -66,6 +69,55 @@
       return {
         start: this.exports.editorSelectionStart(),
         end: this.exports.editorSelectionEnd(),
+      };
+    }
+
+    searchEditor(query, options) {
+      const bytes = this.encoder.encode(query);
+      const flags =
+        (options.caseSensitive ? 1 : 0) |
+        (options.wholeWord ? 2 : 0) |
+        (options.regex ? 4 : 0);
+      return this.withInput(bytes, () => {
+        if (this.exports.editorSearch(bytes.length, flags) === 0) this.throwLastError();
+        return this.editorSearchState();
+      });
+    }
+
+    moveEditorSearch(backward) {
+      if (this.exports.editorSearchMove(backward ? 1 : 0) === 0) return null;
+      const activeValue = this.exports.editorSearchActiveIndex();
+      return {
+        active: activeValue === 0xffffffff ? null : activeValue,
+        selection: {
+          start: this.exports.editorSelectionStart(),
+          end: this.exports.editorSelectionEnd(),
+        },
+      };
+    }
+
+    clearEditorSearch() {
+      this.exports.editorClearSearch();
+    }
+
+    editorSearchState() {
+      const count = this.exports.editorSearchMatchCount();
+      const activeValue = this.exports.editorSearchActiveIndex();
+      const matches = [];
+      for (let index = 0; index < count; index += 1) {
+        matches.push({
+          start: this.exports.editorSearchMatchStart(index),
+          end: this.exports.editorSearchMatchEnd(index),
+        });
+      }
+      return {
+        matches,
+        active: activeValue === 0xffffffff ? null : activeValue,
+        truncated: this.exports.editorSearchTruncated() !== 0,
+        selection: {
+          start: this.exports.editorSelectionStart(),
+          end: this.exports.editorSelectionEnd(),
+        },
       };
     }
 

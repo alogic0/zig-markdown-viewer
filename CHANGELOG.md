@@ -13,6 +13,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - A stateful Zig/Wasm editor engine for Unicode-safe cursor, word, line,
   document, and Markdown-heading navigation; JavaScript now only adapts that
   engine to the native browser textarea and file APIs.
+- Custom `Ctrl/Command+F` editor search with case-sensitive, Unicode whole-word,
+  and regular-expression modes, highlighted results, counts, diagnostics, and
+  wrapping next/previous navigation backed by a vendored MIT-licensed Zig
+  regex parser and NFA/VM engine.
 
 ### Fixed
 

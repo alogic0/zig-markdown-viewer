@@ -65,6 +65,9 @@ const ErrorCode = enum(u32) {
     parse = 2,
     render = 3,
     invalid_input = 4,
+    invalid_pattern = 5,
+    pattern_too_long = 6,
+    pattern_too_complex = 7,
 };
 
 /// Reserves a source buffer in WebAssembly memory. A later call invalidates
@@ -174,6 +177,67 @@ export fn editorSelectionStart() u32 {
 
 export fn editorSelectionEnd() u32 {
     return @intCast(editor_state.selectionEndUtf16());
+}
+
+/// Compiles a literal or regular-expression query and records every bounded,
+/// non-overlapping match in UTF-16 coordinates for the browser textarea.
+export fn editorSearch(length: u32, flags: u32) u32 {
+    last_error = .none;
+    if (length > input.len or flags & ~@as(u32, 0b111) != 0) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    editor_state.search(input[0..length], .{
+        .case_sensitive = flags & 0b001 != 0,
+        .whole_word = flags & 0b010 != 0,
+        .regex = flags & 0b100 != 0,
+    }) catch |err| {
+        last_error = switch (err) {
+            error.OutOfMemory => .out_of_memory,
+            error.InvalidPattern => .invalid_pattern,
+            error.PatternTooLong => .pattern_too_long,
+            error.PatternTooComplex => .pattern_too_complex,
+        };
+        return 0;
+    };
+    return 1;
+}
+
+export fn editorSearchMatchCount() u32 {
+    return @intCast(editor_state.search_matches.len);
+}
+
+export fn editorSearchMatchStart(index: u32) u32 {
+    if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
+    return @intCast(editor_state.search_matches[index].start_utf16);
+}
+
+export fn editorSearchMatchEnd(index: u32) u32 {
+    if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
+    return @intCast(editor_state.search_matches[index].end_utf16);
+}
+
+export fn editorSearchActiveIndex() u32 {
+    return if (editor_state.search_active) |index|
+        @intCast(index)
+    else
+        std.math.maxInt(u32);
+}
+
+export fn editorSearchTruncated() u32 {
+    return @intFromBool(editor_state.search_truncated);
+}
+
+export fn editorSearchMove(backward: u32) u32 {
+    if (backward > 1) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    return @intFromBool(editor_state.moveSearch(backward == 1));
+}
+
+export fn editorClearSearch() void {
+    editor_state.clearSearch();
 }
 
 export fn releaseEditor() void {

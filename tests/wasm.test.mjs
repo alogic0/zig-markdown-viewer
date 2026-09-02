@@ -40,6 +40,14 @@ test('exports the browser ABI', () => {
     'editorMove',
     'editorSelectionStart',
     'editorSelectionEnd',
+    'editorSearch',
+    'editorSearchMatchCount',
+    'editorSearchMatchStart',
+    'editorSearchMatchEnd',
+    'editorSearchActiveIndex',
+    'editorSearchTruncated',
+    'editorSearchMove',
+    'editorClearSearch',
     'renderedLength',
     'errorCode',
     'releaseSource',
@@ -68,6 +76,57 @@ test('moves the editor selection through Zig without splitting Unicode', () => {
   browserRenderer.setEditorSelection(20, 20);
   assert.deepEqual(browserRenderer.moveEditor('word-forward'), { start: 22, end: 22 });
   assert.deepEqual(browserRenderer.moveEditor('word-backward'), { start: 16, end: 16 });
+});
+
+test('searches editor text through the vendored Zig regex engine', () => {
+  const source = 'Cat cat scatter\nCAT\n😀 cat';
+  browserRenderer.setEditorSource(source, 0, 0);
+  const literal = browserRenderer.searchEditor('cat', {
+    caseSensitive: false,
+    wholeWord: true,
+    regex: false,
+  });
+  assert.deepEqual(literal.matches, [
+    { start: 0, end: 3 },
+    { start: 4, end: 7 },
+    { start: 16, end: 19 },
+    { start: 23, end: 26 },
+  ]);
+  assert.equal(literal.active, 0);
+  assert.deepEqual(literal.selection, { start: 0, end: 3 });
+  assert.equal(literal.truncated, false);
+
+  const previous = browserRenderer.moveEditorSearch(true);
+  assert.equal(previous.active, 3);
+  assert.deepEqual(previous.selection, { start: 23, end: 26 });
+
+  browserRenderer.setEditorSelection(0, 0);
+  const expression = browserRenderer.searchEditor('(?m)^C.+$', {
+    caseSensitive: true,
+    wholeWord: false,
+    regex: true,
+  });
+  assert.deepEqual(expression.matches, [
+    { start: 0, end: 15 },
+    { start: 16, end: 19 },
+  ]);
+  assert.throws(
+    () => browserRenderer.searchEditor('[', {
+      caseSensitive: true,
+      wholeWord: false,
+      regex: true,
+    }),
+    /Invalid regular expression/
+  );
+  assert.throws(
+    () => browserRenderer.searchEditor('a{5000}', {
+      caseSensitive: true,
+      wholeWord: false,
+      regex: true,
+    }),
+    /Regular expression is too complex/
+  );
+  browserRenderer.clearEditorSearch();
 });
 
 test('highlights complete source files through WebAssembly', () => {
