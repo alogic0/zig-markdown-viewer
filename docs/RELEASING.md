@@ -27,7 +27,6 @@ every changed dependency repository first and refresh all viewer pins:
 
 ```sh
 zig fmt --check build.zig src tools
-./build.sh update-logo
 ./build.sh test
 ./build.sh check-wasm-size
 ./build.sh chromium-math-e2e
@@ -49,11 +48,15 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.7.7.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.7.7.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.7.8.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.7.8.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
+Release builds package the checked-in files from `extension/icons`; they do not
+regenerate the logo. Run `./build.sh update-logo` only when intentionally
+changing the logo formula or colors, and review and commit the resulting icon
+changes separately before preparing a release.
 
 Load `zig-out/extension` unpacked and smoke-test a local and remote Markdown
 document, settings persistence, raw mode, theme switching, table-of-contents

@@ -5,6 +5,11 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+### Fixed
+
+- Release verification reuses the checked-in extension icons instead of
+  regenerating the formula logo during every release.
+
 ## [0.7.7] - 2026-09-01
 
 ### Added
