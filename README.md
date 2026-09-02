@@ -27,7 +27,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.10.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.10.2.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -207,6 +207,7 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh chromium-source-e2e
+./build.sh chromium-editor-e2e
 ```
 
 The normal test step rebuilds the release-small renderer used by the Node test
@@ -258,6 +259,10 @@ checks rendered geometry and the standalone-export font embedding path. Set
 The separate `chromium-source-e2e` step opens a local Zig file and verifies
 that main-frame interception opens the source viewer, reads the original file,
 and emits native syntax spans.
+
+The `chromium-editor-e2e` step loads the extension editor with a long Markdown
+document and verifies that both panes scroll independently, synchronize in both
+directions, and expose the final rendered block at the bottom.
 
 ## Provenance
 

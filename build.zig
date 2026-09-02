@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.10.1";
+const release_version = "0.10.2";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -130,6 +130,17 @@ pub fn build(b: *std.Build) void {
         "Verify local source navigation and highlighting in Chromium",
     );
     chromium_source_e2e_step.dependOn(&run_chromium_source_e2e.step);
+
+    const run_chromium_editor_e2e = b.addSystemCommand(&.{"sh"});
+    run_chromium_editor_e2e.addFileArg(b.path("tools/run_chromium_editor_e2e.sh"));
+    run_chromium_editor_e2e.addDirectoryArg(b.path("extension"));
+    run_chromium_editor_e2e.addFileArg(checked_renderer);
+    run_chromium_editor_e2e.addFileArg(b.path("tests/browser/editor-scroll-e2e.js"));
+    const chromium_editor_e2e_step = b.step(
+        "chromium-editor-e2e",
+        "Verify editor pane scrolling and bottom visibility in Chromium",
+    );
+    chromium_editor_e2e_step.dependOn(&run_chromium_editor_e2e.step);
 
     const size_checker = b.addExecutable(.{
         .name = "check-wasm-size",

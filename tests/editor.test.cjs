@@ -13,6 +13,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   const manifest = read('extension/manifest.json');
   const editor = read('extension/editor.html');
   const editorScript = read('extension/js/editor.js');
+  const editorStyles = read('extension/css/editor.css');
   const contentScript = read('extension/js/content.js');
   const background = read('extension/js/background.js');
 
@@ -34,6 +35,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /const atEnd = originRange > 0/);
   assert.match(editorScript, /atEnd \? targetRange/);
   assert.match(editorScript, /preview\.addEventListener\('scroll', handlePreviewScroll/);
+  assert.match(editorStyles, /#zig-editor-shell \{[^}]*height: 100vh;/s);
   assert.match(editorScript, /state\.renderer\.moveEditor\(command\)/);
   assert.match(editorScript, /state\.renderer\?\.setEditorSource/);
   assert.match(editorScript, /showOpenFilePicker/);

@@ -4,6 +4,7 @@
 
 #zig-editor-shell {
   display: grid;
+  height: 100vh;
   min-height: 100vh;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
@@ -312,6 +313,7 @@
   }
 
   #zig-editor-shell {
+    height: auto;
     min-height: 100vh;
     grid-template-rows: auto auto auto;
   }
