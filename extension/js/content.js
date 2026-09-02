@@ -79,72 +79,7 @@
   }
 
   function sanitize(html) {
-    const template = document.createElement('template');
-    template.innerHTML = html;
-    for (const composite of [...template.content.querySelectorAll('.zig-math-composite')]) {
-      const semantic = composite.children[1];
-      if (!globalThis.ZigMarkdownHtmlMathPolicy.allowsTree(composite) ||
-          !semantic || !globalThis.ZigMarkdownMathMlPolicy.allowsTree(semantic)) composite.remove();
-    }
-    for (const root of [...template.content.querySelectorAll('math')]) {
-      if (!globalThis.ZigMarkdownMathMlPolicy.allowsTree(root)) root.remove();
-    }
-    template.content
-      .querySelectorAll('script,style,iframe,frame,frameset,object,embed,applet,base,meta,link,form,svg,audio,video,source,track')
-      .forEach(element => element.remove());
-
-    const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
-    const elements = [];
-    while (walker.nextNode()) elements.push(walker.currentNode);
-
-    for (const element of elements) {
-      for (const attribute of [...element.attributes]) {
-        const name = attribute.name.toLowerCase();
-        if (
-          name.startsWith('on') ||
-          ['srcdoc', 'formaction', 'xlink:href', 'srcset', 'ping', 'autofocus', 'contenteditable'].includes(name)
-        ) {
-          element.removeAttribute(attribute.name);
-          continue;
-        }
-        if (name === 'style' &&
-            !globalThis.ZigMarkdownHtmlMathPolicy.allowsStyle(element) &&
-            !/^\s*text-align\s*:\s*(left|center|right)\s*;?\s*$/i.test(attribute.value)) {
-          element.removeAttribute(attribute.name);
-        }
-      }
-
-      if (element.tagName === 'INPUT') {
-        const safeTask = element.type === 'checkbox' && element.disabled;
-        if (!safeTask) element.remove();
-      }
-      if (element.tagName === 'A') secureUrl(element, 'href', true);
-      if (element.tagName === 'IMG') secureUrl(element, 'src', false);
-    }
-    return template.content;
-  }
-
-  function secureUrl(element, attribute, isLink) {
-    const raw = element.getAttribute(attribute);
-    if (!raw) return;
-    if (isLink && raw.startsWith('#')) return;
-    try {
-      const resolved = new URL(raw, window.location.href);
-      const safeProtocol = ['http:', 'https:', 'file:'].includes(resolved.protocol) ||
-        (isLink && ['mailto:', 'tel:'].includes(resolved.protocol)) ||
-        (!isLink && /^data:image\/(png|gif|jpe?g|webp);/i.test(raw));
-      if (!safeProtocol) {
-        element.removeAttribute(attribute);
-        return;
-      }
-      if (!raw.startsWith('data:')) element.setAttribute(attribute, resolved.href);
-      if (isLink && resolved.origin !== window.location.origin) {
-        element.target = '_blank';
-        element.rel = 'noopener noreferrer';
-      }
-    } catch {
-      element.removeAttribute(attribute);
-    }
+    return globalThis.ZigMarkdownSanitizer.sanitize(html, window.location.href);
   }
 
   function buildShell() {
@@ -168,6 +103,9 @@
             </button>
             <button type="button" data-action="raw" title="Toggle rendered and raw Markdown" aria-label="Toggle rendered and raw Markdown">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg>
+            </button>
+            <button type="button" data-action="edit" title="Edit Markdown" aria-label="Edit Markdown">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13 7 4 4"/></svg>
             </button>
             <button type="button" data-action="theme" title="Cycle color theme" aria-label="Cycle color theme">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
@@ -195,6 +133,7 @@
       state.rawMode = !state.rawMode;
       renderCurrent();
     });
+    shell.querySelector('[data-action="edit"]').addEventListener('click', openEditor);
     shell.querySelector('[data-action="theme"]').addEventListener('click', cycleTheme);
     shell.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
     shell.querySelector('[data-action="download"]').addEventListener('click', event => {
@@ -204,6 +143,15 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     window.addEventListener('scroll', updateScrollState, { passive: true });
+  }
+
+  function openEditor() {
+    chrome.runtime.sendMessage(
+      { action: 'openEditor', url: window.location.href },
+      result => {
+        if (chrome.runtime.lastError || !result?.ok) notify('Unable to open editor', true);
+      }
+    );
   }
 
   function applySettings() {

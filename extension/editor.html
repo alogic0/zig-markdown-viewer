@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-zig-markdown-theme="auto">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Markdown Editor · Zig Markdown Viewer</title>
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="stylesheet" href="css/content.css">
+    <link rel="stylesheet" href="css/math.css">
+    <link rel="stylesheet" href="css/editor.css">
+  </head>
+  <body class="zig-md-page zig-editor-page">
+    <div id="zig-editor-shell">
+      <header id="zig-md-toolbar" aria-label="Editor tools">
+        <div class="zig-editor-identity">
+          <strong id="zig-editor-name">Untitled.md</strong>
+          <span id="zig-editor-state">Loading…</span>
+        </div>
+        <div class="zig-editor-actions">
+          <button id="return-viewer" type="button">Back to viewer</button>
+          <button id="open-file" type="button" title="Open Markdown (Ctrl/Command+O)">Open</button>
+          <button id="save-file" type="button" title="Save (Ctrl/Command+S)">Save</button>
+          <button id="save-file-as" type="button" title="Save As (Ctrl/Command+Shift+S)">Save As</button>
+          <button id="toggle-mode" type="button" title="Toggle insert/navigation mode">Insert</button>
+          <button id="toggle-theme" type="button" title="Cycle color theme">Theme</button>
+        </div>
+      </header>
+
+      <main class="zig-editor-workspace">
+        <section class="zig-editor-pane" aria-labelledby="source-heading">
+          <h1 id="source-heading">Markdown</h1>
+          <textarea id="zig-editor-source" aria-label="Markdown source" autocomplete="off" spellcheck="true"></textarea>
+        </section>
+        <section class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
+          <h1 id="preview-heading">Preview</h1>
+          <div id="zig-md-document" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <dialog id="return-dialog" aria-labelledby="return-dialog-title">
+        <h2 id="return-dialog-title">Save changes?</h2>
+        <p>This document has unsaved changes. Save them before returning to the viewer?</p>
+        <div class="zig-editor-dialog-actions">
+          <button id="cancel-return" type="button" autofocus>Cancel</button>
+          <button id="discard-return" type="button">Discard</button>
+          <button id="save-return" type="button" class="is-primary">Save and return</button>
+        </div>
+      </dialog>
+
+      <footer class="zig-editor-help">
+        <span id="editor-mode" class="is-insert">INSERT</span>
+        <span>Esc navigation · i insert · h/j/k/l move · w/b words · 0/$ line · gg/G document · {/} headings</span>
+      </footer>
+    </div>
+
+    <script src="js/wasm.js"></script>
+    <script src="js/mathml-policy.js"></script>
+    <script src="js/html-math-policy.js"></script>
+    <script src="js/sanitizer.js"></script>
+    <script src="js/editor-keymap.js"></script>
+    <script src="js/editor.js"></script>
+  </body>
+</html>

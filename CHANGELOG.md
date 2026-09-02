@@ -5,6 +5,11 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+### Added
+
+- An experimental Markdown editor with local open/save, live sanitized preview,
+  modal keyboard navigation, and guarded return to the originating viewer tab.
+
 ### Fixed
 
 - Release verification reuses the checked-in extension icons instead of

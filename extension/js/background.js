@@ -17,12 +17,45 @@
   });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.action === 'openEditor') {
+      openEditor(message.url || '', sender.tab?.id)
+        .then(sendResponse)
+        .catch(error => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
+    if (message?.action === 'closeEditor') {
+      closeEditor(sender.tab?.id, message.returnTabId)
+        .then(sendResponse)
+        .catch(error => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
     if (!['fetchMarkdown', 'fetchSource'].includes(message?.action)) return false;
     fetchDocument(message.url || sender.url, message.action === 'fetchSource')
       .then(sendResponse)
       .catch(error => sendResponse({ ok: false, error: String(error) }));
     return true;
   });
+
+  async function openEditor(sourceUrl, returnTabId) {
+    const editorUrl = new URL(chrome.runtime.getURL('editor.html'));
+    if (sourceUrl) editorUrl.searchParams.set('url', sourceUrl);
+    if (Number.isInteger(returnTabId)) editorUrl.searchParams.set('returnTab', returnTabId);
+    const tab = await chrome.tabs.create({ url: editorUrl.href });
+    return { ok: true, tabId: tab.id };
+  }
+
+  async function closeEditor(editorTabId, returnTabId) {
+    if (!Number.isInteger(editorTabId)) return { ok: false, error: 'No editor tab was found.' };
+    if (Number.isInteger(returnTabId)) {
+      try {
+        await chrome.tabs.update(returnTabId, { active: true });
+      } catch {
+        // The originating viewer may have been closed while editing.
+      }
+    }
+    await chrome.tabs.remove(editorTabId);
+    return { ok: true };
+  }
 
   function configureSourceRedirect() {
     chrome.storage.local.get({ enabled: true, sourceViewer: true }, settings => {

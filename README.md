@@ -27,7 +27,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.7.8.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.8.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -124,6 +124,7 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - one-click standalone HTML export with embedded viewer CSS, Contents and theme controls
 - optional auto-refresh and a recent-document list
 - a Manifest V3 service worker and settings popup
+- an experimental Markdown editor with local open/save, live preview, and keyboard navigation
 
 Mermaid diagrams are not currently supported.
 
@@ -193,8 +194,12 @@ node --test tests/html-math-policy.test.cjs
 node --test tests/settings.test.cjs
 node --test tests/branding.test.cjs
 node --test tests/source-languages.test.cjs
+node --test tests/editor.test.cjs
 node --check extension/js/background.js
 node --check extension/js/content.js
+node --check extension/js/editor.js
+node --check extension/js/editor-keymap.js
+node --check extension/js/sanitizer.js
 node --check extension/js/mathml-policy.js
 node --check extension/js/html-math-policy.js
 node --check extension/js/popup.js

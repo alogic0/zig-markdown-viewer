@@ -102,6 +102,9 @@
     setupTabs();
     await setupSettings();
     await renderRecent();
+    document.getElementById('new-document').addEventListener('click', () => {
+      chrome.runtime.sendMessage({ action: 'openEditor' });
+    });
     document.getElementById('recent-search').addEventListener('input', event => {
       renderRecent(event.target.value);
     });
