@@ -246,6 +246,7 @@
 }
 
 .zig-editor-source-stack {
+  --zig-editor-gutter-width: 48px;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -264,11 +265,29 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 20px;
+  padding: 20px 20px 20px calc(var(--zig-editor-gutter-width) + 14px);
   border: 0;
   font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   tab-size: 2;
   white-space: pre;
+}
+
+#zig-editor-line-numbers {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto var(--zig-editor-horizontal-scrollbar-height, 0px) 0;
+  box-sizing: border-box;
+  width: var(--zig-editor-gutter-width);
+  overflow: hidden;
+  padding: 20px 10px 20px 4px;
+  border-right: 1px solid var(--zig-md-border);
+  background: color-mix(in srgb, var(--zig-md-surface) 88%, var(--zig-md-bg));
+  color: var(--zig-md-muted);
+  font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: right;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
 }
 
 #zig-editor-highlight {

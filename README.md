@@ -27,7 +27,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.11.2.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.12.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -125,7 +125,8 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - optional auto-refresh and a recent-document list
 - a Manifest V3 service worker and settings popup
 - an experimental syntax-highlighted Markdown editor with local open/save,
-  live preview, Zig-owned keyboard navigation, and customizable Unicode/regex search
+  live preview, line numbers, Zig-owned keyboard navigation, and customizable
+  Unicode/regex search
 
 Mermaid diagrams are not currently supported.
 
@@ -263,7 +264,8 @@ and emits native syntax spans.
 
 The `chromium-editor-e2e` step loads the extension editor with a long Markdown
 document and verifies scrolling, bottom visibility, the custom `Ctrl+F` search
-UI, Zig/Wasm regex matching, result highlighting, navigation, and diagnostics.
+UI, line-number alignment, Zig/Wasm regex matching, result highlighting,
+navigation, and diagnostics.
 
 ## Provenance
 

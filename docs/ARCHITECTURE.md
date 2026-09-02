@@ -31,7 +31,8 @@ under `src/zigrep_regex` with their original MIT license. JavaScript is the
 browser adapter: it intercepts `Ctrl/Command+F`, presents accessible controls,
 decorates match ranges over the source highlighting, synchronizes the native
 textarea's selection, preserves IME behavior, renders the live preview through
-the shared sanitizer, and obtains a writable file handle only through an
+the shared sanitizer, keeps the presentation-only line-number gutter aligned
+with the native textarea, and obtains a writable file handle only through an
 explicit Chromium file picker. A document opened from an ordinary `file:` or
 remote URL therefore requires **Save As**; only a file selected from inside the
 editor can be overwritten directly.

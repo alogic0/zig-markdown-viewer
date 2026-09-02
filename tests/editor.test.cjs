@@ -20,6 +20,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(manifest, /"js\/sanitizer\.js", "js\/content\.js"/);
   assert.match(editor, /<textarea id="zig-editor-source"/);
   assert.match(editor, /id="zig-editor-highlight" aria-hidden="true"/);
+  assert.match(editor, /id="zig-editor-line-numbers" aria-hidden="true"/);
   assert.match(editor, /id="return-viewer"/);
   assert.match(editor, /<dialog id="return-dialog"/);
   assert.match(editor, /id="save-return"/);
@@ -36,6 +37,8 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /ZigMarkdownSanitizer\.sanitize/);
   assert.match(editorScript, /renderSource\('markdown', sourceInput\.value\)/);
   assert.match(editorScript, /sourceHighlight\.scrollTop = sourceInput\.scrollTop/);
+  assert.match(editorScript, /sourceLineNumbers\.scrollTop = sourceInput\.scrollTop/);
+  assert.match(editorScript, /function renderLineNumbers\(\)/);
   assert.match(editorScript, /origin\.scrollHeight - origin\.clientHeight/);
   assert.match(editorScript, /const atEnd = originRange > 0/);
   assert.match(editorScript, /atEnd \? targetRange/);

@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.11.2";
+const release_version = "0.12.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -138,7 +138,7 @@ pub fn build(b: *std.Build) void {
     run_chromium_editor_e2e.addFileArg(b.path("tests/browser/editor-scroll-e2e.js"));
     const chromium_editor_e2e_step = b.step(
         "chromium-editor-e2e",
-        "Verify editor scrolling and custom search in Chromium",
+        "Verify editor scrolling, line numbers, and custom search in Chromium",
     );
     chromium_editor_e2e_step.dependOn(&run_chromium_editor_e2e.step);
 

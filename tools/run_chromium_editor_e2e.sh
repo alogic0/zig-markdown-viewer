@@ -108,7 +108,7 @@ attempt=0
 while [ "${attempt}" -lt 200 ]; do
     curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
     if grep -F '"title": "editor-scroll-e2e: pass"' "${work_dir}/targets.json" >/dev/null; then
-        echo "Chromium editor E2E: scrolling, bottom visibility, and custom search pass"
+        echo "Chromium editor E2E: scrolling, line numbers, and custom search pass"
         exit 0
     fi
     if grep -F '"title": "editor-scroll-e2e: fail:' "${work_dir}/targets.json" >/dev/null; then

@@ -2,6 +2,7 @@
   'use strict';
 
   const source = document.querySelector('#zig-editor-source');
+  const lineNumbers = document.querySelector('#zig-editor-line-numbers');
   const preview = document.querySelector('#zig-md-document');
 
   function assert(condition, message) {
@@ -33,6 +34,20 @@
     source.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(300);
 
+    const expectedLineCount = source.value.split('\n').length;
+    const renderedLineNumbers = lineNumbers.textContent.split('\n');
+    assert(renderedLineNumbers.length === expectedLineCount, 'line-number count is incorrect');
+    assert(renderedLineNumbers[0] === '1', 'line-number gutter does not start at one');
+    assert(
+      renderedLineNumbers.at(-1) === String(expectedLineCount),
+      'line-number gutter does not include the final line'
+    );
+    assert(
+      Number.parseFloat(getComputedStyle(source).paddingLeft) >
+        Number.parseFloat(getComputedStyle(lineNumbers).width),
+      'source text does not begin to the right of the line-number gutter'
+    );
+
     assert(scrollRange(source) > 0, 'source pane is not independently scrollable');
     assert(scrollRange(preview) > 0, 'preview pane is not independently scrollable');
     assert(getComputedStyle(source).scrollbarWidth !== 'none', 'source scrollbar is hidden');
@@ -44,6 +59,10 @@
 
     source.scrollTop = scrollRange(source) / 2;
     await wait(50);
+    assert(
+      Math.abs(lineNumbers.scrollTop - source.scrollTop) <= 1,
+      'line numbers did not follow source scrolling'
+    );
     assert(Math.abs(progress(preview) - 0.5) < 0.01, 'source-to-preview middle sync failed');
 
     preview.scrollTop = scrollRange(preview) / 4;
@@ -52,6 +71,10 @@
 
     source.scrollTop = source.scrollHeight;
     await wait(50);
+    assert(
+      Math.abs(lineNumbers.scrollTop - source.scrollTop) <= 1,
+      `line numbers did not remain aligned at the source bottom (${lineNumbers.scrollTop}/${source.scrollTop})`
+    );
     assert(
       Math.abs(preview.scrollTop - scrollRange(preview)) <= 1,
       'source bottom did not map to preview bottom'

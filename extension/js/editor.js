@@ -3,6 +3,8 @@
 
   const sourceInput = document.querySelector('#zig-editor-source');
   const sourceHighlight = document.querySelector('#zig-editor-highlight');
+  const sourceLineNumbers = document.querySelector('#zig-editor-line-numbers');
+  const sourceStack = sourceInput.parentElement;
   const preview = document.querySelector('#zig-md-document');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
@@ -25,6 +27,7 @@
     searchMatches: [],
     searchActive: null,
     searchTruncated: false,
+    lineCount: 0,
     mode: 'insert',
     pendingPrefix: '',
     theme: 'auto',
@@ -151,6 +154,33 @@
   function syncSourceScroll() {
     sourceHighlight.scrollTop = sourceInput.scrollTop;
     sourceHighlight.scrollLeft = sourceInput.scrollLeft;
+    const horizontalScrollbarHeight = Math.max(
+      0,
+      sourceInput.offsetHeight - sourceInput.clientHeight
+    );
+    sourceStack.style.setProperty(
+      '--zig-editor-horizontal-scrollbar-height',
+      `${horizontalScrollbarHeight}px`
+    );
+    sourceLineNumbers.scrollTop = sourceInput.scrollTop;
+  }
+
+  function renderLineNumbers() {
+    let lineCount = 1;
+    for (let index = 0; index < sourceInput.value.length; index += 1) {
+      if (sourceInput.value.charCodeAt(index) === 10) lineCount += 1;
+    }
+    if (lineCount === state.lineCount) {
+      syncSourceScroll();
+      return;
+    }
+    state.lineCount = lineCount;
+    const numbers = new Array(lineCount);
+    for (let index = 0; index < lineCount; index += 1) numbers[index] = String(index + 1);
+    sourceLineNumbers.textContent = numbers.join('\n');
+    const gutterWidth = Math.max(48, String(lineCount).length * 9 + 20);
+    sourceStack.style.setProperty('--zig-editor-gutter-width', `${gutterWidth}px`);
+    syncSourceScroll();
   }
 
   function syncPairedScroll(origin, target, owner) {
@@ -347,6 +377,7 @@
 
   function setDocument(source, name, options = {}) {
     sourceInput.value = source;
+    renderLineNumbers();
     state.savedSource = source;
     state.fileHandle = options.fileHandle || null;
     state.sourceUrl = options.sourceUrl || '';
@@ -609,6 +640,7 @@
     sourceInput.addEventListener('input', () => {
       const selection = textareaSelection();
       state.renderer?.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
+      renderLineNumbers();
       updateDocumentState();
       if (state.searchOpen) updateSearch(false);
       else renderSourceHighlight();
@@ -616,6 +648,7 @@
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     preview.addEventListener('scroll', handlePreviewScroll, { passive: true });
+    window.addEventListener('resize', syncSourceScroll, { passive: true });
     window.addEventListener('keydown', handleGlobalKeydown, true);
     window.addEventListener('beforeunload', event => {
       if (state.allowClose || !isDirty()) return;

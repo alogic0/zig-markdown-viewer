@@ -17,6 +17,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   and regular-expression modes, highlighted results, counts, diagnostics, and
   wrapping next/previous navigation backed by a vendored MIT-licensed Zig
   regex parser and NFA/VM engine.
+- A responsive editor line-number gutter that remains aligned while the source
+  scrolls and expands for documents with larger line counts.
 
 ### Fixed
 
