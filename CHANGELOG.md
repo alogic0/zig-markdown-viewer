@@ -28,6 +28,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   wheel, touch, and synchronized scrolling from the preview pane.
 - Made the current editor search match a brighter yellow so it stands apart
   from the other highlighted results.
+- Rendered search-result text in a fixed dark color for contrast against both
+  yellow highlight strengths.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 

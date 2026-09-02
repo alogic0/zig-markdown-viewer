@@ -96,10 +96,16 @@
     const initialActiveMatch = document.querySelector('.zig-editor-search-match.is-active');
     const initialInactiveMatch = document.querySelector('.zig-editor-search-match:not(.is-active)');
     assert(initialActiveMatch, 'current search match was not marked active');
+    assert(initialInactiveMatch, 'other search match was not marked inactive');
     assert(
       getComputedStyle(initialActiveMatch).backgroundColor !==
         getComputedStyle(initialInactiveMatch).backgroundColor,
       'current search match is not visually distinct'
+    );
+    assert(
+      getComputedStyle(initialActiveMatch).color === 'rgb(31, 35, 40)' &&
+        getComputedStyle(initialInactiveMatch).color === 'rgb(31, 35, 40)',
+      'search-match text does not contrast with its yellow background'
     );
 
     searchQuery.dispatchEvent(new KeyboardEvent('keydown', {

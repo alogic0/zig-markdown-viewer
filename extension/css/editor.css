@@ -374,7 +374,7 @@
 #zig-editor-highlight mark.zig-editor-search-match {
   border-radius: 2px;
   background: color-mix(in srgb, #f2cc60 58%, transparent);
-  color: inherit;
+  color: #1f2328;
 }
 
 #zig-editor-highlight mark.zig-editor-search-match.is-active {
