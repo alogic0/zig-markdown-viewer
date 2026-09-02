@@ -35,6 +35,12 @@
 
     assert(scrollRange(source) > 0, 'source pane is not independently scrollable');
     assert(scrollRange(preview) > 0, 'preview pane is not independently scrollable');
+    assert(getComputedStyle(source).scrollbarWidth !== 'none', 'source scrollbar is hidden');
+    assert(getComputedStyle(preview).scrollbarWidth === 'none', 'preview scrollbar is visible');
+    assert(
+      getComputedStyle(preview, '::-webkit-scrollbar').width === '0px',
+      'preview WebKit scrollbar still occupies space'
+    );
 
     source.scrollTop = scrollRange(source) / 2;
     await wait(50);

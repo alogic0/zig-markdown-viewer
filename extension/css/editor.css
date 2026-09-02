@@ -281,6 +281,12 @@
   min-height: 0;
   overflow: auto;
   padding: 28px clamp(22px, 4vw, 56px) 72px;
+  scrollbar-width: none;
+}
+
+.zig-editor-preview-pane #zig-md-document::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .zig-editor-help {

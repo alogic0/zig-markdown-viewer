@@ -20,6 +20,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   including exact bottom-to-bottom alignment for documents of unequal height.
 - Constrained the desktop editor grid to the viewport so both panes are real
   scroll containers and the final rendered block remains reachable.
+- Kept only the source pane's center-divider scrollbar visible while retaining
+  wheel, touch, and synchronized scrolling from the preview pane.
 - Release verification reuses the checked-in extension icons instead of
   regenerating the formula logo during every release.
 
