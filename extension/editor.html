@@ -21,6 +21,7 @@
           <button id="open-file" type="button" title="Open Markdown (Ctrl/Command+O)">Open</button>
           <button id="save-file" type="button" title="Save (Ctrl/Command+S)">Save</button>
           <button id="save-file-as" type="button" title="Save As (Ctrl/Command+Shift+S)">Save As</button>
+          <button id="toggle-preview" type="button" aria-controls="editor-preview-pane" aria-expanded="true" aria-pressed="false" title="Hide preview pane">Hide Preview</button>
           <button id="toggle-mode" type="button" title="Toggle insert/navigation mode">Insert</button>
           <button id="toggle-theme" type="button" title="Cycle color theme">Theme</button>
         </div>
@@ -67,7 +68,7 @@
             <textarea id="zig-editor-source" aria-label="Markdown source" autocomplete="off" spellcheck="false"></textarea>
           </div>
         </section>
-        <section class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
+        <section id="editor-preview-pane" class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
           <h1 id="preview-heading">Preview</h1>
           <div id="zig-md-document" aria-live="polite"></div>
         </section>

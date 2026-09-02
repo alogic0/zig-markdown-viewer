@@ -2,8 +2,12 @@
   'use strict';
 
   const source = document.querySelector('#zig-editor-source');
+  const sourcePane = source.closest('.zig-editor-pane');
   const lineNumbers = document.querySelector('#zig-editor-line-numbers');
+  const workspace = document.querySelector('.zig-editor-workspace');
+  const previewPane = document.querySelector('#editor-preview-pane');
   const preview = document.querySelector('#zig-md-document');
+  const previewToggle = document.querySelector('#toggle-preview');
 
   function assert(condition, message) {
     if (!condition) throw new Error(message);
@@ -34,6 +38,45 @@
     ).join('\n') + `\nHorizontalTarget\n${'x'.repeat(240)} HorizontalTarget\n`;
     source.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(300);
+
+    const splitSourceWidth = sourcePane.getBoundingClientRect().width;
+    const normalPreviewToggleBackground = getComputedStyle(previewToggle).backgroundColor;
+    previewToggle.click();
+    await wait(25);
+    assert(previewPane.hidden, 'preview toggle did not hide the preview pane');
+    assert(workspace.classList.contains('is-preview-hidden'), 'workspace kept its split layout');
+    assert(previewToggle.textContent === 'Show Preview', 'preview toggle did not offer restoration');
+    assert(previewToggle.getAttribute('aria-expanded') === 'false', 'hidden preview remained expanded');
+    assert(previewToggle.getAttribute('aria-pressed') === 'true', 'hidden-preview toggle is not active');
+    assert(
+      getComputedStyle(previewToggle).backgroundColor !== normalPreviewToggleBackground,
+      'hidden-preview toggle is not highlighted'
+    );
+    assert(
+      sourcePane.getBoundingClientRect().width >= workspace.getBoundingClientRect().width - 1,
+      'source pane did not expand across the hidden preview'
+    );
+
+    source.value += '\nPreviewToggleTarget\n';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(180);
+    assert(preview.textContent.includes('PreviewToggleTarget'), 'hidden preview stopped rendering');
+
+    previewToggle.click();
+    await wait(25);
+    assert(!previewPane.hidden, 'second preview toggle click did not restore the preview pane');
+    assert(!workspace.classList.contains('is-preview-hidden'), 'workspace stayed in one-pane layout');
+    assert(previewToggle.textContent === 'Hide Preview', 'restored toggle label is incorrect');
+    assert(previewToggle.getAttribute('aria-expanded') === 'true', 'restored preview is not expanded');
+    assert(previewToggle.getAttribute('aria-pressed') === 'false', 'restored-preview toggle stayed active');
+    assert(
+      getComputedStyle(previewToggle).backgroundColor === normalPreviewToggleBackground,
+      'restored-preview toggle did not return to normal styling'
+    );
+    assert(
+      sourcePane.getBoundingClientRect().width <= splitSourceWidth + 1,
+      'source pane did not return to the split layout'
+    );
 
     const expectedLineCount = source.value.split('\n').length;
     const renderedLineNumbers = lineNumbers.textContent.split('\n');

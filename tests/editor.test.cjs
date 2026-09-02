@@ -26,6 +26,10 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editor, /id="save-return"/);
   assert.match(editor, /id="discard-return"/);
   assert.match(editor, /id="cancel-return"/);
+  assert.match(editor, /id="toggle-preview"[^>]*aria-controls="editor-preview-pane"/);
+  assert.match(editor, /id="toggle-preview"[^>]*aria-expanded="true"/);
+  assert.match(editor, /id="toggle-preview"[^>]*aria-pressed="false"/);
+  assert.match(editor, /id="editor-preview-pane"/);
   assert.match(editor, /id="editor-search"[^>]*role="search"[^>]*hidden/);
   assert.match(editor, /id="editor-search-query"[^>]*type="search"/);
   assert.match(editor, /id="editor-search-case"[^>]*type="checkbox"/);
@@ -47,6 +51,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /sourceHighlight\.scrollTop = sourceInput\.scrollTop/);
   assert.match(editorScript, /sourceLineNumbers\.scrollTop = sourceInput\.scrollTop/);
   assert.match(editorScript, /function renderLineNumbers\(\)/);
+  assert.match(editorScript, /function setPreviewVisible\(visible\)/);
   assert.match(editorScript, /origin\.scrollHeight - origin\.clientHeight/);
   assert.match(editorScript, /const atEnd = originRange > 0/);
   assert.match(editorScript, /atEnd \? targetRange/);
@@ -54,6 +59,8 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorStyles, /#zig-editor-shell \{[^}]*height: 100vh;/s);
   assert.match(editorStyles, /#zig-md-document \{[^}]*scrollbar-width: none;/s);
   assert.match(editorStyles, /#zig-md-document::\-webkit-scrollbar \{[^}]*width: 0;/s);
+  assert.match(editorStyles, /\.zig-editor-workspace\.is-preview-hidden \{[^}]*grid-template-columns: minmax\(0, 1fr\);/s);
+  assert.match(editorStyles, /#toggle-preview\[aria-pressed='true'\]/);
   assert.match(editorScript, /state\.renderer\.moveEditor\(command\)/);
   assert.match(editorScript, /state\.renderer\.searchEditor\(query, searchOptions\(\)\)/);
   assert.match(editorScript, /state\.renderer\.substituteEditor\(replaceQuery\.value, replaceEveryMatch\)/);

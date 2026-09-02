@@ -5,7 +5,10 @@
   const sourceHighlight = document.querySelector('#zig-editor-highlight');
   const sourceLineNumbers = document.querySelector('#zig-editor-line-numbers');
   const sourceStack = sourceInput.parentElement;
+  const workspace = document.querySelector('.zig-editor-workspace');
+  const previewPane = document.querySelector('#editor-preview-pane');
   const preview = document.querySelector('#zig-md-document');
+  const previewToggle = document.querySelector('#toggle-preview');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
   const searchStatus = document.querySelector('#editor-search-status');
@@ -32,6 +35,7 @@
     searchMatches: [],
     searchActive: null,
     searchTruncated: false,
+    previewVisible: true,
     lineCount: 0,
     mode: 'insert',
     pendingPrefix: '',
@@ -111,6 +115,21 @@
     const toggle = document.querySelector('#toggle-mode');
     toggle.textContent = navigating ? 'Navigate' : 'Insert';
     toggle.setAttribute('aria-pressed', String(navigating));
+  }
+
+  function setPreviewVisible(visible) {
+    state.previewVisible = visible;
+    previewPane.hidden = !visible;
+    workspace.classList.toggle('is-preview-hidden', !visible);
+    previewToggle.textContent = visible ? 'Hide Preview' : 'Show Preview';
+    previewToggle.title = visible ? 'Hide preview pane' : 'Show preview pane';
+    previewToggle.setAttribute('aria-expanded', String(visible));
+    previewToggle.setAttribute('aria-pressed', String(!visible));
+
+    requestAnimationFrame(() => {
+      syncSourceScroll();
+      if (visible) syncPairedScroll(sourceInput, preview, 'source');
+    });
   }
 
   function textareaSelection() {
@@ -716,6 +735,7 @@
     document.querySelector('#open-file').addEventListener('click', openFile);
     document.querySelector('#save-file').addEventListener('click', save);
     document.querySelector('#save-file-as').addEventListener('click', saveAs);
+    previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
     document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
     searchBar.addEventListener('submit', event => event.preventDefault());
     searchQuery.addEventListener('input', () => updateSearch());
