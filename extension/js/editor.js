@@ -11,6 +11,8 @@
   const searchStatus = document.querySelector('#editor-search-status');
   const searchPrevious = document.querySelector('#editor-search-previous');
   const searchNext = document.querySelector('#editor-search-next');
+  const replaceToggle = document.querySelector('#editor-replace-toggle');
+  const replaceRow = document.querySelector('#editor-replace-row');
   const replaceQuery = document.querySelector('#editor-replace-query');
   const replaceOne = document.querySelector('#editor-replace-one');
   const replaceAll = document.querySelector('#editor-replace-all');
@@ -385,7 +387,18 @@
     }
   }
 
-  function openSearch(focusReplacement = false) {
+  function setReplacementOpen(open, focusReplacement = false) {
+    replaceRow.hidden = !open;
+    replaceToggle.setAttribute('aria-expanded', String(open));
+    replaceToggle.setAttribute('aria-pressed', String(open));
+    replaceToggle.title = open ? 'Hide replacement controls' : 'Show replacement controls';
+    if (open && focusReplacement) {
+      replaceQuery.focus();
+      replaceQuery.select();
+    }
+  }
+
+  function openSearch(showReplacement = false) {
     const wasOpen = state.searchOpen;
     state.searchOpen = true;
     searchBar.hidden = false;
@@ -396,7 +409,8 @@
       }
       updateSearch();
     }
-    const target = focusReplacement ? replaceQuery : searchQuery;
+    setReplacementOpen(showReplacement);
+    const target = showReplacement ? replaceQuery : searchQuery;
     target.focus();
     target.select();
   }
@@ -712,6 +726,9 @@
     }
     searchPrevious.addEventListener('click', () => moveSearch(true));
     searchNext.addEventListener('click', () => moveSearch(false));
+    replaceToggle.addEventListener('click', () => {
+      setReplacementOpen(replaceRow.hidden, replaceRow.hidden);
+    });
     replaceOne.addEventListener('click', () => substitute(false));
     replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);

@@ -105,8 +105,30 @@
     const searchRegex = document.querySelector('#editor-search-regex');
     const searchStatus = document.querySelector('#editor-search-status');
     const searchNext = document.querySelector('#editor-search-next');
+    const replaceToggle = document.querySelector('#editor-replace-toggle');
+    const replaceRow = document.querySelector('#editor-replace-row');
     assert(!searchBar.hidden, 'custom search bar did not open');
     assert(document.activeElement === searchQuery, 'search query did not receive focus');
+    assert(replaceRow.hidden, 'Ctrl+F opened replacement controls');
+    assert(replaceToggle.getAttribute('aria-pressed') === 'false', 'collapsed toggle is active');
+
+    const collapsedToggleBackground = getComputedStyle(replaceToggle).backgroundColor;
+    replaceToggle.click();
+    assert(!replaceRow.hidden, 'replacement toggle did not expand the replacement row');
+    assert(replaceToggle.getAttribute('aria-expanded') === 'true', 'expanded state was not exposed');
+    assert(replaceToggle.getAttribute('aria-pressed') === 'true', 'expanded toggle is not active');
+    assert(
+      getComputedStyle(replaceToggle).backgroundColor !== collapsedToggleBackground,
+      'expanded replacement toggle is not highlighted'
+    );
+    replaceToggle.click();
+    assert(replaceRow.hidden, 'second replacement toggle click did not collapse the row');
+    assert(replaceToggle.getAttribute('aria-expanded') === 'false', 'collapsed state was not exposed');
+    assert(replaceToggle.getAttribute('aria-pressed') === 'false', 'collapsed toggle remained active');
+    assert(
+      getComputedStyle(replaceToggle).backgroundColor === collapsedToggleBackground,
+      'collapsed replacement toggle did not return to its normal style'
+    );
 
     searchRegex.checked = true;
     searchRegex.dispatchEvent(new Event('change', { bubbles: true }));
@@ -214,6 +236,8 @@
     const replaceOne = document.querySelector('#editor-replace-one');
     const replaceAll = document.querySelector('#editor-replace-all');
     assert(!searchBar.hidden, 'substitute shortcut did not open custom search');
+    assert(!replaceRow.hidden, 'substitute shortcut did not expand replacement controls');
+    assert(replaceToggle.getAttribute('aria-pressed') === 'true', 'substitute toggle is not active');
     assert(document.activeElement === replaceQuery, 'replacement field did not receive focus');
 
     searchRegex.checked = false;

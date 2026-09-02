@@ -31,6 +31,10 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editor, /id="editor-search-case"[^>]*type="checkbox"/);
   assert.match(editor, /id="editor-search-word"[^>]*type="checkbox"/);
   assert.match(editor, /id="editor-search-regex"[^>]*type="checkbox"/);
+  assert.match(editor, /id="editor-replace-toggle"[^>]*aria-controls="editor-replace-row"/);
+  assert.match(editor, /id="editor-replace-toggle"[^>]*aria-expanded="false"/);
+  assert.match(editor, /id="editor-replace-toggle"[^>]*aria-pressed="false"/);
+  assert.match(editor, /id="editor-replace-row"[^>]*hidden/);
   assert.match(editor, /id="editor-replace-query"[^>]*type="text"/);
   assert.match(editor, /id="editor-replace-one"[^>]*>Replace</);
   assert.match(editor, /id="editor-replace-all"[^>]*>Replace All</);
@@ -52,6 +56,8 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /state\.renderer\.moveEditor\(command\)/);
   assert.match(editorScript, /state\.renderer\.searchEditor\(query, searchOptions\(\)\)/);
   assert.match(editorScript, /state\.renderer\.substituteEditor\(replaceQuery\.value, replaceEveryMatch\)/);
+  assert.match(editorScript, /function setReplacementOpen\(open, focusReplacement = false\)/);
+  assert.match(editorStyles, /#editor-replace-toggle\[aria-pressed='true'\]/);
   assert.match(editorScript, /event\.key\.toLowerCase\(\) === 'f'/);
   assert.match(editorScript, /event\.key\.toLowerCase\(\) === 'h'/);
   assert.match(editorScript, /NodeFilter\.SHOW_TEXT/);

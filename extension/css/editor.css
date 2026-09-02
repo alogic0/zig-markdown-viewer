@@ -93,6 +93,10 @@
   gap: 7px;
 }
 
+.zig-editor-replace-row[hidden] {
+  display: none;
+}
+
 .zig-editor-search-field,
 .zig-editor-replace-field {
   flex: 1 1 260px;
@@ -149,6 +153,12 @@
 .zig-editor-search button:hover:not(:disabled),
 .zig-editor-search button:focus-visible {
   border-color: var(--zig-md-accent);
+  color: var(--zig-md-accent);
+}
+
+#editor-replace-toggle[aria-pressed='true'] {
+  border-color: var(--zig-md-accent);
+  background: var(--zig-md-accent-soft);
   color: var(--zig-md-accent);
 }
 

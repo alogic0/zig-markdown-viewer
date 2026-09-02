@@ -25,6 +25,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Collapsed replacement controls by default for `Ctrl/Command+F` and added a
+  highlighted toggle that expands or hides them; `Ctrl/Command+H` still opens
+  search with replacement controls expanded.
 - Synchronized source and preview scrolling proportionally in both directions,
   including exact bottom-to-bottom alignment for documents of unequal height.
 - Constrained the desktop editor grid to the viewport so both panes are real

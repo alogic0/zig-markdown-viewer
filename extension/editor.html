@@ -46,9 +46,10 @@
             <input id="editor-search-regex" type="checkbox">
             <span>Regex</span>
           </label>
+          <button id="editor-replace-toggle" type="button" aria-controls="editor-replace-row" aria-expanded="false" aria-pressed="false" title="Show replacement controls">Substitute</button>
           <button id="editor-search-close" type="button" title="Close search (Escape)" aria-label="Close search">×</button>
         </div>
-        <div class="zig-editor-replace-row">
+        <div id="editor-replace-row" class="zig-editor-replace-row" hidden>
           <label class="zig-editor-replace-field">
             <input id="editor-replace-query" type="text" aria-label="Replace with literal text" autocomplete="off" spellcheck="false" placeholder="Replace with literal text">
           </label>
