@@ -36,8 +36,10 @@ selection, preserves IME behavior, renders the live preview through the shared
 sanitizer, keeps the presentation-only line-number gutter aligned with the
 native textarea, and obtains a writable file handle only through an explicit
 Chromium file picker. For a document opened from a `file:` URL, the first Save
-asks the user to select that existing file, verifies its name and unchanged
-contents, and then overwrites it. Remote and new documents require **Save As**.
+opens Chromium's save picker with the original filename suggested, verifies the
+selected file's name and unchanged contents, and then overwrites it. The picker
+remembers its last directory because Chromium cannot derive a writable directory
+handle from a `file:` URL. Remote and new documents require **Save As**.
 
 The planned contextual command registry, default keymap, customization model, and
 incremental implementation are defined in

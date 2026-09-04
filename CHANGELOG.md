@@ -29,9 +29,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 - Kept supported local source files at their original `file:` address while
   highlighting them in place, and left local HTML/HTM documents to Chromium.
-- Made ordinary editor Save request one-time access to the original local file,
-  reject a different or externally changed file, and reserve Save As for a new
-  destination.
+- Made ordinary editor Save open Chromium's save picker with the original local
+  filename suggested, reject a different or externally changed file, and
+  reserve Save As for an explicitly new destination.
 - Kept the source editor at full workspace height when search or Preview is
   hidden instead of allowing the footer grid row to collapse the editing area.
 - Honored greedy regex quantifiers when a higher-priority match path can keep

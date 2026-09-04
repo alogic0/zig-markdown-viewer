@@ -226,12 +226,6 @@
   overflow-wrap: anywhere;
 }
 
-.zig-editor-dialog .zig-editor-dialog-error {
-  margin-top: -8px;
-  color: #d1242f;
-  font-weight: 600;
-}
-
 .zig-editor-dialog-actions {
   display: flex;
   justify-content: flex-end;

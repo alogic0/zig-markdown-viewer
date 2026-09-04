@@ -19,9 +19,6 @@
   const replaceQuery = document.querySelector('#editor-replace-query');
   const replaceOne = document.querySelector('#editor-replace-one');
   const replaceAll = document.querySelector('#editor-replace-all');
-  const originalFileDialog = document.querySelector('#original-file-dialog');
-  const originalFileError = document.querySelector('#original-file-error');
-  const chooseOriginalFile = document.querySelector('#choose-original-file');
   const openFileDialog = document.querySelector('#open-file-dialog');
   const editorUrl = new URL(location.href);
   const initialUrl = editorUrl.searchParams.get('url') || '';
@@ -44,7 +41,6 @@
     theme: 'auto',
     returnTabId: Number.isInteger(returnTabId) && returnTabId >= 0 ? returnTabId : null,
     allowClose: false,
-    returnAfterOriginalSave: false,
   };
 
   function safeSourceUrl(value) {
@@ -562,31 +558,22 @@
     }
   }
 
-  function requestOriginalFileSave(returnAfterSave = false) {
-    state.returnAfterOriginalSave = returnAfterSave;
-    document.querySelector('#original-file-name').textContent = sourceFileName(state.sourceUrl);
-    originalFileError.hidden = true;
-    originalFileError.textContent = '';
-    originalFileDialog.showModal();
-  }
-
-  async function authorizeAndSaveOriginal() {
-    if (!window.showOpenFilePicker) {
-      originalFileError.textContent = 'This Chromium version cannot grant access to the original file.';
-      originalFileError.hidden = false;
+  async function saveOriginal() {
+    if (!window.showSaveFilePicker) {
+      notify('This Chromium version cannot save to the original file.', true);
       return false;
     }
 
     const expectedName = sourceFileName(state.sourceUrl);
-    chooseOriginalFile.disabled = true;
-    chooseOriginalFile.setAttribute('aria-busy', 'true');
-    originalFileError.hidden = true;
-    originalFileError.textContent = '';
     try {
-      const [handle] = await window.showOpenFilePicker(markdownPickerOptions());
+      const handle = await window.showSaveFilePicker({
+        ...markdownPickerOptions(),
+        id: 'zig-markdown-viewer-original',
+        suggestedName: expectedName,
+      });
       const file = await handle.getFile();
       if (file.name !== expectedName) {
-        throw new Error(`Select ${expectedName}, not ${file.name}.`);
+        throw new Error(`Save as ${expectedName}, not ${file.name}.`);
       }
       if (await file.text() !== state.savedSource) {
         throw new Error(
@@ -595,30 +582,20 @@
       }
 
       const saved = await writeFile(handle);
-      if (!saved) return false;
-      const returnAfterSave = state.returnAfterOriginalSave;
-      state.returnAfterOriginalSave = false;
-      originalFileDialog.close();
-      if (returnAfterSave) returnToViewer();
-      else sourceInput.focus();
+      if (saved) sourceInput.focus();
       return true;
     } catch (error) {
       if (error?.name !== 'AbortError') {
-        originalFileError.textContent = error.message || 'Unable to access the original file.';
-        originalFileError.hidden = false;
+        notify(error.message || 'Unable to save the original file.', true);
       }
       return false;
-    } finally {
-      chooseOriginalFile.disabled = false;
-      chooseOriginalFile.removeAttribute('aria-busy');
     }
   }
 
-  async function save(options = {}) {
+  async function save() {
     if (!state.fileHandle) {
       if (hasLocalSource()) {
-        requestOriginalFileSave(options.returnAfterSave === true);
-        return false;
+        return saveOriginal();
       }
       return saveAs();
     }
@@ -733,20 +710,11 @@
     });
     document.querySelector('#save-return').addEventListener('click', async () => {
       returnDialog.close();
-      if (await save({ returnAfterSave: true }) && !isDirty()) returnToViewer();
+      if (await save() && !isDirty()) returnToViewer();
     });
     document.querySelector('#open-file').addEventListener('click', requestOpenFile);
     document.querySelector('#save-file').addEventListener('click', save);
     document.querySelector('#save-file-as').addEventListener('click', saveAs);
-    document.querySelector('#cancel-original-file').addEventListener('click', () => {
-      state.returnAfterOriginalSave = false;
-      originalFileDialog.close();
-      sourceInput.focus();
-    });
-    chooseOriginalFile.addEventListener('click', authorizeAndSaveOriginal);
-    originalFileDialog.addEventListener('cancel', () => {
-      state.returnAfterOriginalSave = false;
-    });
     document.querySelector('#cancel-open-file').addEventListener('click', () => {
       openFileDialog.close();
       sourceInput.focus();
