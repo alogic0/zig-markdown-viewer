@@ -19,6 +19,10 @@
   const replaceQuery = document.querySelector('#editor-replace-query');
   const replaceOne = document.querySelector('#editor-replace-one');
   const replaceAll = document.querySelector('#editor-replace-all');
+  const originalFileDialog = document.querySelector('#original-file-dialog');
+  const originalFileError = document.querySelector('#original-file-error');
+  const chooseOriginalFile = document.querySelector('#choose-original-file');
+  const openFileDialog = document.querySelector('#open-file-dialog');
   const editorUrl = new URL(location.href);
   const initialUrl = editorUrl.searchParams.get('url') || '';
   const rawReturnTabId = editorUrl.searchParams.get('returnTab');
@@ -40,6 +44,7 @@
     theme: 'auto',
     returnTabId: Number.isInteger(returnTabId) && returnTabId >= 0 ? returnTabId : null,
     allowClose: false,
+    returnAfterOriginalSave: false,
   };
 
   function safeSourceUrl(value) {
@@ -51,14 +56,17 @@
     }
   }
 
-  function fileName(url) {
+  function sourceFileName(url) {
     try {
       const name = new URL(url).pathname.split('/').filter(Boolean).pop();
-      const decoded = name ? decodeURIComponent(name) : '';
-      return decoded.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled.md';
+      return name ? decodeURIComponent(name) : 'Untitled.md';
     } catch {
       return 'Untitled.md';
     }
+  }
+
+  function fileName(url) {
+    return sourceFileName(url).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled.md';
   }
 
   function storageGet(keys) {
@@ -92,10 +100,24 @@
     return sourceInput.value !== state.savedSource;
   }
 
+  function hasLocalSource() {
+    try {
+      return new URL(state.sourceUrl).protocol === 'file:';
+    } catch {
+      return false;
+    }
+  }
+
   function updateDocumentState() {
     const dirty = isDirty();
     const status = document.querySelector('#zig-editor-state');
-    status.textContent = dirty ? 'Unsaved changes' : state.fileHandle ? 'Saved locally' : 'Save As required';
+    status.textContent = dirty
+      ? 'Unsaved changes'
+      : state.fileHandle
+        ? 'Saved locally'
+        : hasLocalSource()
+          ? 'Permission required to save original'
+          : 'Save As required';
     status.classList.toggle('is-dirty', dirty);
     document.title = `${dirty ? '● ' : ''}${document.querySelector('#zig-editor-name').textContent} · Markdown Editor`;
   }
@@ -478,12 +500,11 @@
     };
   }
 
-  async function openFile() {
+  async function chooseFileToOpen() {
     if (!window.showOpenFilePicker) {
       notify('This Chromium version does not support opening writable files.', true);
       return;
     }
-    if (isDirty() && !confirm('Discard the unsaved changes and open another file?')) return;
     try {
       const [handle] = await window.showOpenFilePicker(markdownPickerOptions());
       const file = await handle.getFile();
@@ -492,6 +513,14 @@
     } catch (error) {
       if (error?.name !== 'AbortError') notify(`Unable to open file: ${error.message}`, true);
     }
+  }
+
+  function requestOpenFile() {
+    if (isDirty()) {
+      openFileDialog.showModal();
+      return;
+    }
+    chooseFileToOpen();
   }
 
   async function writeFile(handle) {
@@ -533,8 +562,64 @@
     }
   }
 
-  async function save() {
+  function requestOriginalFileSave(returnAfterSave = false) {
+    state.returnAfterOriginalSave = returnAfterSave;
+    document.querySelector('#original-file-name').textContent = sourceFileName(state.sourceUrl);
+    originalFileError.hidden = true;
+    originalFileError.textContent = '';
+    originalFileDialog.showModal();
+  }
+
+  async function authorizeAndSaveOriginal() {
+    if (!window.showOpenFilePicker) {
+      originalFileError.textContent = 'This Chromium version cannot grant access to the original file.';
+      originalFileError.hidden = false;
+      return false;
+    }
+
+    const expectedName = sourceFileName(state.sourceUrl);
+    chooseOriginalFile.disabled = true;
+    chooseOriginalFile.setAttribute('aria-busy', 'true');
+    originalFileError.hidden = true;
+    originalFileError.textContent = '';
+    try {
+      const [handle] = await window.showOpenFilePicker(markdownPickerOptions());
+      const file = await handle.getFile();
+      if (file.name !== expectedName) {
+        throw new Error(`Select ${expectedName}, not ${file.name}.`);
+      }
+      if (await file.text() !== state.savedSource) {
+        throw new Error(
+          `${expectedName} changed after it was opened. Reopen it before overwriting those changes.`
+        );
+      }
+
+      const saved = await writeFile(handle);
+      if (!saved) return false;
+      const returnAfterSave = state.returnAfterOriginalSave;
+      state.returnAfterOriginalSave = false;
+      originalFileDialog.close();
+      if (returnAfterSave) returnToViewer();
+      else sourceInput.focus();
+      return true;
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        originalFileError.textContent = error.message || 'Unable to access the original file.';
+        originalFileError.hidden = false;
+      }
+      return false;
+    } finally {
+      chooseOriginalFile.disabled = false;
+      chooseOriginalFile.removeAttribute('aria-busy');
+    }
+  }
+
+  async function save(options = {}) {
     if (!state.fileHandle) {
+      if (hasLocalSource()) {
+        requestOriginalFileSave(options.returnAfterSave === true);
+        return false;
+      }
       return saveAs();
     }
     try {
@@ -625,7 +710,7 @@
     }
     if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'o') {
       event.preventDefault();
-      openFile();
+      requestOpenFile();
       return;
     }
   }
@@ -648,11 +733,28 @@
     });
     document.querySelector('#save-return').addEventListener('click', async () => {
       returnDialog.close();
-      if (await save() && !isDirty()) returnToViewer();
+      if (await save({ returnAfterSave: true }) && !isDirty()) returnToViewer();
     });
-    document.querySelector('#open-file').addEventListener('click', openFile);
+    document.querySelector('#open-file').addEventListener('click', requestOpenFile);
     document.querySelector('#save-file').addEventListener('click', save);
     document.querySelector('#save-file-as').addEventListener('click', saveAs);
+    document.querySelector('#cancel-original-file').addEventListener('click', () => {
+      state.returnAfterOriginalSave = false;
+      originalFileDialog.close();
+      sourceInput.focus();
+    });
+    chooseOriginalFile.addEventListener('click', authorizeAndSaveOriginal);
+    originalFileDialog.addEventListener('cancel', () => {
+      state.returnAfterOriginalSave = false;
+    });
+    document.querySelector('#cancel-open-file').addEventListener('click', () => {
+      openFileDialog.close();
+      sourceInput.focus();
+    });
+    document.querySelector('#confirm-open-file').addEventListener('click', () => {
+      openFileDialog.close();
+      chooseFileToOpen();
+    });
     previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
     document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
     searchBar.addEventListener('submit', event => event.preventDefault());

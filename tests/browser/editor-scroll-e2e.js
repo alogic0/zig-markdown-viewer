@@ -32,6 +32,7 @@
       await wait(25);
     }
     assert(source.value.length > 0, 'editor did not initialize');
+    const originalSource = source.value;
 
     source.value = Array.from({ length: 100 }, (_, index) =>
       `## Heading ${index + 1}${index === 0 || index === 89 ? ' ScrollTarget' : ''}` +
@@ -330,6 +331,66 @@
       'substitution did not mark the document dirty'
     );
     assert(preview.textContent.includes('TargetScroll'), 'substitution did not refresh preview');
+
+    let openPickerCalls = 0;
+    let savePickerCalls = 0;
+    let writtenSource = null;
+    window.showOpenFilePicker = async () => {
+      openPickerCalls += 1;
+      const selectedName = openPickerCalls === 1 ? 'different.md' : 'original.md';
+      const selectedSource = openPickerCalls === 2 ? '# Changed outside the editor\n' : originalSource;
+      return [{
+        name: selectedName,
+        getFile: async () => ({
+          name: selectedName,
+          text: async () => selectedSource,
+        }),
+        createWritable: async () => ({
+          write: async value => { writtenSource = value; },
+          close: async () => {},
+          abort: async () => {},
+        }),
+      }];
+    };
+    window.showSaveFilePicker = async () => {
+      savePickerCalls += 1;
+      throw new Error('Save As must not handle Ctrl+S for an original local file.');
+    };
+
+    source.focus();
+    source.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    }));
+    const originalFileDialog = document.querySelector('#original-file-dialog');
+    assert(originalFileDialog.open, 'Ctrl+S did not ask to authorize the original file');
+    assert(openPickerCalls === 0, 'original-file picker opened before explicit confirmation');
+    document.querySelector('#choose-original-file').click();
+    await wait(25);
+    assert(originalFileDialog.open, 'selecting a differently named file closed the save dialog');
+    assert(
+      document.querySelector('#original-file-error').textContent.includes('Select original.md'),
+      'selecting a differently named file did not show a useful error'
+    );
+    document.querySelector('#choose-original-file').click();
+    await wait(25);
+    assert(originalFileDialog.open, 'selecting an externally changed file closed the save dialog');
+    assert(
+      document.querySelector('#original-file-error').textContent.includes('changed after it was opened'),
+      'external file changes were not reported before overwrite'
+    );
+    document.querySelector('#choose-original-file').click();
+    await wait(25);
+    assert(openPickerCalls === 3, 'original-file authorization did not retry through the open-file picker');
+    assert(savePickerCalls === 0, 'Ctrl+S opened the Save As picker');
+    assert(!originalFileDialog.open, 'original-file dialog remained open after saving');
+    assert(writtenSource === source.value, 'Ctrl+S did not write the edited source');
+    assert(
+      document.querySelector('#zig-editor-state').textContent === 'Saved locally',
+      'successful original-file save did not clear the dirty state'
+    );
 
     document.title = 'editor-scroll-e2e: pass';
   }

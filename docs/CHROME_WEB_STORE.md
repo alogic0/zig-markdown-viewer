@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.15.1`
+This document contains the canonical copy and disclosures for the `0.15.2`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -36,19 +36,13 @@ Required to retain the user's display preferences, refresh settings, and a
 user-clearable list of up to 20 recently opened developer text files. The data
 remains in `chrome.storage.local` and is not transmitted to the developer.
 
-### declarativeNetRequestWithHostAccess
-
-Required to redirect only top-level local-file navigations whose filenames
-match the extension's fixed supported-source map into the packaged source
-viewer. It does not inspect or modify web navigations or subresources, and
-users can disable source interception independently.
-
 ### Host access: file URLs
 
 Required to render local Markdown and supported source files. Chrome
 additionally requires the user to enable **Allow access to file URLs** from the
-extension details page. The permission is not usable until the user makes that
-choice.
+extension details page. Supported source files are enhanced in place so their
+original `file:` URL remains in the address bar; local HTML and HTM files are
+left to Chrome. The permission is not usable until the user makes that choice.
 
 ### Host access: HTTP and HTTPS
 

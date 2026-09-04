@@ -86,8 +86,6 @@
     tex: 'latex',
     sty: 'latex',
     cls: 'latex',
-    html: 'html',
-    htm: 'html',
     xml: 'xml',
     xsd: 'xml',
     xsl: 'xml',
@@ -160,51 +158,11 @@
     return dot >= 0 ? extensions[name.slice(dot + 1)] || null : null;
   }
 
-  function regexEscape(value) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-
-  function groups(values, size) {
-    const result = [];
-    for (let offset = 0; offset < values.length; offset += size) {
-      result.push(values.slice(offset, offset + size));
-    }
-    return result;
-  }
-
-  function extensionRegex(names) {
-    const pattern = names.map(regexEscape).join('|');
-    return `^file://[^?#]*\\.(?:${pattern})(?:\\?[^#]*)?$`;
-  }
-
-  const navigationRegexes = Object.freeze([
-    ...groups(Object.keys(extensions), 12).map(extensionRegex),
-    `^file://[^?#]*/(?:${Object.keys(fileNames).map(regexEscape).join('|')})(?:\\?[^#]*)?$`,
-  ]);
-
-  function redirectRules(firstId, destination) {
-    return navigationRegexes.map((regexFilter, index) => ({
-      id: firstId + index,
-      priority: 1,
-      action: {
-        type: 'redirect',
-        redirect: { regexSubstitution: `${destination}#\\0` },
-      },
-      condition: {
-        regexFilter,
-        isUrlFilterCaseSensitive: false,
-        resourceTypes: ['main_frame'],
-      },
-    }));
-  }
-
   globalThis.ZigSourceLanguages = Object.freeze({
     extensions,
     fileNames,
     fileName,
     languageForUrl,
-    navigationRegexes,
-    redirectRules,
   });
 
   if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigSourceLanguages;

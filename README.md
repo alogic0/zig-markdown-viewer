@@ -27,7 +27,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.15.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.15.2.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -113,9 +113,10 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - a curated set of quality-verified `zig-native-syntax` backends, with escaped
   plain-text fallback for experimental, unsupported, or unknown fence languages
 - local and remote Markdown URLs
-- supported local source-code files; the source viewer provides theme,
-  wrapping, copy, raw-download, auto-refresh, and recent-file controls while
-  remote source URLs remain under the originating website's control
+- supported local non-HTML source-code files, enhanced without replacing the
+  original `file:` URL; the source viewer provides theme, wrapping, copy,
+  raw-download, auto-refresh, and recent-file controls while local HTML/HTM and
+  remote source URLs remain under the browser or originating website's control
 - safe handling of raw HTML before DOM insertion
 - relative link and image resolution
 - automatic heading anchors and responsive table of contents

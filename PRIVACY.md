@@ -50,11 +50,9 @@ download button and are saved through the browser's normal download behavior.
 ## Permissions
 
 - `storage` stores display settings and the local recent-document list.
-- `declarativeNetRequestWithHostAccess` redirects only top-level supported
-  local source-file navigations to the packaged source viewer. The independent
-  source-viewer setting removes this redirect when disabled.
-- `file:///*` allows rendering local Markdown and supported source files after
-  the user explicitly enables file URL access for the extension.
+- `file:///*` allows rendering local Markdown and supported non-HTML source
+  files in place after the user explicitly enables file URL access for the
+  extension.
 - `http://*/*` and `https://*/*` allow rendering Markdown documents on
   arbitrary sites and fetching the exact Markdown URL the user opened. Content
   scripts remain restricted to supported Markdown extensions; source

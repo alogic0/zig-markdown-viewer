@@ -193,7 +193,7 @@
   font-weight: 700;
 }
 
-#return-dialog {
+.zig-editor-dialog {
   box-sizing: border-box;
   width: min(440px, calc(100vw - 32px));
   padding: 22px;
@@ -205,20 +205,31 @@
   font-family: var(--zig-md-sans);
 }
 
-#return-dialog::backdrop {
+.zig-editor-dialog::backdrop {
   background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(2px);
 }
 
-#return-dialog h2 {
+.zig-editor-dialog h2 {
   margin: 0 0 8px;
   font-size: 19px;
 }
 
-#return-dialog p {
+.zig-editor-dialog p {
   margin: 0 0 20px;
   color: var(--zig-md-muted);
   line-height: 1.5;
+}
+
+.zig-editor-dialog p strong {
+  color: var(--zig-md-text);
+  overflow-wrap: anywhere;
+}
+
+.zig-editor-dialog .zig-editor-dialog-error {
+  margin-top: -8px;
+  color: #d1242f;
+  font-weight: 600;
 }
 
 .zig-editor-dialog-actions {

@@ -2,9 +2,9 @@
 
 ```text
 Chrome developer text file
-        | Markdown                         | source navigation
+        | Markdown                         | supported local source
         v                                  v
-content script                  main-frame redirect -> source.html
+content script                  in-place source content script
         |                                  |
         +------------ settings/history ----+---- chrome.storage.local
         |                                  |
@@ -23,8 +23,9 @@ safe renderer output -> Markdown or source UI
 The viewer can open a dedicated extension editor page for a Markdown document.
 The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
 Markdown source highlighting. The same WebAssembly module owns an editor source
-snapshot, UTF-8 cursor/selection state, Unicode word classification, and modal
-navigation commands. It also compiles literal and regular-expression searches,
+snapshot, UTF-8 cursor/selection state, Unicode word classification, and
+navigation and editing commands. It also compiles literal and regular-expression
+searches,
 applies Unicode case and whole-word options, returns bounded UTF-16 match
 ranges, and substitutes literal UTF-8 replacement text through the Wasm ABI.
 The regex parser, HIR, NFA, and VM are vendored under `src/zigrep_regex` with
@@ -34,9 +35,13 @@ match ranges over the source highlighting, synchronizes the native textarea's
 selection, preserves IME behavior, renders the live preview through the shared
 sanitizer, keeps the presentation-only line-number gutter aligned with the
 native textarea, and obtains a writable file handle only through an explicit
-Chromium file picker. A document opened from an ordinary `file:` or remote URL
-therefore requires **Save As**; only a file selected from inside the editor can
-be overwritten directly.
+Chromium file picker. For a document opened from a `file:` URL, the first Save
+asks the user to select that existing file, verifies its name and unchanged
+contents, and then overwrites it. Remote and new documents require **Save As**.
+
+The planned contextual command registry, default keymap, customization model, and
+incremental implementation are defined in
+[Editor keybindings and command architecture](EDITOR_KEYBINDINGS_PLAN.md).
 
 ## Local project boundaries
 
@@ -79,14 +84,14 @@ exported memory, calls `renderMarkdown`, reads `renderedLength` bytes, and then
 calls `releaseSource`. The renderer owns its output until the next render or
 `releaseOutput`.
 
-The source page uses the same buffer with the registered language bytes first
-and source bytes second, then calls `renderSource`. That entry point bypasses
-Markdown parsing and emits one escaped `<pre><code>` tree using only stable
-`syntax-*` spans. The background worker installs a dynamic, local-file,
-main-frame-only redirect derived from the shared fixed filename map. The
-original file URL is kept in the extension page fragment and never placed into
-executable HTML. Disabling the source viewer removes the redirect rule. Remote
-source-code navigations remain under the originating website's control.
+The source content script uses the same buffer with the registered language
+bytes first and source bytes second, then calls `renderSource`. That entry point
+bypasses Markdown parsing and emits one escaped `<pre><code>` tree using only
+stable `syntax-*` spans. It replaces the local source document in place, so the
+address bar retains the original `file:` URL. Its fixed language map excludes
+HTML and HTM, which remain ordinary browser-rendered pages. Disabling the source
+viewer restores raw source without redirecting. Remote source-code navigations
+remain under the originating website's control.
 
 Document-local declarations use only
 `\newcommand{\name}[N]{replacement}` syntax. The viewer collects their fenced
@@ -141,9 +146,9 @@ geometry, inline baseline anchoring, horizontal glyph-baseline consistency,
 radical-rule joins, display-limit placement, aligned-row spacing,
 hostile-markup filtering, font loading, and standalone-export embedding.
 
-`./build.sh chromium-source-e2e` opens a local `.zig` file and verifies that
-Chromium redirects it, loads the exact source through the background worker,
-and displays native syntax highlighting.
+`./build.sh chromium-source-e2e` opens local `.html` and `.zig` files and verifies
+that Chromium keeps both original file URLs, leaves HTML to the browser, and
+displays native syntax highlighting for the Zig source.
 
 The repeatable equal-scale HTML/MathML screenshot procedure is documented in
 [`MATH_VISUAL_COMPARISON.md`](MATH_VISUAL_COMPARISON.md). Use it instead of

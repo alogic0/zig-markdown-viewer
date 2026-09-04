@@ -1,14 +1,15 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 3 ]; then
-    echo "usage: run_chromium_source_e2e.sh EXTENSION_DIR RENDERER_WASM SOURCE_FILE" >&2
+if [ "$#" -ne 4 ]; then
+    echo "usage: run_chromium_source_e2e.sh EXTENSION_DIR RENDERER_WASM SOURCE_FILE HTML_FILE" >&2
     exit 2
 fi
 
 extension_dir="$1"
 renderer_wasm="$2"
 source_file="$3"
+html_file="$4"
 browser="${CHROME_EXE:-}"
 if [ -z "${browser}" ]; then
     for candidate in google-chrome chromium chromium-browser; do
@@ -48,6 +49,7 @@ mkdir -p "${work_dir}/extension"
 cp -R "${extension_dir}/." "${work_dir}/extension/"
 cp "${renderer_wasm}" "${work_dir}/extension/renderer.wasm"
 cp "${source_file}" "${work_dir}/sample.zig"
+cp "${html_file}" "${work_dir}/sample.html"
 
 "${browser}" \
     --headless=new \
@@ -92,10 +94,28 @@ if [ "${attempt}" -eq 200 ]; then
     cat "${work_dir}/chromium.log" >&2
     exit 1
 fi
-# The service-worker target is visible before its asynchronous dynamic-rule
-# update callback completes. Give that one startup operation a bounded moment
-# before creating the navigation under test.
-sleep 1
+
+html_url="file://${work_dir}/sample.html"
+curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${html_url}" >"${work_dir}/opened-html.json"
+
+attempt=0
+while [ "${attempt}" -lt 200 ]; do
+    curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
+    if grep -F '"title": "Browser HTML Fixture"' "${work_dir}/targets.json" >/dev/null &&
+        grep -F "\"url\": \"${html_url}\"" "${work_dir}/targets.json" >/dev/null
+    then
+        break
+    fi
+    attempt=$((attempt + 1))
+    sleep 0.05
+done
+if [ "${attempt}" -eq 200 ]; then
+    cat "${work_dir}/opened-html.json" >&2
+    cat "${work_dir}/targets.json" >&2
+    cat "${work_dir}/chromium.log" >&2
+    echo "local HTML file was intercepted instead of rendered by Chromium" >&2
+    exit 1
+fi
 
 source_url="file://${work_dir}/sample.zig"
 curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${source_url}" >"${work_dir}/opened.json"
@@ -104,7 +124,7 @@ attempt=0
 while [ "${attempt}" -lt 200 ]; do
     curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
     if grep -F '"title": "sample.zig · Zig Markdown Viewer"' "${work_dir}/targets.json" >/dev/null &&
-        grep -F '/source.html#file://' "${work_dir}/targets.json" >/dev/null
+        grep -F "\"url\": \"${source_url}\"" "${work_dir}/targets.json" >/dev/null
     then
         break
     fi
@@ -118,4 +138,4 @@ if [ "${attempt}" -eq 200 ]; then
     exit 1
 fi
 
-echo "Chromium source viewer E2E: local Zig file rendered with highlighting"
+echo "Chromium source viewer E2E: local Zig URL preserved and HTML left to Chromium"

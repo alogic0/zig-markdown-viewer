@@ -1,19 +1,8 @@
 (() => {
   'use strict';
 
-  importScripts('source-languages.js');
-
-  const SOURCE_REDIRECT_RULE_ID = 1001;
-
   chrome.runtime.onInstalled.addListener(() => {
     chrome.storage.local.remove('mathMacros');
-    configureSourceRedirect();
-  });
-
-  chrome.runtime.onStartup.addListener(configureSourceRedirect);
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.enabled || changes.sourceViewer)) configureSourceRedirect();
   });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -57,24 +46,6 @@
     return { ok: true };
   }
 
-  function configureSourceRedirect() {
-    chrome.storage.local.get({ enabled: true, sourceViewer: true }, settings => {
-      const rules = globalThis.ZigSourceLanguages.redirectRules(
-        SOURCE_REDIRECT_RULE_ID,
-        chrome.runtime.getURL('source.html')
-      );
-      const update = { removeRuleIds: rules.map(rule => rule.id) };
-      if (settings.enabled && settings.sourceViewer) {
-        update.addRules = rules;
-      }
-      chrome.declarativeNetRequest.updateDynamicRules(update, () => {
-        if (chrome.runtime.lastError) {
-          console.error('Unable to configure source redirects:', chrome.runtime.lastError.message);
-        }
-      });
-    });
-  }
-
   async function fetchDocument(url, sourceMode) {
     if (!url) return { ok: false, error: 'No document URL was provided.' };
     const response = await fetch(url, {
@@ -95,6 +66,4 @@
       url: response.url || url,
     };
   }
-
-  configureSourceRedirect();
 })();

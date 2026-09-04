@@ -1,14 +1,15 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 3 ]; then
-    echo "usage: run_chromium_editor_e2e.sh EXTENSION_DIR RENDERER_WASM HARNESS_JS" >&2
+if [ "$#" -ne 4 ]; then
+    echo "usage: run_chromium_editor_e2e.sh EXTENSION_DIR RENDERER_WASM HARNESS_JS SOURCE_FILE" >&2
     exit 2
 fi
 
 extension_dir="$1"
 renderer_wasm="$2"
 harness_js="$3"
+source_file="$4"
 browser="${CHROME_EXE:-}"
 if [ -z "${browser}" ]; then
     for candidate in google-chrome chromium chromium-browser; do
@@ -48,6 +49,7 @@ mkdir -p "${work_dir}/extension"
 cp -R "${extension_dir}/." "${work_dir}/extension/"
 cp "${renderer_wasm}" "${work_dir}/extension/renderer.wasm"
 cp "${harness_js}" "${work_dir}/extension/editor-scroll-e2e.js"
+cp "${source_file}" "${work_dir}/original.md"
 sed 's#</body>#<script src="editor-scroll-e2e.js"></script></body>#' \
     "${work_dir}/extension/editor.html" >"${work_dir}/extension/editor.html.tmp"
 mv "${work_dir}/extension/editor.html.tmp" "${work_dir}/extension/editor.html"
@@ -101,14 +103,15 @@ if [ -z "${extension_id}" ]; then
     exit 1
 fi
 
-editor_url="chrome-extension://${extension_id}/editor.html"
+source_url="file://${work_dir}/original.md"
+editor_url="chrome-extension://${extension_id}/editor.html?url=${source_url}"
 curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${editor_url}" >"${work_dir}/opened.json"
 
 attempt=0
 while [ "${attempt}" -lt 200 ]; do
     curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
     if grep -F '"title": "editor-scroll-e2e: pass"' "${work_dir}/targets.json" >/dev/null; then
-        echo "Chromium editor E2E: scrolling, search, and substitution pass"
+        echo "Chromium editor E2E: scrolling, search, substitution, and original-file save pass"
         exit 0
     fi
     if grep -F '"title": "editor-scroll-e2e: fail:' "${work_dir}/targets.json" >/dev/null; then

@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.15.1";
+const release_version = "0.15.2";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -125,6 +125,7 @@ pub fn build(b: *std.Build) void {
     run_chromium_source_e2e.addDirectoryArg(b.path("extension"));
     run_chromium_source_e2e.addFileArg(checked_renderer);
     run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.zig"));
+    run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.html"));
     const chromium_source_e2e_step = b.step(
         "chromium-source-e2e",
         "Verify local source navigation and highlighting in Chromium",
@@ -136,6 +137,7 @@ pub fn build(b: *std.Build) void {
     run_chromium_editor_e2e.addDirectoryArg(b.path("extension"));
     run_chromium_editor_e2e.addFileArg(checked_renderer);
     run_chromium_editor_e2e.addFileArg(b.path("tests/browser/editor-scroll-e2e.js"));
+    run_chromium_editor_e2e.addFileArg(b.path("tests/fixtures/demo.md"));
     const chromium_editor_e2e_step = b.step(
         "chromium-editor-e2e",
         "Verify editor scrolling, search, and substitution in Chromium",
