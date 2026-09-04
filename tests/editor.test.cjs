@@ -63,6 +63,9 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /atEnd \? targetRange/);
   assert.match(editorScript, /preview\.addEventListener\('scroll', handlePreviewScroll/);
   assert.match(editorStyles, /#zig-editor-shell \{[^}]*height: 100vh;/s);
+  assert.match(editorStyles, /--zig-editor-line-height: 22px;/);
+  assert.match(editorStyles, /#zig-editor-highlight,[\s\S]*line-height: var\(--zig-editor-line-height\);/);
+  assert.match(editorStyles, /#zig-editor-line-numbers \{[\s\S]*line-height: var\(--zig-editor-line-height\);/);
   assert.match(editorStyles, /#zig-md-document \{[^}]*scrollbar-width: none;/s);
   assert.match(editorStyles, /#zig-md-document::\-webkit-scrollbar \{[^}]*width: 0;/s);
   assert.match(editorStyles, /\.zig-editor-workspace\.is-preview-hidden \{[^}]*grid-template-columns: minmax\(0, 1fr\);/s);

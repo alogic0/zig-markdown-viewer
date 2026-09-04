@@ -109,6 +109,16 @@
         Number.parseFloat(getComputedStyle(lineNumbers).width),
       'source text does not begin to the right of the line-number gutter'
     );
+    const sourceLineHeight = Number.parseFloat(getComputedStyle(source).lineHeight);
+    assert(Number.isInteger(sourceLineHeight), 'source uses a fractional line height that can misalign the caret');
+    assert(
+      sourceLineHeight === Number.parseFloat(getComputedStyle(sourceHighlight).lineHeight),
+      'source and highlight line heights differ'
+    );
+    assert(
+      sourceLineHeight === Number.parseFloat(getComputedStyle(lineNumbers).lineHeight),
+      'source and line-number line heights differ'
+    );
 
     assert(scrollRange(source) > 0, 'source pane is not independently scrollable');
     assert(scrollRange(preview) > 0, 'preview pane is not independently scrollable');

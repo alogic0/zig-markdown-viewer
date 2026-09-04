@@ -288,6 +288,9 @@
 
 .zig-editor-source-stack {
   --zig-editor-gutter-width: 48px;
+  --zig-editor-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --zig-editor-font-size: 14px;
+  --zig-editor-line-height: 22px;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -304,7 +307,9 @@
   height: 100%;
   padding: 20px 20px 20px calc(var(--zig-editor-gutter-width) + 14px);
   border: 0;
-  font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--zig-editor-font-family);
+  font-size: var(--zig-editor-font-size);
+  line-height: var(--zig-editor-line-height);
   tab-size: 2;
   white-space: pre;
 }
@@ -320,7 +325,9 @@
   border-right: 1px solid var(--zig-md-border);
   background: color-mix(in srgb, var(--zig-md-surface) 88%, var(--zig-md-bg));
   color: var(--zig-md-muted);
-  font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--zig-editor-font-family);
+  font-size: var(--zig-editor-font-size);
+  line-height: var(--zig-editor-line-height);
   text-align: right;
   white-space: pre;
   pointer-events: none;

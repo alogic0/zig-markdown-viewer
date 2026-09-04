@@ -32,6 +32,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - Made ordinary editor Save open Chromium's save picker with the original local
   filename suggested, reject a different or externally changed file, and
   reserve Save As for an explicitly new destination.
+- Kept the editor caret, syntax-highlight layer, and line-number gutter on the
+  same integer-pixel line grid so the caret does not drift between source lines.
 - Kept the source editor at full workspace height when search or Preview is
   hidden instead of allowing the footer grid row to collapse the editing area.
 - Honored greedy regex quantifiers when a higher-priority match path can keep
