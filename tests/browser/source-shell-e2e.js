@@ -19,6 +19,13 @@
       await wait();
     }
     assert(values.recentDocuments[0]?.url === location.hash.slice(1), 'recent file has viewer URL');
+    await Promise.all(Array.from({ length: 10 }, (_, index) => chrome.runtime.sendMessage({
+      action: 'recentVisit',
+      current: { url: `file:///tmp/concurrent-${index}.md`, title: `Concurrent ${index}`, visitedAt: index },
+    })));
+    const concurrent = (await chrome.storage.local.get({ recentDocuments: [] })).recentDocuments;
+    assert(concurrent.filter(item => item.title.startsWith('Concurrent ')).length === 10,
+      'concurrent recent visits overwrote one another');
 
     for (const setting of ['sourceViewer', 'enabled']) {
       await chrome.storage.local.set({ [setting]: false });

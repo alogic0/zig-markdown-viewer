@@ -21,6 +21,16 @@
       } finally { this.exports.appRelease(); }
     }
     settings(value = {}) { return this.call(1, value); }
+    language(protocol, name) { return this.call(2, { protocol, name }); }
+    redirect(id, destination) { return this.call(3, { id, destination }); }
+    recent(documents, current = null, query = '') {
+      // Use the host's Unicode lowercase behavior, preserving existing search
+      // semantics without shipping a second Unicode database in the small core.
+      const keys = Array.isArray(documents) ? documents.filter(d =>
+        d && typeof d.url === 'string' && typeof d.title === 'string'
+      ).map(d => ({ url: d.url, titleKey: d.title.toLowerCase(), urlKey: d.url.toLowerCase() })) : [];
+      return this.call(4, { documents, current, query: query.trim().toLowerCase(), keys });
+    }
   }
   let pending;
   function load() {

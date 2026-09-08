@@ -397,15 +397,14 @@
   }
 
   async function saveRecent() {
-    const values = await storageGet({ recentDocuments: [] });
     const current = {
       url: window.location.href,
       title: state.documentTitle,
       visitedAt: Date.now(),
     };
-    const recentDocuments = [current, ...values.recentDocuments.filter(item => item.url !== current.url)]
-      .slice(0, 20);
-    await storageSet({ recentDocuments });
+    await new Promise(resolve => chrome.runtime.sendMessage(
+      { action: 'recentVisit', current }, resolve
+    ));
   }
 
   function startAutoRefresh() {

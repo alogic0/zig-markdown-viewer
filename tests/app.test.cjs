@@ -41,3 +41,18 @@ test('application ABI rejects malformed requests and recovers after memory growt
   app.exports.appRelease();
   assert.equal(app.settings().theme, 'auto');
 });
+
+test('recent policy bounds, deduplicates, filters Unicode and discards malformed entries', async () => {
+  const app = await ready;
+  const documents = Array.from({ length: 25 }, (_, i) => ({
+    url: `file:///tmp/${i}.md`, title: i === 24 ? 'ПРИВЕТ 世界' : `Document ${i}`, visitedAt: i,
+  }));
+  const result = app.recent([null, ...documents], { ...documents[24], visitedAt: 30 });
+  assert.equal(result.length, 20);
+  assert.equal(result[0].visitedAt, 30);
+  assert.equal(new Set(result.map(d => d.url)).size, 20);
+  assert.equal(app.recent(result, null, 'привет')[0].url, documents[24].url);
+  assert.equal(app.recent(result, null, '世界').length, 1);
+  assert.equal(app.recent(result, null, 'no match').length, 0);
+  assert.deepEqual(app.recent([{ url: 'javascript:x', title: 'x', visitedAt: 1 }]), []);
+});

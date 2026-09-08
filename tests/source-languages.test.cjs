@@ -4,6 +4,11 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 
 const languages = require('../extension/js/source-languages.js');
+const { App } = require('../extension/js/app.js');
+test.before(async () => {
+  const { instance } = await WebAssembly.instantiate(require('node:fs').readFileSync('zig-out/extension/app.wasm'), {});
+  languages.initialize(new App(instance));
+});
 
 test('maps supported local source URLs and special filenames', () => {
   const cases = new Map([

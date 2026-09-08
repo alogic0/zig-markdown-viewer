@@ -8,6 +8,7 @@
   function configureShellRedirect() {
     redirectUpdate = redirectUpdate.then(async () => {
       const app = await globalThis.ZigViewerApp.load();
+      globalThis.ZigSourceLanguages.initialize(app);
       const settings = app.settings(await chrome.storage.local.get(app.settings()));
       const rule = globalThis.ZigSourceLanguages.shellRedirectRule(
         1001, chrome.runtime.getURL('source.html')
@@ -28,7 +29,24 @@
     if (area === 'local' && (changes.enabled || changes.sourceViewer)) configureShellRedirect();
   });
 
+  let recentUpdate = Promise.resolve();
+  function updateRecent(current, clear) {
+    recentUpdate = recentUpdate.catch(() => {}).then(async () => {
+      const app = await globalThis.ZigViewerApp.load();
+      const { recentDocuments = [] } = await chrome.storage.local.get({ recentDocuments: [] });
+      const next = clear ? [] : app.recent(recentDocuments, current);
+      await chrome.storage.local.set({ recentDocuments: next });
+      return { ok: true };
+    });
+    return recentUpdate;
+  }
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.action === 'recentVisit' || message?.action === 'recentClear') {
+      updateRecent(message.current, message.action === 'recentClear').then(sendResponse)
+        .catch(error => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
     if (message?.action === 'openEditor') {
       openEditor(message.url || '', sender.tab?.id)
         .then(sendResponse)

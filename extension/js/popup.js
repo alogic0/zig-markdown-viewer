@@ -58,10 +58,7 @@
 
   async function renderRecent(query = '') {
     const { recentDocuments = [] } = await storageGet({ recentDocuments: [] });
-    const needle = query.trim().toLowerCase();
-    const documents = recentDocuments.filter(item =>
-      !needle || item.title.toLowerCase().includes(needle) || item.url.toLowerCase().includes(needle)
-    );
+    const documents = app.recent(recentDocuments, null, query);
     const list = document.getElementById('recent-list');
     list.replaceChildren();
     if (documents.length === 0) {
@@ -101,7 +98,7 @@
       renderRecent(event.target.value);
     });
     document.getElementById('clear-recent').addEventListener('click', async () => {
-      await storageSet({ recentDocuments: [] });
+      await chrome.runtime.sendMessage({ action: 'recentClear' });
       await renderRecent();
     });
     const manifest = chrome.runtime.getManifest();

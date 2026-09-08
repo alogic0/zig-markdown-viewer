@@ -224,15 +224,14 @@
   }
 
   async function saveRecent() {
-    const values = await storageGet({ recentDocuments: [] });
     const current = {
       url: state.url,
       title: globalThis.ZigSourceLanguages.fileName(state.url),
       visitedAt: Date.now(),
     };
-    const recentDocuments = [current, ...values.recentDocuments.filter(item => item.url !== current.url)]
-      .slice(0, 20);
-    await storageSet({ recentDocuments });
+    await new Promise(resolve => chrome.runtime.sendMessage(
+      { action: 'recentVisit', current }, resolve
+    ));
   }
 
   function bindActions() {
@@ -260,6 +259,7 @@
   async function initialize() {
     app = await globalThis.ZigViewerApp.load();
     DEFAULTS = app.settings();
+    globalThis.ZigSourceLanguages.initialize(app);
     if (state.active || state.initializing) return;
     state.language = globalThis.ZigSourceLanguages.languageForUrl(state.url);
     if (!state.language) return;

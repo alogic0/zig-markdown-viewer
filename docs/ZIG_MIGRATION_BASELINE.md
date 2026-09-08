@@ -244,3 +244,5 @@ B = browser mechanism, D = deterministic logic, M = mixed controller requiring e
 ## Completed migration slices
 
 - 0.16.2: shared settings defaults/type/range validation in a separate 62,600-byte application Wasm. Viewer, source, editor, popup and background callers migrated. Existing unversioned storage is normalized in memory; legacy keys are ignored. Native, ABI, all Node and three Chromium suites pass.
+
+- 0.16.3: language registry, local-source eligibility, shell redirect policy and recent-document rules now execute in Zig. Service-worker coordination prevents lost concurrent visits and orders clear requests with visits. All native, focused ABI and Chromium tests pass. Application Wasm is 72,657 bytes: the 64 KiB provisional threshold is intentionally exceeded by the added registry/JSON output; it remains far smaller than the renderer. Unicode lowercase normalization uses the host string API to preserve the former search semantics.
