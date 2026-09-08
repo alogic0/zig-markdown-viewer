@@ -271,6 +271,10 @@ export fn editorSourceLength() u32 {
     return @intCast(editor_state.source.len);
 }
 
+export fn editorLineForOffset(offset_utf16: u32) u32 {
+    return @intCast(editor_state.index.lineForUtf16(offset_utf16));
+}
+
 /// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
 /// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes.
 /// Load/mark-saved use the shared input buffer; all others require length=0.
@@ -289,7 +293,7 @@ export fn editorDocumentAction(command: u32, length: u32) u32 {
             return 1;
         },
         2 => {
-            editor_state.markSaved(input[0..length]) catch {
+            editor_state.markSavedBytes(input[0..length]) catch {
                 last_error = .out_of_memory;
                 return 0;
             };

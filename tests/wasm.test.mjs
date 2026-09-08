@@ -28,7 +28,7 @@ test('document ABI preserves CRLF, directed selection, saved status and bounded 
   assert.equal(browserRenderer.editorFileSource(), 'hello 世界\r\nnext\r\n');
   assert.equal(browserRenderer.documentAction(5) & 1, 0);
   assert.equal(browserRenderer.documentAction(4), 1);
-  browserRenderer.documentAction(2, browserRenderer.editorSource());
+  browserRenderer.documentAction(2, browserRenderer.editorFileSource());
   assert.equal(browserRenderer.documentAction(5) & 1, 0);
   browserRenderer.releaseEditor();
 });

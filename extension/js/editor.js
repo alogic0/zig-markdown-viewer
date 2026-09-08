@@ -148,7 +148,7 @@
 
   function revealSourceOffset(offset) {
     const lineHeight = Number.parseFloat(getComputedStyle(sourceInput).lineHeight) || 22;
-    const line = sourceInput.value.slice(0, offset).split('\n').length - 1;
+    const line = state.renderer.exports.editorLineForOffset(offset);
     const targetTop = line * lineHeight;
     if (targetTop < sourceInput.scrollTop) sourceInput.scrollTop = targetTop;
     else if (targetTop + lineHeight > sourceInput.scrollTop + sourceInput.clientHeight) {
@@ -562,7 +562,7 @@
     if (generation !== state.documentGeneration) return false;
     state.fileHandle = handle;
     state.savedSource = fileSource;
-    state.renderer.documentAction(2, source);
+    state.renderer.documentAction(2, fileSource);
     document.querySelector('#zig-editor-name').textContent = handle.name;
     updateDocumentState();
     notify(`Saved ${handle.name}`);
