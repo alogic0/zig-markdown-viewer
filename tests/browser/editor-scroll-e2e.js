@@ -33,6 +33,14 @@
     }
     assert(source.value.length > 0, 'editor did not initialize');
     const originalSource = source.value;
+    const saveButton = document.querySelector('#save-file');
+    const saveAsButton = document.querySelector('#save-file-as');
+    assert(saveButton.hidden && getComputedStyle(saveButton).display === 'none', 'Save was visible before obtaining a writable handle');
+    assert(!saveAsButton.hidden && saveAsButton.textContent === 'Save as', 'initial Save as control is missing');
+    const fileUrl = new URL(new URL(location.href).searchParams.get('url'));
+    const directory = decodeURIComponent(fileUrl.pathname.slice(0, fileUrl.pathname.lastIndexOf('/')) || '/');
+    assert(document.querySelector('#zig-editor-state').textContent === directory, 'toolbar did not show the document directory');
+
 
     source.value = '# Heading\n\n- **bold** and *emphasis* with `code` and [a link](https://example.test).\n';
     source.dispatchEvent(new Event('input', { bubbles: true }));
@@ -508,6 +516,7 @@
     }));
     await wait(25);
     assert(savePickerCalls === 3, 'Ctrl+S did not retry through the save picker');
+    assert(!saveButton.hidden && getComputedStyle(saveButton).display !== 'none', 'Save did not appear after obtaining a writable handle');
     assert(originalSaveOptions.suggestedName === 'original.md', 'save picker did not suggest the original filename');
     assert(
       originalSaveOptions.id === 'zig-markdown-viewer-original',

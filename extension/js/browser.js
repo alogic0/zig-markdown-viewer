@@ -12,7 +12,7 @@
       const segment = parsed.pathname.split('/').filter(Boolean).pop();
       let name = '';
       try { name = segment ? decodeURIComponent(segment) : ''; } catch { /* Preserve malformed-path fallback. */ }
-      return { href: parsed.href, protocol: parsed.protocol, name };
+      return { href: parsed.href, protocol: parsed.protocol, name, pathname: parsed.pathname, hostname: parsed.hostname };
     } catch { return { href: '', protocol: '', name: '' }; }
   }
   function notify(message, isError = false) {

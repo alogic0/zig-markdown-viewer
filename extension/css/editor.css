@@ -36,6 +36,9 @@
 }
 
 #zig-editor-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--zig-md-muted);
   font-size: 11px;
 }
@@ -50,6 +53,10 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.zig-editor-actions button[hidden] {
+  display: none;
 }
 
 .zig-editor-actions button {

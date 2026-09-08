@@ -103,6 +103,16 @@ test('portable UI decisions validate filenames, saves and search seeds', async (
   assert.equal(app.ui('file', { name: 'a:/b.md', fallback: 'Untitled.md' }).fileName, 'a-b.md');
   assert.equal(app.ui('editor', { local: true }).saveEffect, 'original');
   assert.equal(app.ui('editor', { handle: true }).saveEffect, 'write');
+  const local = app.ui('file', { protocol: 'file:', pathname: '/home/oleg/My%20Docs/notes.md' });
+  assert.equal(local.directoryPath, '/home/oleg/My%20Docs');
+  assert.equal(app.ui('file', { protocol: 'file:', pathname: '/notes.md' }).directoryPath, '/');
+  assert.equal(app.ui('file', { protocol: 'https:', pathname: '/docs/notes.md' }).directoryPath, '');
+  const initial = app.ui('editor', { local: true, directoryPath: '/home/oleg/My Docs' });
+  assert.equal(initial.status, '/home/oleg/My Docs');
+  assert.equal(initial.canSave, false);
+  assert.equal(app.ui('editor', {}).canSave, false);
+  assert.equal(app.ui('editor', { handle: true }).canSave, true);
+  assert.equal(app.ui('editor', { local: true, dirty: true }).status, 'Unsaved changes');
   assert.equal(app.ui('editor', { dirty: true }).openEffect, 'confirm');
   assert.equal(app.ui('seed', { selection: '😀'.repeat(129) }), null);
   assert.equal(app.ui('seed', { selection: 'one\ntwo' }), null);

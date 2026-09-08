@@ -48,7 +48,11 @@
     allowClose: false,
   };
 
-  function sourceInfo(url) { return state.app.ui('file', { ...globalThis.ZigBrowser.url(url), fallback: 'Untitled.md' }); }
+  function sourceInfo(url) {
+    const info = state.app.ui('file', { ...globalThis.ZigBrowser.url(url), fallback: 'Untitled.md' });
+    try { info.directoryPath = decodeURIComponent(info.directoryPath); } catch { /* Show the encoded path if malformed. */ }
+    return info;
+  }
   function sourceFileName(url) { return sourceInfo(url).sourceName; }
   function fileName(url) { return sourceInfo(url).fileName; }
 
@@ -62,15 +66,17 @@
     return !!(state.renderer?.documentAction(5) & 1);
   }
 
-  function hasLocalSource() { return sourceInfo(state.sourceUrl).local; }
   function documentModel() {
-    return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: hasLocalSource(),
+    const info = sourceInfo(state.sourceUrl);
+    return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: info.local, directoryPath: info.directoryPath,
       name: document.querySelector('#zig-editor-name').textContent });
   }
   function updateDocumentState() {
     const model = documentModel();
     const status = document.querySelector('#zig-editor-state');
     status.textContent = model.status;
+    status.title = model.status;
+    document.querySelector('#save-file').hidden = !model.canSave;
     status.classList.toggle('is-dirty', isDirty());
     document.title = model.title;
   }

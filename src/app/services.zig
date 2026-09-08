@@ -45,10 +45,17 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         const cleaned = try cleanName(allocator, source_name);
         defer allocator.free(cleaned);
         const protocol = string(value, "protocol");
+        const path = string(value, "pathname");
+        const separator = std.mem.lastIndexOfScalar(u8, path, '/');
+        const parent = if (separator) |end| path[0..@max(1, end)] else "";
+        const host = string(value, "hostname");
+        const directory = if (!eq(protocol, "file:")) try allocator.dupe(u8, "") else try std.fmt.allocPrint(allocator, "{s}{s}{s}", .{ if (host.len == 0) "" else "//", host, parent });
+        defer allocator.free(directory);
         return std.json.Stringify.valueAlloc(allocator, .{
             .sourceUrl = if (safeProtocol(protocol)) string(value, "href") else "",
             .local = eq(protocol, "file:"),
             .sourceName = source_name,
+            .directoryPath = directory,
             .fileName = if (cleaned.len == 0) fallback else cleaned,
         }, .{});
     }
@@ -56,11 +63,12 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         const dirty = boolean(value, "dirty");
         const handle = boolean(value, "handle");
         const local = boolean(value, "local");
-        const status = if (dirty) "Unsaved changes" else if (handle) "Saved locally" else if (local) "Permission required to save original" else "Save As required";
+        const status = if (dirty) "Unsaved changes" else if (handle) "Saved locally" else if (local) string(value, "directoryPath") else "Save As required";
         const title = try std.fmt.allocPrint(allocator, "{s}{s} · Markdown Editor", .{ if (dirty) "● " else "", string(value, "name") });
         defer allocator.free(title);
         return std.json.Stringify.valueAlloc(allocator, .{
             .status = status,
+            .canSave = handle,
             .title = title,
             .saveEffect = if (handle) "write" else if (local) "original" else "saveAs",
             .openEffect = if (dirty) "confirm" else "open",

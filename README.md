@@ -34,7 +34,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.17.13.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.17.14.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:

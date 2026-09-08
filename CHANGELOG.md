@@ -34,6 +34,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Show only Save as until the editor has a writable file handle, and display the
+  local document directory instead of the initial save-permission message.
+
 - Kept supported local source files at their original `file:` address while
   highlighting them in place, and left local HTML/HTM documents to Chromium.
 - Made ordinary editor Save open Chromium's save picker with the original local
