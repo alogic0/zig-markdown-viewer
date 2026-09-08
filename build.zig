@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.17.5";
+const release_version = "0.17.6";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -98,6 +98,17 @@ pub fn build(b: *std.Build) void {
     else
         addWasmRenderer(b, strip_wasm_names, "renderer", wasm_target, .small, "", "");
 
+    const assets_module = b.createModule(.{
+        .root_source_file = b.path("viewer_assets.zig"),
+        .target = b.graph.host,
+        .optimize = optimize,
+    });
+    const app_core = b.createModule(.{
+        .root_source_file = b.path("src/app/root.zig"),
+        .target = b.graph.host,
+        .optimize = .debug,
+        .imports = &.{.{ .name = "viewer_assets", .module = assets_module }},
+    });
     const app_module = b.createModule(.{
         .root_source_file = b.path("src/app/wasm.zig"),
         .target = wasm_target,
@@ -105,6 +116,7 @@ pub fn build(b: *std.Build) void {
         .single_threaded = true,
         .strip = true,
     });
+    app_module.addImport("viewer_assets", assets_module);
     app_module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appDispatch" };
     const app_wasm = b.addExecutable(.{ .name = "app", .root_module = app_module });
     app_wasm.entry = .disabled;
@@ -285,11 +297,6 @@ pub fn build(b: *std.Build) void {
     size_report_step.dependOn(&run_size_report.step);
 
     const renderer_core = rendererCoreModule(b, b.graph.host, optimize, syntax_inclusions, syntax_exclusions);
-    const assets_module = b.createModule(.{
-        .root_source_file = b.path("viewer_assets.zig"),
-        .target = b.graph.host,
-        .optimize = optimize,
-    });
     const render_html_root = b.createModule(.{
         .root_source_file = b.path("tools/render_html.zig"),
         .target = b.graph.host,
@@ -297,6 +304,7 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "renderer_core", .module = renderer_core },
             .{ .name = "viewer_assets", .module = assets_module },
+            .{ .name = "app_core", .module = app_core },
         },
     });
     const render_html = b.addExecutable(.{
@@ -314,11 +322,7 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
     test_step.dependOn(&b.addInstallFile(app_binary, "extension/app.wasm").step);
-    const app_tests = b.addTest(.{ .root_module = b.createModule(.{
-        .root_source_file = b.path("src/app/root.zig"),
-        .target = b.graph.host,
-        .optimize = .debug,
-    }) });
+    const app_tests = b.addTest(.{ .root_module = app_core });
     test_step.dependOn(&b.addRunArtifact(app_tests).step);
     const formula_logo_tests = b.addTest(.{
         .root_module = formulaLogoModule(b, b.graph.host, .debug),
@@ -378,6 +382,7 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "renderer_core", .module = rendererCoreModule(b, b.graph.host, .debug, syntax_inclusions, syntax_exclusions) },
             .{ .name = "viewer_assets", .module = assets_module },
+            .{ .name = "app_core", .module = app_core },
         },
     });
     const render_html_tests = b.addTest(.{ .root_module = render_html_tests_root });

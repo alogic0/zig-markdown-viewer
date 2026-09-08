@@ -6,6 +6,11 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const standalone = require('../extension/js/standalone.js');
+test.before(async () => {
+  const { App } = require('../extension/js/app.js');
+  const { instance } = await WebAssembly.instantiate(readFileSync(path.join(__dirname, '../zig-out/extension/app.wasm')), {});
+  standalone.initialize(new App(instance));
+});
 const contentCss = readFileSync(path.join(__dirname, '../extension/css/content.css'), 'utf8');
 const mathCss = readFileSync(path.join(__dirname, '../extension/css/math.css'), 'utf8');
 

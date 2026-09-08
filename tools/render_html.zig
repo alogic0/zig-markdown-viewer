@@ -33,103 +33,6 @@ const ArgumentError = error{
     UnknownOption,
 };
 
-const page_script =
-    \\(() => {
-    \\  'use strict';
-    \\  const root = document.documentElement;
-    \\  const shell = document.querySelector('#zig-md-shell');
-    \\  const tocToggle = document.querySelector('[data-action="toc"]');
-    \\  const themeToggle = document.querySelector('[data-action="theme"]');
-    \\  const mobileToc = matchMedia('(max-width: 680px)');
-    \\  function updateTocToggle() {
-    \\    const visible = shell?.classList.contains('has-toc') || false;
-    \\    tocToggle?.setAttribute('aria-pressed', String(visible));
-    \\  }
-    \\  tocToggle?.addEventListener('click', () => {
-    \\    shell?.classList.toggle('has-toc');
-    \\    updateTocToggle();
-    \\  });
-    \\  function closeMobileToc() {
-    \\    if (!mobileToc.matches) return;
-    \\    shell?.classList.remove('has-toc');
-    \\    updateTocToggle();
-    \\  }
-    \\  function updateThemeToggle() {
-    \\    const setting = root.dataset.zigMarkdownTheme;
-    \\    const dark = setting === 'dark' ||
-    \\      (setting === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-    \\    themeToggle?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    \\    themeToggle?.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    \\  }
-    \\  themeToggle?.addEventListener('click', () => {
-    \\    const setting = root.dataset.zigMarkdownTheme;
-    \\    const dark = setting === 'dark' ||
-    \\      (setting === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-    \\    root.dataset.zigMarkdownTheme = dark ? 'light' : 'dark';
-    \\    updateThemeToggle();
-    \\  });
-    \\  function copyText(text) {
-    \\    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
-    \\    const textarea = document.createElement('textarea');
-    \\    textarea.value = text;
-    \\    textarea.style.position = 'fixed';
-    \\    textarea.style.opacity = '0';
-    \\    document.body.append(textarea);
-    \\    textarea.select();
-    \\    document.execCommand('copy');
-    \\    textarea.remove();
-    \\    return Promise.resolve();
-    \\  }
-    \\  document.querySelectorAll('.zig-md-copy').forEach(button => {
-    \\    const code = button.parentElement?.querySelector('code');
-    \\    button.addEventListener('click', async () => {
-    \\      await copyText(code?.textContent || '');
-    \\      button.textContent = 'Copied';
-    \\      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
-    \\    });
-    \\  });
-    \\  const scrollTop = document.querySelector('#zig-md-scroll-top');
-    \\  scrollTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-    \\  const entries = [...document.querySelectorAll('#zig-md-toc nav a')]
-    \\    .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
-    \\    .filter(entry => entry.heading);
-    \\  for (const entry of entries) entry.link.addEventListener('click', closeMobileToc);
-    \\  let scrollFrame = null;
-    \\  function updateScrollState() {
-    \\    scrollTop?.classList.toggle('is-visible', scrollY > 500);
-    \\    if (entries.length === 0) return;
-    \\    let active = entries[0];
-    \\    const atBottom = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
-    \\    if (atBottom) {
-    \\      active = entries[entries.length - 1];
-    \\    } else {
-    \\      for (const entry of entries) {
-    \\        if (entry.heading.getBoundingClientRect().top > 96) break;
-    \\        active = entry;
-    \\      }
-    \\    }
-    \\    for (const entry of entries) {
-    \\      const isActive = entry === active;
-    \\      entry.link.classList.toggle('is-active', isActive);
-    \\      if (isActive) entry.link.setAttribute('aria-current', 'location');
-    \\      else entry.link.removeAttribute('aria-current');
-    \\    }
-    \\  }
-    \\  window.addEventListener('scroll', () => {
-    \\    if (scrollFrame !== null) return;
-    \\    scrollFrame = requestAnimationFrame(() => {
-    \\      scrollFrame = null;
-    \\      updateScrollState();
-    \\    });
-    \\  }, { passive: true });
-    \\  mobileToc.addEventListener('change', closeMobileToc);
-    \\  closeMobileToc();
-    \\  updateTocToggle();
-    \\  updateThemeToggle();
-    \\  updateScrollState();
-    \\})();
-;
-
 pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(init.arena.allocator());
     const command = parseArgs(args[1..]) catch |err| {
@@ -341,55 +244,27 @@ fn pathsReferToSameFile(
     return std.mem.eql(u8, input_real, output_real);
 }
 
-fn buildStandaloneAlloc(
-    allocator: std.mem.Allocator,
-    title: []const u8,
-    document_html: []const u8,
-    options: Options,
-) ![]u8 {
-    var writer: std.Io.Writer.Allocating = .init(allocator);
-    errdefer writer.deinit();
-    const out = &writer.writer;
-
-    try out.writeAll("<!doctype html>\n<html lang=\"en\" data-zig-markdown-theme=\"");
-    try out.writeAll(@tagName(options.theme));
-    try out.writeAll("\">\n<head>\n  <meta charset=\"utf-8\">\n");
-    try out.writeAll("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>");
-    try writeHtmlEscaped(out, title);
-    try out.writeAll("</title>\n  <style>\n");
-    try out.writeAll(content_css);
-    if (std.mem.indexOf(u8, document_html, "zig-math-composite") != null) {
-        try out.writeByte('\n');
-        try writeStandaloneMathCss(out);
-    }
-    try out.writeAll("\n  </style>\n</head>\n<body class=\"zig-md-page\">\n  <div id=\"zig-md-shell\" class=\"");
-    var wrote_class = false;
-    if (options.centered) {
-        try out.writeAll("is-centered");
-        wrote_class = true;
-    }
-    if (options.toc_visible) {
-        if (wrote_class) try out.writeByte(' ');
-        try out.writeAll("has-toc");
-        wrote_class = true;
-    }
-    if (options.code_wrap) {
-        if (wrote_class) try out.writeByte(' ');
-        try out.writeAll("code-wrap");
-    }
-    try out.writeAll("\" style=\"--zig-md-width:960px;--zig-md-font-size:16px;--zig-md-line-height:1.65\">\n");
-    try out.writeAll("    <aside id=\"zig-md-toc\" aria-label=\"Table of contents\">\n      <div class=\"zig-md-toc-heading\">On this page</div>\n      <nav>");
-    try writeToc(document_html, out);
-    try out.writeAll("</nav>\n    </aside>\n    <div id=\"zig-md-main\">\n");
-    try out.writeAll("      <header id=\"zig-md-toolbar\" aria-label=\"Document tools\">\n        <div class=\"zig-md-actions\">\n");
-    try out.writeAll("          <button type=\"button\" data-action=\"toc\" title=\"Toggle table of contents\" aria-label=\"Toggle table of contents\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button>\n");
-    try out.writeAll("          <button type=\"button\" data-action=\"theme\" title=\"Switch color theme\" aria-label=\"Switch color theme\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z\"/></svg></button>\n");
-    try out.writeAll("        </div>\n      </header>\n      <main id=\"zig-md-document\">");
-    try writeEnhancedCodeBlocks(document_html, out);
-    try out.writeAll("</main>\n      <button id=\"zig-md-scroll-top\" type=\"button\" aria-label=\"Scroll to top\">↑</button>\n    </div>\n  </div>\n  <script>\n");
-    try out.writeAll(page_script);
-    try out.writeAll("\n  </script>\n</body>\n</html>\n");
-    return writer.toOwnedSlice();
+fn buildStandaloneAlloc(allocator: std.mem.Allocator, title: []const u8, document_html: []const u8, options: Options) ![]u8 {
+    var css: std.Io.Writer.Allocating = .init(allocator);
+    defer css.deinit();
+    try css.writer.writeAll(content_css);
+    if (std.mem.indexOf(u8, document_html, "zig-math-composite") != null) try writeStandaloneMathCss(&css.writer);
+    var toc: std.Io.Writer.Allocating = .init(allocator);
+    defer toc.deinit();
+    try writeToc(document_html, &toc.writer);
+    var enhanced: std.Io.Writer.Allocating = .init(allocator);
+    defer enhanced.deinit();
+    try writeEnhancedCodeBlocks(document_html, &enhanced.writer);
+    return @import("app_core").standalone.build(allocator, .{
+        .title = title,
+        .theme = @fromBackingInt(@intCast(@backingInt(options.theme))),
+        .centered = options.centered,
+        .tocVisible = options.toc_visible,
+        .codeWrap = options.code_wrap,
+        .css = css.written(),
+        .tocHtml = toc.written(),
+        .documentHtml = enhanced.written(),
+    });
 }
 
 fn writeStandaloneMathCss(out: *std.Io.Writer) std.Io.Writer.Error!void {

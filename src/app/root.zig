@@ -4,6 +4,7 @@ pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
 pub const state = @import("state.zig");
+pub const standalone = @import("standalone.zig");
 pub const presentation = @import("presentation.zig");
 pub const requests = @import("requests.zig");
 var view: state.State = .{};
@@ -62,6 +63,16 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             const parsed = try std.json.parseFromValue(presentation.Input, allocator, value, .{ .ignore_unknown_fields = true });
             defer parsed.deinit();
             break :blk presentation.build(allocator, parsed.value);
+        },
+        9 => blk: {
+            const html = try standalone.build(allocator, try standalone.fromValue(value));
+            defer allocator.free(html);
+            break :blk std.json.Stringify.valueAlloc(allocator, html, .{});
+        },
+        10 => blk: {
+            const name = try standalone.downloadName(allocator, string(value, "name"));
+            defer allocator.free(name);
+            break :blk std.json.Stringify.valueAlloc(allocator, name, .{});
         },
         else => error.UnknownOperation,
     };

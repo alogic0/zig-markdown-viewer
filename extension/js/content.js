@@ -418,6 +418,7 @@
 
   async function initialize() {
     app = await globalThis.ZigViewerApp.load();
+    globalThis.ZigMarkdownStandalone.initialize(app);
     DEFAULTS = app.settings();
     const extractedSource = extractSource() || document.body?.innerText || '';
     const stored = await storageGet(DEFAULTS);

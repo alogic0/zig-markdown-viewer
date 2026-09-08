@@ -272,3 +272,13 @@ small Zig core. The browser supplies one heading/code snapshot, including headin
 and code originating in sanitized raw HTML, then moves existing DOM nodes into the
 returned wrappers and delegates clipboard events. Native policy tests and Chromium
 visual math/export checks pass. Renderer size is unchanged.
+
+### Shared standalone assembly (0.17.6)
+
+Native and browser exporters now call `src/app/standalone.zig`. One runtime asset
+provides offline browser interactions; its duplicated Zig/JS literals are removed.
+CSS/font bytes enter assembly from each host, so the application Wasm does not
+include another font. Download naming and option/title validation live in Zig.
+Native raw HTML escaping and browser DOM sanitization remain separate input policies.
+Native tests, seven standalone bridge/runtime tests, and Chromium visual math plus
+offline export pass.
