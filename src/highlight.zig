@@ -27,6 +27,8 @@ pub fn renderAlloc(
     backend.highlight(source, &sink) catch return null;
     if (std.mem.eql(u8, backend.info.canonical_name, "markdown")) {
         highlightMarkdownHtml(source, &sink) catch return null;
+    } else if (std.mem.eql(u8, backend.info.canonical_name, "html")) {
+        highlightHtmlScripts(source, &sink) catch return null;
     }
 
     var writer: std.Io.Writer.Allocating = .init(allocator);
@@ -48,6 +50,7 @@ fn highlightMarkdownHtml(source: []const u8, sink: *syntax.CaptureSink) syntax.H
         var html_sink: syntax.CaptureSink = .init(sink.allocator, fragment.len);
         defer html_sink.deinit();
         try html_backend.highlight(fragment, &html_sink);
+        try highlightHtmlScripts(fragment, &html_sink);
         for (html_sink.captures()) |html_capture| {
             try sink.add(
                 capture.span.start + html_capture.span.start,
@@ -55,6 +58,85 @@ fn highlightMarkdownHtml(source: []const u8, sink: *syntax.CaptureSink) syntax.H
                 html_capture.scope,
             );
         }
+    }
+}
+
+fn highlightHtmlScripts(source: []const u8, sink: *syntax.CaptureSink) syntax.HighlightError!void {
+    const javascript = backendFor("javascript") orelse return;
+    var opening = false;
+    var body_start: ?usize = null;
+    var javascript_type = true;
+    var type_seen = false;
+    // Use real HTML tag/delimiter captures: script-like text in comments,
+    // attributes and raw script bodies must not introduce another script block.
+    const count = sink.captures().len;
+    for (0..count) |index| {
+        const capture = sink.captures()[index];
+        const token = source[capture.span.start..capture.span.end];
+        if (capture.scope == .tag and std.ascii.eqlIgnoreCase(token, "script")) {
+            if (capture.span.start >= 2 and std.mem.eql(u8, source[capture.span.start - 2 .. capture.span.start], "</")) {
+                if (body_start) |start| {
+                    if (javascript_type) try highlightScriptBody(source, start, capture.span.start - 2, javascript, sink);
+                }
+                opening = false;
+                body_start = null;
+            } else if (capture.span.start > 0 and source[capture.span.start - 1] == '<') {
+                opening = true;
+                body_start = null;
+                javascript_type = true;
+                type_seen = false;
+            }
+        } else if (opening and capture.scope == .punctuation and std.mem.eql(u8, token, ">")) {
+            opening = false;
+            if (capture.span.start == 0 or source[capture.span.start - 1] != '/') body_start = capture.span.end;
+        } else if (body_start != null and capture.span.end < body_start.? and capture.scope == .attribute and
+            std.ascii.eqlIgnoreCase(token, "type") and !type_seen)
+        {
+            type_seen = true;
+            javascript_type = isJavaScriptType(attributeValue(source[capture.span.end .. body_start.? - 1]));
+        }
+    }
+    // Keep highlighting useful while the closing tag is being edited.
+    if (body_start) |start| {
+        if (javascript_type) try highlightScriptBody(source, start, source.len, javascript, sink);
+    }
+}
+
+fn attributeValue(tail: []const u8) []const u8 {
+    const whitespace = " \t\r\n\x0c";
+    var value = std.mem.trimStart(u8, tail, whitespace);
+    if (value.len == 0 or value[0] != '=') return "";
+    value = std.mem.trimStart(u8, value[1..], whitespace);
+    if (value.len == 0) return "";
+    if (value[0] == '\'' or value[0] == '"') {
+        const end = std.mem.indexOfScalarPos(u8, value, 1, value[0]) orelse value.len;
+        return value[1..end];
+    }
+    const end = std.mem.indexOfAny(u8, value, whitespace) orelse value.len;
+    return value[0..end];
+}
+
+fn isJavaScriptType(raw: []const u8) bool {
+    const value = std.mem.trim(u8, raw, " \t\r\n\x0c");
+    if (value.len == 0 or std.ascii.eqlIgnoreCase(value, "module")) return true;
+    const end = std.mem.indexOfScalar(u8, value, ';') orelse value.len;
+    const mime = std.mem.trim(u8, value[0..end], " \t\r\n\x0c");
+    for ([_][]const u8{
+        "text/javascript",    "application/javascript",   "text/ecmascript",    "application/ecmascript",
+        "text/x-javascript",  "application/x-javascript", "text/x-ecmascript",  "application/x-ecmascript",
+        "text/jscript",       "text/livescript",          "text/javascript1.0", "text/javascript1.1",
+        "text/javascript1.2", "text/javascript1.3",       "text/javascript1.4", "text/javascript1.5",
+    }) |candidate| if (std.ascii.eqlIgnoreCase(mime, candidate)) return true;
+    return false;
+}
+
+fn highlightScriptBody(source: []const u8, start: usize, end: usize, javascript: syntax.Backend, sink: *syntax.CaptureSink) syntax.HighlightError!void {
+    if (start >= end) return;
+    var script_sink: syntax.CaptureSink = .init(sink.allocator, end - start);
+    defer script_sink.deinit();
+    try javascript.highlight(source[start..end], &script_sink);
+    for (script_sink.captures()) |capture| {
+        try sink.add(start + capture.span.start, start + capture.span.end, capture.scope);
     }
 }
 
@@ -137,6 +219,50 @@ test "Markdown HTML inserts use HTML captures at their original byte offsets" {
     }) |expected| {
         try std.testing.expect(std.mem.indexOf(u8, html, expected) != null);
     }
+}
+
+test "HTML script bodies use JavaScript captures at original offsets" {
+    const cases = [_]struct { source: []const u8, keywords: usize }{
+        .{ .source = "世界<script>const greeting = 'hello'; // comment\nfunction greet() { return 42; }</script>", .keywords = 3 },
+        .{ .source = "<SCRIPT TYPE='module' data-note='>'>export const n = 1;</SCRIPT><script>let n = 2;</script>", .keywords = 3 },
+        .{ .source = "<script type=TEXT/JAVASCRIPT>const n = 1;</script>", .keywords = 1 },
+        .{ .source = "<script type=\"application/javascript; charset=utf-8\">const n = 1;</script>", .keywords = 1 },
+        .{ .source = "<script type='application/json'>{\"text\":\"const n = 1;\"}</script>", .keywords = 0 },
+        .{ .source = "<script type='text/template'>const n = 1;</script>", .keywords = 0 },
+        .{ .source = "<script type='application/json' type='module'>const n = 1;</script>", .keywords = 0 },
+        .{ .source = "<!-- <script>const n = 1;</script> --><div title='<script>let n = 2;</script>'></div>", .keywords = 0 },
+        .{ .source = "<script>const text = '<script>'; const n = 1 < 2;</script><p>const plain</p>", .keywords = 2 },
+        .{ .source = "<script>const unfinished = 'hello'", .keywords = 1 },
+        .{ .source = "<script>const text = '</script>'; const plain = 1;", .keywords = 1 },
+        .{ .source = "<script type='module'", .keywords = 0 },
+    };
+    for (cases) |case| {
+        var sink: syntax.CaptureSink = .init(std.testing.allocator, case.source.len);
+        defer sink.deinit();
+        try backendFor("html").?.highlight(case.source, &sink);
+        try highlightHtmlScripts(case.source, &sink);
+        var keywords: usize = 0;
+        for (sink.captures()) |capture| {
+            if (capture.scope == .keyword) keywords += 1;
+        }
+        try std.testing.expectEqual(case.keywords, keywords);
+    }
+    const html = renderAlloc(std.testing.allocator, "html", cases[0].source).?;
+    defer std.testing.allocator.free(html);
+    for ([_][]const u8{
+        "<span class=\"syntax-keyword\">const</span>",
+        "<span class=\"syntax-string\">&#39;hello&#39;</span>",
+        "<span class=\"syntax-comment\">// comment</span>",
+        "<span class=\"syntax-number\">42</span>",
+    }) |expected| try std.testing.expect(std.mem.indexOf(u8, html, expected) != null);
+}
+
+test "Markdown HTML scripts compose with JavaScript without highlighting literal examples" {
+    const source = "<script>const n = 1;</script>\n\n`<script>const plain = 2;</script>`\n";
+    const html = renderAlloc(std.testing.allocator, "md", source).?;
+    defer std.testing.allocator.free(html);
+    try std.testing.expect(std.mem.indexOf(u8, html, "syntax-embedded syntax-keyword\">const</span>") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "syntax-markup-code\">`&lt;script&gt;const plain = 2;&lt;/script&gt;`") != null);
 }
 
 test "routes every quality-verified backend" {

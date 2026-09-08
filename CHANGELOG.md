@@ -38,6 +38,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Highlight JavaScript inside HTML `<script>` blocks, including HTML editor
+  source, fenced HTML examples, and HTML blocks within Markdown source.
+
 - Remove persisted redirects from older extension versions on startup and
   settings changes, so ordinary HTML/HTM navigation stays in Chrome after upgrades.
 

@@ -113,8 +113,13 @@
     assert(htmlPreview.srcdoc.includes('<title>Browser HTML Fixture</title>'), 'preview lost HTML document metadata');
     assert(ed.querySelector('#zig-md-document').hidden, 'Markdown preview is visible for HTML');
 
-    source.value += '\n<style>h1 { color: red; }</style><script>parent.htmlPreviewEscaped = true;</script>\n';
+    source.value += '\n<style>h1 { color: red; }</style><script>const greeting = "hello"; // JS comment\nparent.htmlPreviewEscaped = true;</script>\n';
     source.dispatchEvent(new editor.contentWindow.Event('input', { bubbles: true }));
+    const highlighted = ed.querySelector('#zig-editor-highlight');
+    assert(highlighted.querySelector('code')?.textContent === source.value, 'embedded JS highlighting changed source');
+    for (const [scope, text] of [['keyword', 'const'], ['string', '"hello"'], ['comment', '// JS comment']]) {
+      assert([...highlighted.querySelectorAll(`.syntax-${scope}`)].some(token => token.textContent === text), `embedded JavaScript ${scope} missing`);
+    }
     for (let attempt = 0; !htmlPreview.srcdoc.includes('htmlPreviewEscaped') && attempt < 200; attempt++) await wait();
     assert(htmlPreview.srcdoc.includes('h1 { color: red; }'), 'live HTML preview lost styles');
     assert(!editor.contentWindow.htmlPreviewEscaped, 'preview script escaped its sandbox');

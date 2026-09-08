@@ -35,6 +35,9 @@ The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
 Markdown source highlighting. HTML spans identified by the Markdown backend are
 also passed to the HTML backend for tag, attribute, string, and comment colors;
 their byte offsets are mapped back into the original source before escaping.
+HTML script-tag captures also delimit JavaScript highlighting, including module
+scripts and unfinished bodies. Explicit non-JavaScript script types stay plain.
+This composition runs in Zig for editor source and fenced HTML examples.
 The renderer WebAssembly module owns committed editor source, directed selection,
 saved source/newline metadata, bounded history, a line/sparse UTF-16 index, Unicode
 word classification, navigation and editing commands. Normal native input enters as

@@ -59,14 +59,19 @@ function render(source) {
 }
 
 test('HTML editor highlights and searches raw source while preserving original file bytes', () => {
-  const source = '<!doctype html>\r\n<html><style>body { color: red }</style><body><h1>世界</h1><script>alert(1)</script></body></html>\r\n';
+  const source = '<!doctype html>\r\n<html><style>body { color: red }</style><body><h1>世界</h1><script>const message = "hello"; alert(1)</script></body></html>\r\n';
   browserRenderer.documentAction(1, source);
   const html = browserRenderer.renderEditor(true, 'html');
   assert.match(html, /language-html/);
   assert.match(html, /syntax-tag/);
+  assert.match(html, /class="syntax-keyword">const<\/span>/);
+  assert.match(html, /class="syntax-string">&quot;hello&quot;<\/span>/);
   assert.doesNotMatch(html, /<script>/);
   browserRenderer.searchEditor('世界', {});
   assert.match(browserRenderer.renderEditor(true, 'html'), /zig-editor-search-match/);
+  browserRenderer.searchEditor('const message', {});
+  assert.match(browserRenderer.renderEditor(true, 'html'), /syntax-keyword"><mark[^>]*>const<\/mark>/);
+  assert.match(render('```html\n<script>const n = 1;</script>\n```'), /syntax-keyword">const<\/span>/);
   assert.equal(browserRenderer.editorFileSource(), source);
   assert.equal(browserRenderer.documentAction(5), 0);
   browserRenderer.releaseEditor();
