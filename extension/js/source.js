@@ -222,7 +222,9 @@
   }
 
   async function refreshSource() {
+    const request = app.begin('refresh');
     const response = await fetchSource();
+    if (!app.current('refresh', request)) return;
     if (!response?.ok || response.source === state.source || !state.active) return;
     state.source = response.source;
     render();
@@ -248,10 +250,13 @@
   }
 
   function restoreRawDocument() {
+    app?.invalidate();
+    state.initializing = false;
     if (!state.active) return;
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     state.refreshTimer = null;
     state.active = false;
+    state.initializing = false;
     document.documentElement.removeAttribute('data-zig-markdown-theme');
     document.head.querySelector('link[data-zig-source-favicon]')?.remove();
     for (const link of document.head.querySelectorAll('link[data-zig-source-style]')) link.remove();
@@ -271,8 +276,10 @@
     if (!state.language) return;
 
     state.initializing = true;
+    const request = app.begin('load');
     try {
       transition('settings', await storageGet(DEFAULTS));
+      if (!app.current('load', request)) return;
       if (!state.settings.enabled || !state.settings.sourceViewer) return;
 
       const extractedSource = extractSource();
@@ -290,6 +297,7 @@
       bindActions();
 
       const response = await fetchSource();
+      if (!app.current('load', request)) return;
       if (viewerPage && !response?.ok) {
         showError('Unable to read this source file. Check that it exists and file URL access is enabled.');
         return;
@@ -298,6 +306,7 @@
 
       try {
         state.renderer = await globalThis.ZigMarkdownRenderer.load();
+        if (!app.current('load', request)) return;
         render();
         document.title = `${name} · Zig Markdown Viewer`;
         await saveRecent();
@@ -306,7 +315,7 @@
         showError('Unable to render this source file.');
       }
     } finally {
-      state.initializing = false;
+      if (app.current('load', request)) state.initializing = false;
     }
   }
 

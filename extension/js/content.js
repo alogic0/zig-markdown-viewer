@@ -423,7 +423,9 @@
   }
 
   async function refreshSource() {
+    const request = app.begin('refresh');
     const response = await fetchSource();
+    if (!app.current('refresh', request)) return;
     if (!response?.ok || response.source === state.source) return;
     state.source = response.source;
     renderCurrent();
@@ -431,6 +433,7 @@
   }
 
   function restoreRawDocument() {
+    app?.invalidate();
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     if (state.scrollFrame !== null) cancelAnimationFrame(state.scrollFrame);
     state.scrollFrame = null;
@@ -456,11 +459,14 @@
     // Chromium can decode a raw local Markdown page using a legacy charset
     // before content scripts run. Fetching it again preserves its UTF-8 text;
     // keep the page source as a fallback for inaccessible remote documents.
+    const request = app.begin('load');
     const response = await fetchSource();
+    if (!app.current('load', request)) return;
     state.source = response?.ok ? response.source : extractedSource;
 
     try {
       state.renderer = await globalThis.ZigMarkdownRenderer.load();
+      if (!app.current('load', request)) return;
       buildShell();
       applySettings();
       renderCurrent();

@@ -454,6 +454,7 @@
     let savePickerCalls = 0;
     let originalSaveOptions = null;
     let writtenSource = null;
+    let closeGate = null;
     window.showOpenFilePicker = async () => {
       throw new Error('Opening files must not handle Ctrl+S for an original local file.');
     };
@@ -470,7 +471,7 @@
         }),
         createWritable: async () => ({
           write: async value => { writtenSource = value; },
-          close: async () => {},
+          close: async () => { if (closeGate) await closeGate; },
           abort: async () => {},
         }),
       };
@@ -517,6 +518,21 @@
       document.querySelector('#zig-editor-state').textContent === 'Saved locally',
       'successful original-file save did not clear the dirty state'
     );
+
+    source.value += '\nSnapshot saved while typing';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    const savingSnapshot = source.value;
+    let finishSave;
+    closeGate = new Promise(resolve => { finishSave = resolve; });
+    source.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    await wait(25);
+    source.value += ' - later unsaved input';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    finishSave();
+    await wait(25);
+    assert(writtenSource === savingSnapshot, 'save did not write its captured document revision');
+    assert(document.querySelector('#zig-editor-state').textContent === 'Unsaved changes',
+      'late save completion marked newer typing saved');
 
     document.title = 'editor-scroll-e2e: pass';
   }

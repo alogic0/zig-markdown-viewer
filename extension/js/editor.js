@@ -29,7 +29,7 @@
     app: null,
     composing: false,
     pendingNativeEdit: null,
-    documentGeneration: 0,
+    writeQueue: Promise.resolve(),
     fileHandle: null,
     sourceUrl: safeSourceUrl(initialUrl),
     savedSource: '',
@@ -494,7 +494,7 @@
   }
 
   function setDocument(source, name, options = {}) {
-    state.documentGeneration += 1;
+    state.app.invalidate();
     state.renderer.documentAction(1, source);
     sourceInput.value = state.renderer.editorSource();
     renderLineNumbers();
@@ -527,9 +527,12 @@
       return;
     }
     try {
+      const request = state.app.begin('open');
       const [handle] = await window.showOpenFilePicker(markdownPickerOptions());
       const file = await handle.getFile();
-      setDocument(await file.text(), file.name, { fileHandle: handle });
+      const text = await file.text();
+      if (!state.app.current('open', request)) return;
+      setDocument(text, file.name, { fileHandle: handle });
       notify(`Opened ${file.name}`);
     } catch (error) {
       if (error?.name !== 'AbortError') notify(`Unable to open file: ${error.message}`, true);
@@ -544,10 +547,14 @@
     chooseFileToOpen();
   }
 
-  async function writeFile(handle) {
-    const source = sourceInput.value;
+  function writeFile(handle, request = state.app.begin('save')) {
     const fileSource = state.renderer.editorFileSource();
-    const generation = state.documentGeneration;
+    state.writeQueue = state.writeQueue.catch(() => {}).then(() => writeFileSnapshot(handle, request, fileSource));
+    return state.writeQueue;
+  }
+
+  async function writeFileSnapshot(handle, request, fileSource) {
+    if (!state.app.current('save', request)) return false;
     const writable = await handle.createWritable();
     try {
       await writable.write(fileSource);
@@ -560,7 +567,7 @@
       }
       throw error;
     }
-    if (generation !== state.documentGeneration) return false;
+    if (!state.app.current('save', request)) return false;
     state.fileHandle = handle;
     state.savedSource = fileSource;
     state.renderer.documentAction(2, fileSource);
@@ -576,11 +583,13 @@
       return false;
     }
     try {
+      const request = state.app.begin('save');
       const handle = await window.showSaveFilePicker({
         ...markdownPickerOptions(),
         suggestedName: document.querySelector('#zig-editor-name').textContent,
       });
-      return await writeFile(handle);
+      if (!state.app.current('save', request)) return false;
+      return await writeFile(handle, request);
     } catch (error) {
       if (error?.name !== 'AbortError') notify(`Unable to save file: ${error.message}`, true);
       return false;
@@ -595,12 +604,14 @@
 
     const expectedName = sourceFileName(state.sourceUrl);
     try {
+      const request = state.app.begin('save');
       const handle = await window.showSaveFilePicker({
         ...markdownPickerOptions(),
         id: 'zig-markdown-viewer-original',
         suggestedName: expectedName,
       });
       const file = await handle.getFile();
+      if (!state.app.current('save', request)) return false;
       if (file.name !== expectedName) {
         throw new Error(`Save as ${expectedName}, not ${file.name}.`);
       }
@@ -610,7 +621,8 @@
         );
       }
 
-      const saved = await writeFile(handle);
+      if (!state.app.current('save', request)) return false;
+      const saved = await writeFile(handle, request);
       if (saved) sourceInput.focus();
       return true;
     } catch (error) {

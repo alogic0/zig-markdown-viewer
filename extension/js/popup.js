@@ -57,7 +57,9 @@
   }
 
   async function renderRecent(query = '') {
+    const request = app.begin('recent');
     const { recentDocuments = [] } = await storageGet({ recentDocuments: [] });
+    if (!app.current('recent', request)) return;
     const documents = app.recent(recentDocuments, null, query);
     const list = document.getElementById('recent-list');
     list.replaceChildren();

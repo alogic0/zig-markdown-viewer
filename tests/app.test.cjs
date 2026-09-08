@@ -83,3 +83,16 @@ test('Zig view state keeps responsive settings and rejects invalid transitions a
   assert.equal(view.replacementOpen, true);
   assert.equal(view.refreshMilliseconds, 5000);
 });
+
+test('request tokens discard superseded fetches and saves for replaced documents', async () => {
+  const app = await ready;
+  const first = app.begin('refresh');
+  const second = app.begin('refresh');
+  const save = app.begin('save');
+  assert.equal(app.current('refresh', first), false);
+  assert.equal(app.current('refresh', second), true);
+  assert.equal(app.current('save', save), true);
+  app.invalidate();
+  assert.equal(app.current('save', save), false);
+  assert.equal(app.current('refresh', second), false);
+});

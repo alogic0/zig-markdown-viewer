@@ -4,7 +4,9 @@ pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
 pub const state = @import("state.zig");
+pub const requests = @import("requests.zig");
 var view: state.State = .{};
+var pending: requests.Requests = .{};
 
 pub fn string(value: std.json.Value, name: []const u8) []const u8 {
     if (value != .object) return "";
@@ -34,6 +36,26 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             const result = try std.json.Stringify.valueAlloc(allocator, next, .{});
             view = next;
             break :blk result;
+        },
+        7 => blk: {
+            const event = string(value, "event");
+            if (std.mem.eql(u8, event, "invalidate")) {
+                const result = try allocator.dupe(u8, "true");
+                pending.invalidate();
+                break :blk result;
+            }
+            const scope = std.meta.stringToEnum(requests.Scope, string(value, "scope")) orelse return error.InvalidRequest;
+            if (std.mem.eql(u8, event, "begin")) {
+                var next = pending;
+                const id = try next.begin(scope);
+                const result = try std.json.Stringify.valueAlloc(allocator, id, .{});
+                pending = next;
+                break :blk result;
+            }
+            if (!std.mem.eql(u8, event, "current") or value != .object) return error.InvalidRequest;
+            const id = value.object.get("id") orelse return error.InvalidRequest;
+            if (id != .integer or id.integer < 0 or id.integer > std.math.maxInt(u32)) return error.InvalidRequest;
+            break :blk std.json.Stringify.valueAlloc(allocator, pending.current(scope, @intCast(id.integer)), .{});
         },
         else => error.UnknownOperation,
     };

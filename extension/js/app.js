@@ -23,6 +23,9 @@
     settings(value = {}) { return this.call(1, value); }
     command(input) { return this.call(5, input); }
     transition(event, value = null) { return this.call(6, { event, value }); }
+    begin(scope) { return this.call(7, { event: 'begin', scope }); }
+    current(scope, id) { return this.call(7, { event: 'current', scope, id }); }
+    invalidate() { this.call(7, { event: 'invalidate' }); }
     language(protocol, name) { return this.call(2, { protocol, name }); }
     redirect(id, destination) { return this.call(3, { id, destination }); }
     recent(documents, current = null, query = '') {
