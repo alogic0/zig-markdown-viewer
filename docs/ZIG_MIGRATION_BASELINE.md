@@ -282,3 +282,12 @@ include another font. Download naming and option/title validation live in Zig.
 Native raw HTML escaping and browser DOM sanitization remain separate input policies.
 Native tests, seven standalone bridge/runtime tests, and Chromium visual math plus
 offline export pass.
+
+### Ordered renderer heading metadata (0.17.7)
+
+The renderer returns ordered IDs, labels, levels and half-open UTF-8 source spans
+with HTML from the same parse. Browser TOCs use these labels, supplementing them
+with browser-parsed raw HTML headings. Native exports consume metadata through the
+same Zig TOC builder; the HTML heading scan is removed. Native tests check duplicate
+slugs, ordering and Unicode spans; Chromium math/export passes. The combined render
+ABI owns HTML and metadata under one transient output lifetime.

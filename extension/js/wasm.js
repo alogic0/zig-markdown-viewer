@@ -36,7 +36,9 @@
 
     render(source) {
       const bytes = this.encoder.encode(source);
-      return this.renderBytes(bytes, () => this.exports.renderMarkdown(bytes.length));
+      const result = JSON.parse(this.renderBytes(bytes, () => this.exports.renderMarkdownDocument(bytes.length)));
+      this.headings = result.headings;
+      return result.html;
     }
 
     renderSource(language, source) {

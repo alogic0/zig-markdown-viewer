@@ -17,6 +17,7 @@ const Options = struct {
     centered: bool = true,
     toc_visible: bool = true,
     code_wrap: bool = false,
+    heading_metadata: []const u8 = "[]",
 };
 
 const Command = union(enum) {
@@ -77,20 +78,25 @@ pub fn main(init: std.process.Init) !void {
     });
     defer init.gpa.free(source);
 
+    var metadata: std.Io.Writer.Allocating = .init(init.gpa);
+    defer metadata.deinit();
     const document_html = renderer.renderAllocOptions(init.gpa, source, .{
         .escape_raw_html = true,
         .safe_urls = true,
+        .heading_metadata = &metadata.writer,
     }) catch |err| return fatal(init, "cannot render '{s}': {s}", .{
         options.input_path,
         @errorName(err),
     });
     defer init.gpa.free(document_html);
 
+    var export_options = options;
+    export_options.heading_metadata = metadata.written();
     const html = try buildStandaloneAlloc(
         init.gpa,
         std.Io.Dir.path.basename(options.input_path),
         document_html,
-        options,
+        export_options,
     );
     defer init.gpa.free(html);
 
@@ -251,7 +257,9 @@ fn buildStandaloneAlloc(allocator: std.mem.Allocator, title: []const u8, documen
     if (std.mem.indexOf(u8, document_html, "zig-math-composite") != null) try writeStandaloneMathCss(&css.writer);
     var toc: std.Io.Writer.Allocating = .init(allocator);
     defer toc.deinit();
-    try writeToc(document_html, &toc.writer);
+    const headings = try std.json.parseFromSlice([]const @import("app_core").presentation.Heading, allocator, options.heading_metadata, .{ .ignore_unknown_fields = true });
+    defer headings.deinit();
+    try @import("app_core").presentation.toc(&toc.writer, headings.value);
     var enhanced: std.Io.Writer.Allocating = .init(allocator);
     defer enhanced.deinit();
     try writeEnhancedCodeBlocks(document_html, &enhanced.writer);
@@ -297,40 +305,6 @@ fn writeEnhancedCodeBlocks(html: []const u8, writer: *std.Io.Writer) !void {
     try writer.writeAll(html[cursor..]);
 }
 
-fn writeToc(html: []const u8, writer: *std.Io.Writer) !void {
-    var cursor: usize = 0;
-    var found = false;
-    while (std.mem.indexOfPos(u8, html, cursor, "<h")) |start| {
-        cursor = start + 2;
-        if (cursor + 1 >= html.len) break;
-        const level = html[cursor];
-        if (level < '1' or level > '3' or html[cursor + 1] != ' ') continue;
-        const tag_end = std.mem.indexOfScalarPos(u8, html, cursor, '>') orelse break;
-        const heading_end_marker = switch (level) {
-            '1' => "</h1>",
-            '2' => "</h2>",
-            else => "</h3>",
-        };
-        const heading_end = std.mem.indexOfPos(u8, html, tag_end + 1, heading_end_marker) orelse break;
-        const heading_html = html[start..heading_end];
-        const href = attributeValue(heading_html, "href") orelse continue;
-        const aria_label = attributeValue(heading_html, "aria-label") orelse continue;
-        const label_prefix = "Link to ";
-        if (!std.mem.startsWith(u8, aria_label, label_prefix)) continue;
-
-        try writer.writeAll("<a href=\"");
-        try writer.writeAll(href);
-        try writer.writeAll("\" class=\"level-");
-        try writer.writeByte(level);
-        try writer.writeAll("\">");
-        try writer.writeAll(aria_label[label_prefix.len..]);
-        try writer.writeAll("</a>");
-        found = true;
-        cursor = heading_end + heading_end_marker.len;
-    }
-    if (!found) try writer.writeAll("<p class=\"zig-md-toc-empty\">No headings</p>");
-}
-
 fn attributeValue(tag: []const u8, name: []const u8) ?[]const u8 {
     var marker_buffer: [64]u8 = undefined;
     if (name.len + 2 > marker_buffer.len) return null;
@@ -342,26 +316,6 @@ fn attributeValue(tag: []const u8, name: []const u8) ?[]const u8 {
     const value_start = marker_start + marker.len;
     const value_end = std.mem.indexOfScalarPos(u8, tag, value_start, '"') orelse return null;
     return tag[value_start..value_end];
-}
-
-fn writeHtmlEscaped(writer: *std.Io.Writer, value: []const u8) !void {
-    var cursor: usize = 0;
-    for (value, 0..) |byte, index| {
-        const replacement: ?[]const u8 = switch (byte) {
-            '&' => "&amp;",
-            '<' => "&lt;",
-            '>' => "&gt;",
-            '"' => "&quot;",
-            '\'' => "&#39;",
-            else => null,
-        };
-        if (replacement) |escaped| {
-            try writer.writeAll(value[cursor..index]);
-            try writer.writeAll(escaped);
-            cursor = index + 1;
-        }
-    }
-    try writer.writeAll(value[cursor..]);
 }
 
 test "arguments select native standalone options" {
@@ -423,6 +377,7 @@ test "standalone output contains navigation and enhanced code" {
         "<pre data-language=\"zig\"><code class=\"language-zig\">const x = 1;</code></pre>\n";
     const html = try buildStandaloneAlloc(std.testing.allocator, "Example.md", document_html, .{
         .input_path = "Example.md",
+        .heading_metadata = "[{\"id\":\"example\",\"label\":\"Example\",\"level\":2}]",
     });
     defer std.testing.allocator.free(html);
     try std.testing.expect(std.mem.startsWith(u8, html, "<!doctype html>"));

@@ -39,6 +39,8 @@ pub const MathMacroDefinition = math.MacroDefinition;
 pub const RenderOptions = struct {
     escape_raw_html: bool = false,
     safe_urls: bool = false,
+    /// Optional ordered heading records; source spans are half-open UTF-8 byte ranges.
+    heading_metadata: ?*std.Io.Writer = null,
     /// Caller-owned definitions compiled once and reused for every math span
     /// in this render operation.
     math_macros: []const MathMacroDefinition = &.{},
@@ -539,7 +541,59 @@ fn renderAllocWithMathSession(
     errdefer writer.deinit();
     const renderer: Renderer = .{ .context = &context, .renderFn = renderNode };
     renderer.render(document, &writer.writer) catch return error.RenderFailed;
+    if (options.heading_metadata) |metadata| {
+        writeHeadingMetadata(document, headings, metadata) catch return error.RenderFailed;
+    }
     return writer.toOwnedSlice() catch return error.OutOfMemory;
+}
+
+fn writeHeadingMetadata(document: markdown.Document, headings: HeadingIndex, out: *std.Io.Writer) !void {
+    try out.writeByte('[');
+    var first = true;
+    for (0..document.nodeCount()) |ordinal| {
+        const view = document.nodeAt(ordinal).?;
+        if (view.tag != .heading) continue;
+        const heading = headings.get(view.index).?;
+        if (!first) try out.writeByte(',');
+        first = false;
+        try std.json.Stringify.value(.{
+            .id = heading.slug,
+            .label = heading.text,
+            .level = view.data.heading.level,
+            .start = view.span.start,
+            .end = view.span.end,
+        }, .{}, out);
+    }
+    try out.writeByte(']');
+}
+
+/// Combined HTML and metadata share one render and one output lifetime.
+export fn renderMarkdownDocument(length: u32) u32 {
+    releaseOutput();
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    output = renderDocumentAlloc(allocator, input[0..length]) catch {
+        last_error = .render;
+        return 0;
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+fn renderDocumentAlloc(gpa: std.mem.Allocator, source: []const u8) ![]u8 {
+    var metadata: std.Io.Writer.Allocating = .init(gpa);
+    defer metadata.deinit();
+    const html = try renderAllocOptions(gpa, source, .{ .heading_metadata = &metadata.writer });
+    defer gpa.free(html);
+    var result: std.Io.Writer.Allocating = .init(gpa);
+    errdefer result.deinit();
+    try result.writer.writeAll("{\"html\":");
+    try std.json.Stringify.value(html, .{}, &result.writer);
+    try result.writer.writeAll(",\"headings\":");
+    try result.writer.writeAll(metadata.written());
+    try result.writer.writeByte('}');
+    return result.toOwnedSlice();
 }
 
 fn collectDocumentSettings(document: markdown.Document) CollectedDocumentSettings {
@@ -2339,4 +2393,16 @@ test "experimental and unsupported dialect fences remain plain" {
     try std.testing.expect(std.mem.indexOf(u8, html, "language-jsx") != null);
     try std.testing.expect(std.mem.indexOf(u8, html, "&lt;main /&gt;") != null);
     try std.testing.expect(std.mem.indexOf(u8, html, "syntax-") == null);
+}
+
+test "ordered heading metadata contains duplicate IDs and UTF-8 source spans" {
+    const result = try renderDocumentAlloc(std.testing.allocator, "# Hello\n\n## Hello\n\n### 世\n");
+    defer std.testing.allocator.free(result);
+    const parsed = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, result, .{});
+    defer parsed.deinit();
+    const items = parsed.value.object.get("headings").?.array.items;
+    try std.testing.expectEqual(@as(usize, 3), items.len);
+    try std.testing.expectEqualStrings("hello-2", items[1].object.get("id").?.string);
+    try std.testing.expectEqual(@as(i64, 9), items[1].object.get("start").?.integer);
+    try std.testing.expectEqualStrings("世", items[2].object.get("label").?.string);
 }
