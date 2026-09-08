@@ -25,6 +25,9 @@ pub fn renderAlloc(
     var sink: syntax.CaptureSink = .init(allocator, source.len);
     defer sink.deinit();
     backend.highlight(source, &sink) catch return null;
+    if (std.mem.eql(u8, backend.info.canonical_name, "markdown")) {
+        highlightMarkdownHtml(source, &sink) catch return null;
+    }
 
     var writer: std.Io.Writer.Allocating = .init(allocator);
     defer writer.deinit();
@@ -32,8 +35,52 @@ pub fn renderAlloc(
     return writer.toOwnedSlice() catch null;
 }
 
+fn highlightMarkdownHtml(source: []const u8, sink: *syntax.CaptureSink) syntax.HighlightError!void {
+    const html_backend = backendFor("html") orelse return;
+    // The Markdown backend marks only HTML nodes as embedded. Use those spans
+    // so angle brackets in code, autolinks, and ordinary text stay Markdown.
+    const markdown_capture_count = sink.captures().len;
+    for (0..markdown_capture_count) |index| {
+        // Copy before appending: adding HTML captures can reallocate the sink.
+        const capture = sink.captures()[index];
+        if (capture.scope != .embedded) continue;
+        const fragment = source[capture.span.start..capture.span.end];
+        var html_sink: syntax.CaptureSink = .init(sink.allocator, fragment.len);
+        defer html_sink.deinit();
+        try html_backend.highlight(fragment, &html_sink);
+        for (html_sink.captures()) |html_capture| {
+            try sink.add(
+                capture.span.start + html_capture.span.start,
+                capture.span.start + html_capture.span.end,
+                html_capture.scope,
+            );
+        }
+    }
+}
+
 fn isInfoWhitespace(byte: u8) bool {
     return byte == ' ' or byte == '\t' or byte == '\r' or byte == '\n';
+}
+
+test "Markdown HTML inserts use HTML captures at their original byte offsets" {
+    const source = "# Heading\r\n\r\nПривет <span class=\"note\">世界</span>.\r\n\r\n" ++
+        "<div>\r\n<!-- comment -->\r\n</div>\r\n\r\n" ++
+        "`<i>literal</i>`\r\n\r\n```text\r\n<b>literal</b>\r\n```\r\n";
+    const html = renderAlloc(std.testing.allocator, "md", source).?;
+    defer std.testing.allocator.free(html);
+    for ([_][]const u8{
+        "<span class=\"syntax-markup-heading\"># Heading</span>\r\n",
+        "Привет <span class=\"syntax-embedded syntax-punctuation\">&lt;</span>",
+        "<span class=\"syntax-embedded syntax-tag\">span</span>",
+        "<span class=\"syntax-attribute syntax-embedded\">class</span>",
+        "<span class=\"syntax-embedded syntax-string\">&quot;note&quot;</span>",
+        "世界<span class=\"syntax-embedded syntax-punctuation\">&lt;</span>",
+        "<span class=\"syntax-comment syntax-embedded\">&lt;!-- comment --&gt;</span>",
+        "<span class=\"syntax-markup-code\">`&lt;i&gt;literal&lt;/i&gt;`</span>",
+        "<span class=\"syntax-markup-code\">```text\r\n&lt;b&gt;literal&lt;/b&gt;\r\n```</span>",
+    }) |expected| {
+        try std.testing.expect(std.mem.indexOf(u8, html, expected) != null);
+    }
 }
 
 test "routes every quality-verified backend" {

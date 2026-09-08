@@ -1,8 +1,30 @@
 (() => {
   'use strict';
 
+  importScripts('source-languages.js');
+
+  // Serialize updates so rapid setting changes cannot leave an older rule active.
+  let redirectUpdate = Promise.resolve();
+  function configureShellRedirect() {
+    redirectUpdate = redirectUpdate.then(async () => {
+      const settings = await chrome.storage.local.get({ enabled: true, sourceViewer: true });
+      const rule = globalThis.ZigSourceLanguages.shellRedirectRule(
+        1001, chrome.runtime.getURL('source.html')
+      );
+      await chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds: [rule.id],
+        addRules: settings.enabled && settings.sourceViewer ? [rule] : [],
+      });
+    }).catch(error => console.error('Unable to configure shell-file viewing:', error));
+  }
+
   chrome.runtime.onInstalled.addListener(() => {
     chrome.storage.local.remove('mathMacros');
+    configureShellRedirect();
+  });
+  chrome.runtime.onStartup.addListener(configureShellRedirect);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && (changes.enabled || changes.sourceViewer)) configureShellRedirect();
   });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -66,4 +88,5 @@
       url: response.url || url,
     };
   }
+  configureShellRedirect();
 })();

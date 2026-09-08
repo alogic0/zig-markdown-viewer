@@ -158,11 +158,30 @@
     return dot >= 0 ? extensions[name.slice(dot + 1)] || null : null;
   }
 
+  // Shell MIME types trigger a download before content scripts can run.
+  // Only top-level local .sh navigation needs the dedicated viewer page.
+  function shellRedirectRule(id, destination) {
+    return {
+      id,
+      priority: 1,
+      action: {
+        type: 'redirect',
+        redirect: { regexSubstitution: `${destination}#\\0` },
+      },
+      condition: {
+        regexFilter: '^file://[^?#]*\\.sh(?:\\?[^#]*)?$',
+        isUrlFilterCaseSensitive: false,
+        resourceTypes: ['main_frame'],
+      },
+    };
+  }
+
   globalThis.ZigSourceLanguages = Object.freeze({
     extensions,
     fileNames,
     fileName,
     languageForUrl,
+    shellRedirectRule,
   });
 
   if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigSourceLanguages;

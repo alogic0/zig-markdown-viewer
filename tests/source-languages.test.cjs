@@ -43,3 +43,20 @@ test('recognizes supported local source URLs without redirect metadata', () => {
   assert.equal(languages.navigationRegexes, undefined);
   assert.equal(languages.redirectRules, undefined);
 });
+
+test('shell redirects only match top-level local shell files and preserve their URL', () => {
+  const destination = 'chrome-extension://test/source.html';
+  const rule = languages.shellRedirectRule(1001, destination);
+  const pattern = new RegExp(rule.condition.regexFilter, 'i');
+  for (const url of ['file:///tmp/build.sh', 'file:///tmp/hello%20world.SH?raw=1']) {
+    assert.equal(pattern.test(url), true, url);
+    assert.equal(languages.languageForUrl(url), 'bash');
+  }
+  for (const url of [
+    'https://example.test/build.sh', 'http://example.test/build.sh',
+    'file:///tmp/build.sh.zip', 'file:///tmp/main.zig', 'file:///tmp/index.html',
+    'file:///tmp/file.txt?name=build.sh', 'file:///tmp/build.sh/file.txt',
+  ]) assert.equal(pattern.test(url), false, url);
+  assert.deepEqual(rule.condition.resourceTypes, ['main_frame']);
+  assert.equal(rule.action.redirect.regexSubstitution, `${destination}#\\0`);
+});

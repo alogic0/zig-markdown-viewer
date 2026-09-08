@@ -34,6 +34,41 @@
     assert(source.value.length > 0, 'editor did not initialize');
     const originalSource = source.value;
 
+    source.value = '# Heading\n\n- **bold** and *emphasis* with `code` and [a link](https://example.test).\n';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    const highlightedSource = sourceHighlight.querySelector('code');
+    assert(highlightedSource?.textContent === source.value,
+      'Markdown highlighting changed the editable source text');
+    for (const [scope, text] of [
+      ['heading', '# Heading'], ['list', '-'], ['strong', '**bold**'],
+      ['emphasis', '*emphasis*'], ['code', '`code`'],
+      ['link', '[a link](https://example.test)'],
+    ]) {
+      const token = sourceHighlight.querySelector(`.syntax-markup-${scope}`);
+      assert(token?.textContent === text, `Markdown ${scope} was not highlighted`);
+      assert(getComputedStyle(token).color !== getComputedStyle(sourceHighlight).color,
+        `Markdown ${scope} has no visible syntax color`);
+    }
+
+    source.value = '# HTML inserts\n\nПривет <span class="note">世界</span>.\n\n' +
+      '<div id="box">\n<!-- comment -->\n<img src="x.png">\n</div>\n\n' +
+      '<script>window.htmlInsertExecuted = true;</script>\n';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(sourceHighlight.querySelector('code')?.textContent === source.value,
+      'HTML highlighting changed or removed source text');
+    for (const [scope, text] of [
+      ['tag', 'span'], ['attribute', 'class'], ['string', '"note"'],
+      ['tag', 'div'], ['tag', 'img'], ['comment', '<!-- comment -->'],
+    ]) {
+      const token = [...sourceHighlight.querySelectorAll(`.syntax-${scope}`)]
+        .find(element => element.textContent === text);
+      assert(token, `embedded HTML ${scope} was not highlighted: ${text}`);
+      assert(getComputedStyle(token).color !== getComputedStyle(sourceHighlight).color,
+        `embedded HTML ${scope} has no visible syntax color`);
+    }
+    assert(!sourceHighlight.querySelector('img, script, .note, #box') && !window.htmlInsertExecuted,
+      'HTML inserts became active markup inside the source editor');
+
     source.value = Array.from({ length: 100 }, (_, index) =>
       `## Heading ${index + 1}${index === 0 || index === 89 ? ' ScrollTarget' : ''}` +
       `\n\nParagraph ${index + 1} with enough text to render.\n`
@@ -141,8 +176,58 @@
     await wait(50);
     assert(Math.abs(progress(source) - 0.25) < 0.01, 'preview-to-source middle sync failed');
 
+    // Focus restoration must repair stale display-layer offsets while keeping
+    // the textarea's selection and scroll position authoritative.
+    const focusOffset = source.value.indexOf('Paragraph 30') + 5;
+    source.setSelectionRange(focusOffset, focusOffset);
+    document.querySelector('#toggle-theme').focus();
+    const focusScrollTop = source.scrollTop;
+    const focusScrollLeft = source.scrollLeft;
+    sourceHighlight.scrollTop = focusScrollTop - sourceLineHeight;
+    lineNumbers.scrollTop = focusScrollTop - sourceLineHeight;
+    source.focus({ preventScroll: true });
+    await wait(50);
+    assert(source.selectionStart === focusOffset && source.selectionEnd === focusOffset,
+      'restoring focus moved the edited character selection');
+    assert(source.scrollTop === focusScrollTop && source.scrollLeft === focusScrollLeft,
+      'restoring focus moved the source viewport');
+    assert(Math.abs(sourceHighlight.scrollTop - source.scrollTop) <= 1,
+      'restoring focus left the caret above the highlighted source');
+    assert(Math.abs(lineNumbers.scrollTop - source.scrollTop) <= 1,
+      'restoring focus left the line numbers misaligned');
+
+    // Returning from another window can retain textarea focus, so no element
+    // focus event fires. Also cover a late native update before the next frame.
+    window.dispatchEvent(new Event('focus'));
+    sourceHighlight.scrollTop -= sourceLineHeight;
+    lineNumbers.scrollTop -= sourceLineHeight;
+    await wait(50);
+    assert(Math.abs(sourceHighlight.scrollTop - source.scrollTop) <= 1,
+      'window focus did not align the caret after a deferred scroll update');
+    assert(Math.abs(lineNumbers.scrollTop - source.scrollTop) <= 1,
+      'window focus did not restore the line numbers');
+
+    const edgeSelectionStart = source.value.indexOf('Paragraph 99');
+    source.setSelectionRange(edgeSelectionStart, edgeSelectionStart + 'Paragraph 99'.length);
     source.scrollTop = source.scrollHeight;
     await wait(50);
+    assert(sourceHighlight.clientHeight === source.clientHeight,
+      `highlight viewport includes the horizontal scrollbar (${sourceHighlight.clientHeight}/${source.clientHeight})`);
+    assert(sourceHighlight.clientWidth === source.clientWidth,
+      `highlight viewport includes the vertical scrollbar (${sourceHighlight.clientWidth}/${source.clientWidth})`);
+    assert(Math.abs(sourceHighlight.scrollTop - source.scrollTop) <= 1,
+      `selection moved above highlighted text at the source bottom (${sourceHighlight.scrollTop}/${source.scrollTop})`);
+    // Keep attempting to scroll after reaching the edge. The mirrored layer
+    // must have enough scroll range to follow the native selection and caret.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      source.scrollBy(0, sourceLineHeight);
+      await wait(25);
+      assert(Math.abs(sourceHighlight.scrollTop - source.scrollTop) <= 1,
+        'scrolling past the bottom separated the selection from highlighted text');
+      assert(source.selectionStart === edgeSelectionStart &&
+        source.selectionEnd === edgeSelectionStart + 'Paragraph 99'.length,
+      'scrolling past the bottom changed the selected source region');
+    }
     assert(
       Math.abs(lineNumbers.scrollTop - source.scrollTop) <= 1,
       `line numbers did not remain aligned at the source bottom (${lineNumbers.scrollTop}/${source.scrollTop})`

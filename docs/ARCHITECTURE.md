@@ -22,7 +22,10 @@ safe renderer output -> Markdown or source UI
 
 The viewer can open a dedicated extension editor page for a Markdown document.
 The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
-Markdown source highlighting. The same WebAssembly module owns an editor source
+Markdown source highlighting. HTML spans identified by the Markdown backend are
+also passed to the HTML backend for tag, attribute, string, and comment colors;
+their byte offsets are mapped back into the original source before escaping.
+The same WebAssembly module owns an editor source
 snapshot, UTF-8 cursor/selection state, Unicode word classification, and
 navigation and editing commands. It also compiles literal and regular-expression
 searches,
@@ -94,6 +97,13 @@ address bar retains the original `file:` URL. Its fixed language map excludes
 HTML and HTM, which remain ordinary browser-rendered pages. Disabling the source
 viewer restores raw source without redirecting. Remote source-code navigations
 remain under the originating website's control.
+
+Local `.sh` navigation is the exception: Chrome treats shell MIME types as
+downloads before content scripts can run. A dynamic declarativeNetRequest
+rule redirects only local `.sh` main-frame requests to `source.html`, carrying
+the original URL in the fragment. The same source script reads, highlights,
+and records that original URL. Disabling either the extension or source viewer
+removes the rule; existing viewer pages switch to raw source.
 
 Document-local declarations use only
 `\newcommand{\name}[N]{replacement}` syntax. The viewer collects their fenced

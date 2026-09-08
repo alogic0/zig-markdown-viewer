@@ -50,6 +50,9 @@ download button and are saved through the browser's normal download behavior.
 ## Permissions
 
 - `storage` stores display settings and the local recent-document list.
+- `declarativeNetRequestWithHostAccess` redirects top-level local `.sh` file
+  navigation to the source viewer before Chrome starts a download. This rule
+  is disabled when the extension or source viewer is disabled.
 - `file:///*` allows rendering local Markdown and supported non-HTML source
   files in place after the user explicitly enables file URL access for the
   extension.

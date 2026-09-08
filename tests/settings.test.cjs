@@ -31,12 +31,12 @@ test('source-file interception has an independent persisted setting', () => {
   const popupScript = read('extension/js/popup.js');
   const sourceScript = read('extension/js/source.js');
 
-  assert.doesNotMatch(manifest, /declarativeNetRequestWithHostAccess/);
+  assert.match(manifest, /declarativeNetRequestWithHostAccess/);
   assert.match(manifest, /"matches": \["file:\/\/\/\*"\]/);
   assert.match(manifest, /"js": \["js\/wasm\.js", "js\/source-languages\.js", "js\/source\.js"\]/);
   assert.match(popup, /id="sourceViewer"/);
   assert.match(popupScript, /sourceViewer: true/);
   assert.match(sourceScript, /sourceViewer: true/);
   assert.match(sourceScript, /!state\.settings\.enabled \|\| !state\.settings\.sourceViewer/);
-  assert.match(sourceScript, /url: location\.href/);
+  assert.match(sourceScript, /url: viewerPage \? location\.hash\.slice\(1\) : location\.href/);
 });

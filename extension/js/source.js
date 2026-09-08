@@ -14,8 +14,9 @@
     autoRefreshInterval: 3,
   };
 
+  const viewerPage = location.href.split('#')[0] === chrome.runtime.getURL('source.html');
   const state = {
-    url: location.href,
+    url: viewerPage ? location.hash.slice(1) : location.href,
     source: '',
     language: null,
     settings: { ...DEFAULTS },
@@ -291,6 +292,10 @@
       bindActions();
 
       const response = await fetchSource();
+      if (viewerPage && !response?.ok) {
+        showError('Unable to read this source file. Check that it exists and file URL access is enabled.');
+        return;
+      }
       state.source = response?.ok ? response.source : extractedSource;
 
       try {

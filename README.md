@@ -27,7 +27,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.15.4.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.16.1.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -114,7 +114,8 @@ as the extension; it does not instantiate the WebAssembly renderer.
   plain-text fallback for experimental, unsupported, or unknown fence languages
 - local and remote Markdown URLs
 - supported local non-HTML source-code files, enhanced without replacing the
-  original `file:` URL; the source viewer provides theme, wrapping, copy,
+  original `file:` URL (local `.sh` files open in an extension viewer page to
+  prevent Chrome from downloading them); the source viewer provides theme, wrapping, copy,
   raw-download, auto-refresh, and recent-file controls while local HTML/HTM and
   remote source URLs remain under the browser or originating website's control
 - safe handling of raw HTML before DOM insertion
@@ -260,9 +261,10 @@ production content scripts, sanitizer policies, CSS, and WOFF2 asset; it also
 checks rendered geometry and the standalone-export font embedding path. Set
 `CHROME_EXE` if Chrome or Chromium is not discoverable on `PATH`.
 
-The separate `chromium-source-e2e` step opens a local Zig file and verifies
-that main-frame interception opens the source viewer, reads the original file,
-and emits native syntax spans.
+The separate `chromium-source-e2e` step checks that local Zig files retain their
+URL, HTML remains browser-rendered, and local `.sh` navigation opens highlighted
+source instead of downloading. It also checks that disabling the extension or
+source viewer removes the shell redirect.
 
 The `chromium-editor-e2e` step loads the extension editor with a long Markdown
 document and verifies scrolling, bottom visibility, the custom `Ctrl+F` search

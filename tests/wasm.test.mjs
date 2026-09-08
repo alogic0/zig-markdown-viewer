@@ -199,6 +199,25 @@ test('highlights Markdown source for the editor overlay', () => {
   assert.match(html, /class="syntax-markup-strong">\*\*bold\*\*<\/span>/);
 });
 
+test('highlights HTML inserts in Markdown while preserving literal code', () => {
+  const source = '# Heading\n\nПривет <span class="note">世界</span>.\n\n' +
+    '<div id="box">\n<!-- comment -->\n<img src="x.png">\n</div>\n\n' +
+    '`<i>literal</i>` and <https://example.test>\n\n```text\n<b>literal</b>\n```\n';
+  const html = browserRenderer.renderSource('markdown', source);
+  for (const [scope, text] of [
+    ['tag', 'span'], ['attribute', 'class'], ['string', '&quot;note&quot;'],
+    ['tag', 'div'], ['tag', 'img'], ['comment', '&lt;!-- comment --&gt;'],
+  ]) {
+    assert.match(html, new RegExp(`<span class="[^"]*\\bsyntax-${scope}\\b[^"]*">${text}</span>`));
+  }
+  assert.match(html, /class="syntax-markup-heading"># Heading<\/span>/);
+  assert.match(html, /class="syntax-markup-code">`&lt;i&gt;literal&lt;\/i&gt;`<\/span>/);
+  assert.match(html, /class="syntax-markup-code">```text\n&lt;b&gt;literal&lt;\/b&gt;\n```<\/span>/);
+  assert.doesNotMatch(html, /<(?:div|img|i|b)\b/);
+  assert.equal(browserRenderer.renderSource('md', source).replaceAll('language-md', 'language-markdown')
+    .replace('data-language="md"', 'data-language="markdown"'), html);
+});
+
 test('renders document-local macros through WebAssembly', () => {
   const source = `\`\`\`math-macros
 \\newcommand{\\f}[2]{#1f(#2)}

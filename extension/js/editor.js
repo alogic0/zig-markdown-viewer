@@ -30,6 +30,7 @@
     sourceUrl: safeSourceUrl(initialUrl),
     savedSource: '',
     renderTimer: null,
+    sourceFocusFrame: null,
     scrollSyncFrame: null,
     scrollSyncOwner: null,
     searchOpen: false,
@@ -213,8 +214,8 @@
   }
 
   function syncSourceScroll() {
-    sourceHighlight.scrollTop = sourceInput.scrollTop;
-    sourceHighlight.scrollLeft = sourceInput.scrollLeft;
+    // Match the textarea's client area before copying offsets. Otherwise the
+    // overlay clamps early at the bottom/right when native scrollbars are visible.
     const horizontalScrollbarHeight = Math.max(
       0,
       sourceInput.offsetHeight - sourceInput.clientHeight
@@ -223,7 +224,29 @@
       '--zig-editor-horizontal-scrollbar-height',
       `${horizontalScrollbarHeight}px`
     );
+    const verticalScrollbarWidth = Math.max(
+      0,
+      sourceInput.offsetWidth - sourceInput.clientWidth
+    );
+    sourceStack.style.setProperty(
+      '--zig-editor-vertical-scrollbar-width',
+      `${verticalScrollbarWidth}px`
+    );
+    sourceHighlight.scrollTop = sourceInput.scrollTop;
+    sourceHighlight.scrollLeft = sourceInput.scrollLeft;
     sourceLineNumbers.scrollTop = sourceInput.scrollTop;
+  }
+
+  function syncSourceFocus() {
+    // Chromium can restore the textarea's caret scroll during focus handling.
+    // Align the display layers now and again after that native update, without
+    // changing the selection or scrolling the textarea to a different position.
+    syncSourceScroll();
+    if (state.sourceFocusFrame !== null) cancelAnimationFrame(state.sourceFocusFrame);
+    state.sourceFocusFrame = requestAnimationFrame(() => {
+      state.sourceFocusFrame = null;
+      syncSourceScroll();
+    });
   }
 
   function renderLineNumbers() {
@@ -751,7 +774,9 @@
       scheduleRender();
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
+    sourceInput.addEventListener('focus', syncSourceFocus);
     preview.addEventListener('scroll', handlePreviewScroll, { passive: true });
+    window.addEventListener('focus', syncSourceFocus);
     window.addEventListener('resize', syncSourceScroll, { passive: true });
     window.addEventListener('keydown', handleGlobalKeydown, true);
     window.addEventListener('beforeunload', event => {

@@ -336,6 +336,10 @@
 
 #zig-editor-highlight {
   z-index: 1;
+  right: var(--zig-editor-vertical-scrollbar-width, 0px);
+  bottom: var(--zig-editor-horizontal-scrollbar-height, 0px);
+  width: auto;
+  height: auto;
   overflow: hidden;
   color: var(--zig-md-text);
   pointer-events: none;

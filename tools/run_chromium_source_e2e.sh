@@ -50,6 +50,11 @@ cp -R "${extension_dir}/." "${work_dir}/extension/"
 cp "${renderer_wasm}" "${work_dir}/extension/renderer.wasm"
 cp "${source_file}" "${work_dir}/sample.zig"
 cp "${html_file}" "${work_dir}/sample.html"
+printf '#!/bin/sh\nprintf "Shell viewer fixture\\n"\n' >"${work_dir}/sample.SH"
+cp "${source_file%/*}/source-shell-e2e.js" "${work_dir}/extension/source-shell-e2e.js"
+sed 's#</body>#<script src="source-shell-e2e.js"></script></body>#' \
+    "${work_dir}/extension/source.html" >"${work_dir}/extension/source.html.tmp"
+mv "${work_dir}/extension/source.html.tmp" "${work_dir}/extension/source.html"
 
 "${browser}" \
     --headless=new \
@@ -138,4 +143,26 @@ if [ "${attempt}" -eq 200 ]; then
     exit 1
 fi
 
-echo "Chromium source viewer E2E: local Zig URL preserved and HTML left to Chromium"
+shell_url="file://${work_dir}/sample.SH?raw=1"
+curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${shell_url}" >"${work_dir}/opened-shell.json"
+attempt=0
+while [ "${attempt}" -lt 300 ]; do
+    curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
+    if grep -F '"title": "Shell viewer E2E PASS"' "${work_dir}/targets.json" >/dev/null; then
+        break
+    fi
+    if grep -F 'Shell viewer E2E FAIL:' "${work_dir}/targets.json" >/dev/null; then
+        cat "${work_dir}/targets.json" >&2
+        exit 1
+    fi
+    attempt=$((attempt + 1))
+    sleep 0.05
+done
+if [ "${attempt}" -eq 300 ]; then
+    cat "${work_dir}/targets.json" >&2
+    cat "${work_dir}/chromium.log" >&2
+    echo "local shell file did not open in the source viewer" >&2
+    exit 1
+fi
+
+echo "Chromium source viewer E2E: Zig URL preserved, HTML left to Chromium, shell source highlighted, settings honored"
