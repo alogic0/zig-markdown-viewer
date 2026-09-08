@@ -135,6 +135,12 @@
     assert(ed.querySelector('#zig-md-document h1')?.textContent.includes('Markdown again'), 'Markdown mode did not recover');
     editor.remove();
     await chrome.tabs.remove([editorTab.id, htmlTab.id]);
+    // Simulate a profile upgraded from the old all-source redirect ruleset.
+    await chrome.declarativeNetRequest.updateDynamicRules({ addRules: [{
+      id: 1008, priority: 1,
+      action: { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('source.html') + '#\\0' } },
+      condition: { regexFilter: '^file://[^?#]*\\.(?:html|htm)(?:\\?[^#]*)?$', isUrlFilterCaseSensitive: false, resourceTypes: ['main_frame'] },
+    }] });
     const previousBoot = (await chrome.runtime.sendMessage({ action: 'testWorkerBoot' })).boot;
     document.title = 'Shell worker restart READY';
     let newBoot = previousBoot;
@@ -144,6 +150,18 @@
       catch { /* Chrome is stopping and restarting the worker. */ }
     }
     assert(newBoot !== previousBoot, 'service worker did not restart');
+    for (let attempt = 0; (await chrome.declarativeNetRequest.getDynamicRules()).some(rule => rule.id === 1008) && attempt < 200; attempt++) await wait();
+    const remainingRules = await chrome.declarativeNetRequest.getDynamicRules();
+    assert(remainingRules.length === 1 && remainingRules[0].id === 1001, 'worker restart retained legacy HTML redirects');
+    const normalHtmlTab = await chrome.tabs.create({ url: htmlUrl });
+    let normalHtml;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      normalHtml = await chrome.tabs.get(normalHtmlTab.id);
+      if (normalHtml.status === 'complete') break;
+      await wait();
+    }
+    assert(normalHtml.url === htmlUrl && normalHtml.title === 'Browser HTML Fixture', 'HTML navigation was intercepted after legacy rule cleanup');
+    await chrome.tabs.remove(normalHtmlTab.id);
     assert((await chrome.runtime.sendMessage({ action: 'testHtmlMenu' }))?.ok, 'HTML context menu was not registered or did not survive restart');
     const visited = await chrome.runtime.sendMessage({ action: 'recentVisit', current: { url: 'file:///tmp/restarted.md', title: 'After restart', visitedAt: Date.now() } });
     assert(visited?.ok, 'restarted worker did not handle application effect');

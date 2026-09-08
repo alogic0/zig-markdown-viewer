@@ -38,6 +38,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Remove persisted redirects from older extension versions on startup and
+  settings changes, so ordinary HTML/HTM navigation stays in Chrome after upgrades.
+
 - Show only Save as until the editor has a writable file handle, and display the
   local document directory instead of the initial save-permission message.
 

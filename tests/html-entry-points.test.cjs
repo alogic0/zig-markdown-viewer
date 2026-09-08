@@ -5,8 +5,10 @@ const vm = require('node:vm');
 const test = require('node:test');
 const { App } = require('../extension/js/app.js');
 
-test('HTML context click survives worker restart and revalidates the current tab', async () => {
+test('HTML actions survive legacy redirect cleanup and worker restart', async () => {
   const menus = new Map();
+  const rules = new Map(Array.from({ length: 11 }, (_, i) => [1001 + i, { id: 1001 + i }]));
+  let enabled = true;
   const createdTabs = [];
   let sourceUrl = 'file:///tmp/My%20page.HtM?view=1#heading';
   async function startWorker() {
@@ -17,8 +19,14 @@ test('HTML context click survives worker restart and revalidates the current tab
     const chrome = {
       runtime: { getURL: path => `chrome-extension://test/${path}`, onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message') },
       contextMenus: { onClicked: event('clicked'), removeAll: async () => menus.clear(), create: (item, callback) => { menus.set(item.id, item); callback(); } },
-      storage: { local: { get: async defaults => defaults, remove: () => {} }, onChanged: event('storage') },
-      declarativeNetRequest: { updateDynamicRules: async () => {} },
+      storage: { local: { get: async defaults => ({ ...defaults, enabled }), remove: () => {} }, onChanged: event('storage') },
+      declarativeNetRequest: {
+        getDynamicRules: async () => [...rules.values()],
+        updateDynamicRules: async ({ removeRuleIds, addRules }) => {
+          for (const id of removeRuleIds) rules.delete(id);
+          for (const rule of addRules) rules.set(rule.id, rule);
+        },
+      },
       tabs: { get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
     };
     const context = vm.createContext({ chrome, URL, console, ZigViewerApp: { load: async () => app },
@@ -32,8 +40,17 @@ test('HTML context click survives worker restart and revalidates the current tab
   worker.installed();
   await flush();
   assert.equal(menus.size, 1);
+  assert.deepEqual([...rules.keys()], [1001], 'upgrade retained obsolete source redirects');
   assert.ok(menus.get('edit-local-html').documentUrlPatterns.includes('file:///*.HtM?*'));
+  rules.set(1008, { id: 1008 });
+  enabled = false;
   worker = await startWorker(); // No onInstalled event on ordinary wake-up.
+  await flush();
+  assert.equal(rules.size, 0, 'disabled viewer retained legacy redirects after restart');
+  enabled = true;
+  worker.storage({ enabled: { newValue: true } }, 'local');
+  await flush();
+  assert.deepEqual([...rules.keys()], [1001]);
   worker.clicked({ menuItemId: 'edit-local-html', linkUrl: 'https://wrong.test/' }, { id: 42 });
   await flush();
   assert.equal(createdTabs.length, 1);

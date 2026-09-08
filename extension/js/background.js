@@ -36,8 +36,11 @@
       const rule = globalThis.ZigSourceLanguages.shellRedirectRule(
         1001, chrome.runtime.getURL('source.html')
       );
+      // Dynamic rules survive extension upgrades. Replace this extension's
+      // complete viewer ruleset, including older redirects for HTML/source files.
+      const previousRules = await chrome.declarativeNetRequest.getDynamicRules();
       await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: [rule.id],
+        removeRuleIds: previousRules.map(previous => previous.id),
         addRules: settings.enabled && settings.sourceViewer ? [rule] : [],
       });
     }).catch(error => console.error('Unable to configure shell-file viewing:', error));
