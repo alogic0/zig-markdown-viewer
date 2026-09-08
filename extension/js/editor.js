@@ -297,47 +297,6 @@
     syncSourceScroll();
   }
 
-  function decorateSearchMatches() {
-    if (state.searchMatches.length === 0) return;
-    const walker = document.createTreeWalker(sourceHighlight, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    let offset = 0;
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      nodes.push({ node, start: offset, end: offset + node.data.length });
-      offset += node.data.length;
-    }
-
-    for (const entry of nodes) {
-      const overlaps = [];
-      for (let index = 0; index < state.searchMatches.length; index += 1) {
-        const match = state.searchMatches[index];
-        if (match.end <= entry.start) continue;
-        if (match.start >= entry.end) break;
-        if (match.end > match.start) overlaps.push({ match, index });
-      }
-      if (overlaps.length === 0) continue;
-
-      const fragment = document.createDocumentFragment();
-      let localOffset = 0;
-      for (const { match, index } of overlaps) {
-        const start = Math.max(match.start, entry.start) - entry.start;
-        const end = Math.min(match.end, entry.end) - entry.start;
-        if (start > localOffset) fragment.append(entry.node.data.slice(localOffset, start));
-        const mark = document.createElement('mark');
-        mark.className = `zig-editor-search-match${index === state.searchActive ? ' is-active' : ''}`;
-        mark.dataset.searchIndex = String(index);
-        mark.textContent = entry.node.data.slice(start, end);
-        fragment.append(mark);
-        localOffset = end;
-      }
-      if (localOffset < entry.node.data.length) {
-        fragment.append(entry.node.data.slice(localOffset));
-      }
-      entry.node.replaceWith(fragment);
-    }
-  }
-
   function updateActiveSearchHighlights() {
     for (const mark of sourceHighlight.querySelectorAll('.zig-editor-search-match')) {
       mark.classList.toggle('is-active', Number(mark.dataset.searchIndex) === state.searchActive);
@@ -481,7 +440,6 @@
       sourceHighlight.classList.add('is-plain');
       sourceHighlight.textContent = sourceInput.value;
     }
-    decorateSearchMatches();
     syncSourceScroll();
   }
 

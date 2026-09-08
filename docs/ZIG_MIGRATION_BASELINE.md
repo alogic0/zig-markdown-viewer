@@ -256,3 +256,11 @@ B = browser mechanism, D = deterministic logic, M = mixed controller requiring e
 - 0.17.2: normal insertion/backward/forward deletion sends native input deltas; unsupported input and composition use one committed snapshot. Preview and highlighting render directly from Zig-owned source, eliminating their repeated source transfers. During composition, native text is visible while the highlight mirror is hidden. Native delta/Unicode tests, ABI tests and Chromium editor tests pass. Renderer: 903793 bytes.
 
 - 0.17.3: Zig request IDs reject stale loads, refreshes, recent-list reads, pickers and saves. Document replacement invalidates pending effects. Browser file writes are serialized and save completion marks only its captured file bytes saved. Native/ABI request tests and Chromium save-during-typing, source-toggle and other editor tests pass.
+
+### Source search decoration (0.17.4)
+
+Zig composes indexed search marks with trusted syntax spans before returning editor
+source HTML. The browser no longer splits text nodes or scans overlapping ranges;
+it only updates active-match classes and measures scrolling. Native coverage checks
+entity escaping, Unicode, and matches spanning syntax tokens. Native/Wasm tests and
+Chromium editor regressions pass. Renderer size is 904,725 bytes (+932 bytes).

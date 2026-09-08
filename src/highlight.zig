@@ -62,6 +62,62 @@ fn isInfoWhitespace(byte: u8) bool {
     return byte == ' ' or byte == '\t' or byte == '\r' or byte == '\n';
 }
 
+/// Compose search ranges with the fixed span/entity vocabulary emitted by
+/// native_syntax.html. Never pass browser/raw HTML to this function.
+pub fn writeSearch(html: []const u8, source: []const u8, matches: anytype, active: ?usize, writer: *std.Io.Writer) !void {
+    var html_offset: usize = 0;
+    var source_offset: usize = 0;
+    var match_index: usize = 0;
+    var open: ?usize = null;
+    while (html_offset < html.len) {
+        if (html[html_offset] == '<') {
+            if (open != null) {
+                try writer.writeAll("</mark>");
+                open = null;
+            }
+            const end = (std.mem.indexOfScalarPos(u8, html, html_offset, '>') orelse return error.InvalidHighlight) + 1;
+            try writer.writeAll(html[html_offset..end]);
+            html_offset = end;
+            continue;
+        }
+        if (source_offset >= source.len) return error.InvalidHighlight;
+        while (match_index < matches.len and matches[match_index].end_byte <= source_offset) match_index += 1;
+        const wanted: ?usize = if (match_index < matches.len and matches[match_index].start_byte <= source_offset and
+            matches[match_index].end_byte > matches[match_index].start_byte) match_index else null;
+        if (open != wanted) {
+            if (open != null) try writer.writeAll("</mark>");
+            if (wanted) |index| try writer.print(
+                "<mark class=\"zig-editor-search-match{s}\" data-search-index=\"{d}\">",
+                .{ if (active == index) " is-active" else "", index },
+            );
+            open = wanted;
+        }
+        const width = try std.unicode.utf8ByteSequenceLength(source[source_offset]);
+        const end = if (html[html_offset] == '&')
+            (std.mem.indexOfScalarPos(u8, html, html_offset, ';') orelse return error.InvalidHighlight) + 1
+        else
+            html_offset + width;
+        if (end > html.len) return error.InvalidHighlight;
+        try writer.writeAll(html[html_offset..end]);
+        html_offset = end;
+        source_offset += width;
+    }
+    if (open != null) try writer.writeAll("</mark>");
+    if (source_offset != source.len) return error.InvalidHighlight;
+}
+
+test "search decorations span syntax boundaries without changing escaped Unicode text" {
+    const Match = struct { start_byte: usize, end_byte: usize };
+    var writer: std.Io.Writer.Allocating = .init(std.testing.allocator);
+    defer writer.deinit();
+    try writeSearch("a<span class=\"syntax-tag\">&amp;世</span>b", "a&世b", &[_]Match{.{ .start_byte = 0, .end_byte = 5 }}, 0, &writer.writer);
+    try std.testing.expectEqualStrings(
+        "<mark class=\"zig-editor-search-match is-active\" data-search-index=\"0\">a</mark>" ++
+            "<span class=\"syntax-tag\"><mark class=\"zig-editor-search-match is-active\" data-search-index=\"0\">&amp;世</mark></span>b",
+        writer.written(),
+    );
+}
+
 test "Markdown HTML inserts use HTML captures at their original byte offsets" {
     const source = "# Heading\r\n\r\nПривет <span class=\"note\">世界</span>.\r\n\r\n" ++
         "<div>\r\n<!-- comment -->\r\n</div>\r\n\r\n" ++

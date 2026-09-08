@@ -295,7 +295,7 @@ export fn editorRender(kind: u32) u32 {
             last_error = .render;
             return 0;
         },
-        2 => renderSourceAlloc(allocator, "markdown", editor_state.source) catch {
+        2 => renderEditorSourceAlloc(allocator) catch {
             last_error = .render;
             return 0;
         },
@@ -305,6 +305,17 @@ export fn editorRender(kind: u32) u32 {
         },
     };
     return @intCast(@intFromPtr(output.ptr));
+}
+
+fn renderEditorSourceAlloc(gpa: std.mem.Allocator) ![]u8 {
+    const html = highlight.renderAlloc(gpa, "markdown", editor_state.source) orelse return error.OutOfMemory;
+    defer gpa.free(html);
+    var writer: std.Io.Writer.Allocating = .init(gpa);
+    errdefer writer.deinit();
+    try writer.writer.writeAll("<pre data-language=\"markdown\"><code class=\"language-markdown\">");
+    try highlight.writeSearch(html, editor_state.source, editor_state.search_matches, editor_state.search_active, &writer.writer);
+    try writer.writer.writeAll("</code></pre>\n");
+    return writer.toOwnedSlice();
 }
 
 /// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
