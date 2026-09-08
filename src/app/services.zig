@@ -18,6 +18,10 @@ fn number(v: Value, key: []const u8) i64 {
 fn eq(a: []const u8, b: []const u8) bool {
     return std.mem.eql(u8, a, b);
 }
+fn isHtml(name: []const u8) bool {
+    const dot = std.mem.lastIndexOfScalar(u8, name, '.') orelse return false;
+    return std.ascii.eqlIgnoreCase(name[dot..], ".html") or std.ascii.eqlIgnoreCase(name[dot..], ".htm");
+}
 pub fn safeProtocol(protocol: []const u8) bool {
     return eq(protocol, "file:") or eq(protocol, "http:") or eq(protocol, "https:");
 }
@@ -38,6 +42,34 @@ pub fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
 }
 pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const event = string(value, "event");
+    if (eq(event, "htmlPreview")) return std.json.Stringify.valueAlloc(allocator, .{
+        .policy = "default-src 'none'; img-src data: file: https: http:; style-src 'unsafe-inline' file: https: http:; font-src data: file: https: http:; form-action 'none'",
+    }, .{});
+    if (eq(event, "htmlMenu")) {
+        var patterns: std.ArrayList([]const u8) = .empty;
+        defer {
+            for (patterns.items) |pattern| allocator.free(pattern);
+            patterns.deinit(allocator);
+        }
+        // Chrome match patterns are case-sensitive, unlike our file detection.
+        for ([_][]const u8{ "htm", "html" }) |extension| {
+            for (0..@as(usize, 1) << @intCast(extension.len)) |bits| {
+                var spelling: [4]u8 = undefined;
+                for (extension, 0..) |c, i| spelling[i] = if (bits & (@as(usize, 1) << @intCast(i)) != 0) std.ascii.toUpper(c) else c;
+                for ([_][]const u8{ "", "?*" }) |suffix| {
+                    const pattern = try std.fmt.allocPrint(allocator, "file:///*.{s}{s}", .{ spelling[0..extension.len], suffix });
+                    errdefer allocator.free(pattern);
+                    try patterns.append(allocator, pattern);
+                }
+            }
+        }
+        return std.json.Stringify.valueAlloc(allocator, .{
+            .id = "edit-local-html",
+            .title = "Edit with Zig Markdown Viewer",
+            .contexts = .{ "page", "selection", "link", "image", "video", "audio", "editable" },
+            .documentUrlPatterns = patterns.items,
+        }, .{});
+    }
     if (eq(event, "file")) {
         const raw = string(value, "name");
         const fallback = string(value, "fallback");
@@ -54,6 +86,8 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         return std.json.Stringify.valueAlloc(allocator, .{
             .sourceUrl = if (safeProtocol(protocol)) string(value, "href") else "",
             .local = eq(protocol, "file:"),
+            .canEditHtml = eq(protocol, "file:") and isHtml(raw) and !std.mem.endsWith(u8, path, "/"),
+            .language = if (isHtml(source_name)) "html" else "markdown",
             .sourceName = source_name,
             .directoryPath = directory,
             .fileName = if (cleaned.len == 0) fallback else cleaned,
@@ -64,7 +98,8 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         const handle = boolean(value, "handle");
         const local = boolean(value, "local");
         const status = if (dirty) "Unsaved changes" else if (handle) "Saved locally" else if (local) string(value, "directoryPath") else "Save As required";
-        const title = try std.fmt.allocPrint(allocator, "{s}{s} · Markdown Editor", .{ if (dirty) "● " else "", string(value, "name") });
+        const language = if (eq(string(value, "language"), "html")) "HTML" else "Markdown";
+        const title = try std.fmt.allocPrint(allocator, "{s}{s} · {s} Editor", .{ if (dirty) "● " else "", string(value, "name"), language });
         defer allocator.free(title);
         return std.json.Stringify.valueAlloc(allocator, .{
             .status = status,
@@ -90,7 +125,12 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         while (it.nextCodepoint()) |cp| length += if (cp > 0xffff) @as(usize, 2) else 1;
         return std.json.Stringify.valueAlloc(allocator, if (length > 0 and length <= 256 and std.mem.indexOfScalar(u8, selection, '\n') == null) @as(?[]const u8, selection) else null, .{});
     }
-    if (eq(event, "picker")) return allocator.dupe(u8, "{\"types\":[{\"description\":\"Markdown documents\",\"accept\":{\"text/markdown\":[\".md\",\".markdown\",\".mkd\",\".mdx\"],\"text/plain\":[\".txt\"]}}]}");
+    if (eq(event, "picker")) {
+        const markdown = "{\"description\":\"Markdown documents\",\"accept\":{\"text/markdown\":[\".md\",\".markdown\",\".mkd\",\".mdx\"],\"text/plain\":[\".txt\"]}}";
+        const html = "{\"description\":\"HTML documents\",\"accept\":{\"text/html\":[\".html\",\".htm\"]}}";
+        const html_first = eq(string(value, "language"), "html");
+        return std.fmt.allocPrint(allocator, "{{\"types\":[{s},{s}]}}", .{ if (html_first) html else markdown, if (html_first) markdown else html });
+    }
     if (eq(event, "output")) {
         const key = string(value, "key");
         const v = value.object.get("value") orelse return error.InvalidRequest;
@@ -107,7 +147,7 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
 }
 pub fn message(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const action = string(value, "action");
-    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
+    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "openLocalHtmlEditor")) "openLocalHtmlEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
     const supplied_url = string(value, "url");
     const url = if (eq(effect, "fetch") and supplied_url.len == 0) string(value, "senderUrl") else supplied_url;
     if (url.len > 65536) return error.InvalidRequest;

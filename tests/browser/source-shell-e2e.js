@@ -52,6 +52,7 @@
       await wait();
     }
     const popupDocument = popup.contentDocument;
+    assert(popupDocument.getElementById('edit-current-file').disabled, 'HTML action enabled for the source viewer');
     assert(popupDocument.querySelectorAll('.recent-item').length >= 10, 'popup did not initialize recent documents');
     const size = popupDocument.getElementById('fontSize');
     size.value = '18';
@@ -70,6 +71,70 @@
     assert(popupDocument.querySelector('#recent-list .empty'), 'popup clear did not update');
     assert((await chrome.storage.local.get('recentDocuments')).recentDocuments.length === 0, 'coordinated recent clear failed');
     popup.remove();
+
+    // Open the real local HTML tab, then exercise the popup against its active URL.
+    const htmlUrl = new URL('sample.html', location.hash.slice(1)).href;
+    const htmlTab = await chrome.tabs.create({ url: htmlUrl, active: true });
+    const htmlPopup = document.createElement('iframe');
+    htmlPopup.src = chrome.runtime.getURL('popup.html');
+    document.body.append(htmlPopup);
+    for (let attempt = 0; htmlPopup.contentDocument?.getElementById('edit-current-file')?.disabled !== false && attempt < 200; attempt++) await wait();
+    const editButton = htmlPopup.contentDocument.getElementById('edit-current-file');
+    assert(!editButton.disabled, 'popup did not enable HTML editing for the local file');
+    const priorTabs = new Set((await chrome.tabs.query({})).map(tab => tab.id));
+    editButton.click();
+    let editorTab;
+    for (let attempt = 0; !editorTab && attempt < 200; attempt++) {
+      editorTab = (await chrome.tabs.query({})).find(tab => !priorTabs.has(tab.id));
+      await wait();
+    }
+    assert(editorTab, 'popup did not open an editor tab');
+    // Chrome does not expose extension-page tab URLs through the file/http host
+    // permissions. Routing parameters are covered by the worker adapter test.
+    const editorUrl = new URL(chrome.runtime.getURL('editor.html'));
+    editorUrl.searchParams.set('url', htmlUrl);
+    editorUrl.searchParams.set('returnTab', String(htmlTab.id));
+    htmlPopup.remove();
+    // A same-origin editor frame gives the harness access to the actual UI. Its
+    // nested HTML preview must remain opaque, including to the editor itself.
+    const editor = document.createElement('iframe');
+    editor.src = editorUrl.href;
+    document.body.append(editor);
+    for (let attempt = 0; !editor.contentDocument?.querySelector('#zig-editor-source')?.value && attempt < 200; attempt++) await wait();
+    const ed = editor.contentDocument;
+    const source = ed.querySelector('#zig-editor-source');
+    assert(source.value.includes('<title>Browser HTML Fixture</title>'), 'editor did not fetch original HTML source');
+    assert(ed.querySelector('#source-heading').textContent === 'HTML', 'editor remained in Markdown mode');
+    assert(ed.querySelector('.language-html')?.textContent === source.value, 'HTML highlighting changed source');
+    assert(ed.querySelector('#save-file').hidden, 'initial HTML Save button should be hidden');
+    const htmlPreview = ed.querySelector('#zig-html-preview');
+    assert(!htmlPreview.hidden && htmlPreview.getAttribute('sandbox') === '', 'HTML preview is not sandboxed');
+    assert(htmlPreview.contentDocument === null, 'HTML preview shares the extension origin');
+    assert(htmlPreview.srcdoc.includes('<title>Browser HTML Fixture</title>'), 'preview lost HTML document metadata');
+    assert(ed.querySelector('#zig-md-document').hidden, 'Markdown preview is visible for HTML');
+
+    source.value += '\n<style>h1 { color: red; }</style><script>parent.htmlPreviewEscaped = true;</script>\n';
+    source.dispatchEvent(new editor.contentWindow.Event('input', { bubbles: true }));
+    for (let attempt = 0; !htmlPreview.srcdoc.includes('htmlPreviewEscaped') && attempt < 200; attempt++) await wait();
+    assert(htmlPreview.srcdoc.includes('h1 { color: red; }'), 'live HTML preview lost styles');
+    assert(!editor.contentWindow.htmlPreviewEscaped, 'preview script escaped its sandbox');
+    let saved;
+    editor.contentWindow.showSaveFilePicker = async options => {
+      assert(options.suggestedName === 'sample.html', 'Save as lost the HTML filename');
+      assert(options.types[0].accept['text/html'].includes('.htm'), 'HTML picker types missing');
+      return { name: 'sample.html', createWritable: async () => ({ write: async text => { saved = text; }, close: async () => {} }) };
+    };
+    ed.querySelector('#save-file-as').click();
+    for (let attempt = 0; ed.querySelector('#save-file').hidden && attempt < 200; attempt++) await wait();
+    assert(saved === source.value, 'HTML Save as changed raw source');
+    assert(!ed.querySelector('#save-file').hidden, 'HTML Save did not appear after acquiring a handle');
+    editor.contentWindow.showOpenFilePicker = async () => [{ getFile: async () => ({ name: 'notes.md', text: async () => '# Markdown again\n' }) }];
+    ed.querySelector('#open-file').click();
+    for (let attempt = 0; ed.querySelector('#source-heading').textContent !== 'Markdown' && attempt < 200; attempt++) await wait();
+    assert(htmlPreview.hidden && !htmlPreview.hasAttribute('srcdoc'), 'opening Markdown left HTML preview active');
+    assert(ed.querySelector('#zig-md-document h1')?.textContent.includes('Markdown again'), 'Markdown mode did not recover');
+    editor.remove();
+    await chrome.tabs.remove([editorTab.id, htmlTab.id]);
     const previousBoot = (await chrome.runtime.sendMessage({ action: 'testWorkerBoot' })).boot;
     document.title = 'Shell worker restart READY';
     let newBoot = previousBoot;
@@ -79,6 +144,7 @@
       catch { /* Chrome is stopping and restarting the worker. */ }
     }
     assert(newBoot !== previousBoot, 'service worker did not restart');
+    assert((await chrome.runtime.sendMessage({ action: 'testHtmlMenu' }))?.ok, 'HTML context menu was not registered or did not survive restart');
     const visited = await chrome.runtime.sendMessage({ action: 'recentVisit', current: { url: 'file:///tmp/restarted.md', title: 'After restart', visitedAt: Date.now() } });
     assert(visited?.ok, 'restarted worker did not handle application effect');
     assert((await chrome.storage.local.get('recentDocuments')).recentDocuments[0].title === 'After restart', 'restarted worker lost storage coordination');

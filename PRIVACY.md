@@ -50,12 +50,14 @@ download button and are saved through the browser's normal download behavior.
 ## Permissions
 
 - `storage` stores display settings and the local recent-document list.
+- `contextMenus` offers explicit editing of local HTML/HTM files from Chrome's
+  right-click menu.
 - `declarativeNetRequestWithHostAccess` redirects top-level local `.sh` file
   navigation to the source viewer before Chrome starts a download. This rule
   is disabled when the extension or source viewer is disabled.
 - `file:///*` allows rendering local Markdown and supported non-HTML source
   files in place after the user explicitly enables file URL access for the
-  extension.
+  extension, and reading local HTML/HTM source when the user opens it in the editor.
 - `http://*/*` and `https://*/*` allow rendering Markdown documents on
   arbitrary sites and fetching the exact Markdown URL the user opened. Content
   scripts remain restricted to supported Markdown extensions; source

@@ -62,6 +62,8 @@ mv "${work_dir}/extension/source.html.tmp" "${work_dir}/extension/source.html"
     --headless=new \
     --no-sandbox \
     --disable-gpu \
+    --disable-background-timer-throttling \
+    --disable-renderer-backgrounding \
     --no-first-run \
     --disable-default-apps \
     --disable-features=DisableLoadExtensionCommandLineSwitch,DisableDisableExtensionsExceptCommandLineSwitch \
@@ -173,4 +175,4 @@ if [ "${attempt}" -eq 300 ]; then
     exit 1
 fi
 
-echo "Chromium source viewer E2E: Zig URL preserved, HTML left to Chromium, shell source highlighted, settings honored"
+echo "Chromium source viewer E2E: source viewing, popup HTML editing/saving, preview isolation, and context-menu persistence pass"

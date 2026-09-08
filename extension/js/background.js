@@ -1,7 +1,30 @@
 (() => {
   'use strict';
 
-  importScripts('app.js', 'source-languages.js');
+  importScripts('app.js', 'browser.js', 'source-languages.js');
+
+  async function configureHtmlMenu() {
+    const app = await globalThis.ZigViewerApp.load();
+    await chrome.contextMenus.removeAll();
+    chrome.contextMenus.create(app.ui('htmlMenu'), () => {
+      if (chrome.runtime.lastError) console.error('Unable to create HTML edit menu:', chrome.runtime.lastError.message);
+    });
+  }
+
+  // Register before loading Wasm so a click can wake a suspended worker.
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== 'edit-local-html' || !Number.isInteger(tab?.id)) return;
+    openLocalHtmlEditor(tab.id).catch(error => console.error('Unable to open HTML editor:', error));
+  });
+
+  async function openLocalHtmlEditor(tabId) {
+    if (!Number.isInteger(tabId)) return { ok: false, error: 'No source tab was found.' };
+    const tab = await chrome.tabs.get(tabId);
+    const app = await globalThis.ZigViewerApp.load();
+    const file = app.ui('file', globalThis.ZigBrowser.url(tab.url));
+    if (!file.canEditHtml) return { ok: false, error: 'Open a local .html or .htm file to edit it.' };
+    return openEditor(file.sourceUrl, tab.id);
+  }
 
   // Serialize updates so rapid setting changes cannot leave an older rule active.
   let redirectUpdate = Promise.resolve();
@@ -23,6 +46,7 @@
   chrome.runtime.onInstalled.addListener(() => {
     chrome.storage.local.remove('mathMacros');
     configureShellRedirect();
+    configureHtmlMenu().catch(error => console.error('Unable to configure HTML edit menu:', error));
   });
   chrome.runtime.onStartup.addListener(configureShellRedirect);
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -52,6 +76,7 @@
       case 'recent': return updateRecent(request.current, false);
       case 'clearRecent': return updateRecent(null, true);
       case 'openEditor': return openEditor(request.url, sender.tab?.id);
+      case 'openLocalHtmlEditor': return openLocalHtmlEditor(request.returnTabId ?? sender.tab?.id);
       case 'closeEditor': return closeEditor(sender.tab?.id, request.returnTabId);
       case 'fetch': return fetchDocument(request.url, request.accept);
       default: return Promise.reject(new Error('Unknown browser effect.'));

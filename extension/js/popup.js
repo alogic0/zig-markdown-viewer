@@ -50,6 +50,27 @@
     output.textContent = app.ui('output', { key, value });
   }
 
+  async function setupCurrentFile() {
+    const button = document.getElementById('edit-current-file');
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const file = app.ui('file', globalThis.ZigBrowser.url(tab?.url));
+    button.disabled = !file.canEditHtml;
+    if (file.canEditHtml) button.title = file.sourceName;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const result = await chrome.runtime.sendMessage({ action: 'openLocalHtmlEditor', returnTabId: tab.id });
+        if (!result?.ok) throw new Error(result?.error || 'Unable to open the HTML editor.');
+        window.close();
+      } catch (error) {
+        const status = document.getElementById('edit-current-error');
+        status.textContent = error.message;
+        status.hidden = false;
+        button.disabled = false;
+      }
+    });
+  }
+
   async function renderRecent(query = '') {
     const request = app.begin('recent');
     const { recentDocuments = [] } = await storageGet({ recentDocuments: [] });
@@ -84,6 +105,7 @@
   async function initialize() {
     app = await globalThis.ZigViewerApp.load();
     DEFAULTS = app.settings();
+    await setupCurrentFile();
     setupTabs();
     await setupSettings();
     await renderRecent();

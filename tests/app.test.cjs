@@ -131,3 +131,26 @@ test('message policy handles restart with fresh core state and rejects unknown a
   assert.equal(fresh.message({ action: 'openEditor', senderUrl: 'file:///tmp/a.md' }).url, '');
   assert.equal(fresh.message({ action: 'closeEditor', returnTabId: -1 }).returnTabId, null);
 });
+
+test('HTML entry points accept only local HTML files and offer matching picker types', async () => {
+  const app = await ready;
+  for (const name of ['page.html', 'page.htm', 'My page.HtMl', '世界.HTM']) {
+    const file = app.ui('file', { protocol: 'file:', name, pathname: `/${name}` });
+    assert.equal(file.canEditHtml, true);
+    assert.equal(file.language, 'html');
+    assert.equal(app.ui('file', { protocol: 'https:', name }).canEditHtml, false);
+  }
+  for (const name of ['page.html.bak', 'page.xhtml', 'page.md', 'page.html/']) {
+    assert.equal(app.ui('file', { protocol: 'file:', name }).canEditHtml, false);
+  }
+  assert.equal(app.ui('file', { protocol: 'file:', name: 'dir.html', pathname: '/dir.html/' }).canEditHtml, false);
+  const menu = app.ui('htmlMenu');
+  assert.equal(menu.documentUrlPatterns.length, 48);
+  assert.ok(menu.documentUrlPatterns.includes('file:///*.HtMl?*'));
+  assert.ok(menu.documentUrlPatterns.every(pattern => pattern.startsWith('file:///')));
+  assert.deepEqual(app.ui('picker', { language: 'html' }).types[0].accept, { 'text/html': ['.html', '.htm'] });
+  assert.match(app.ui('editor', { name: 'page.htm', language: 'html' }).title, /HTML Editor$/);
+  const request = app.message({ action: 'openLocalHtmlEditor', returnTabId: 42 });
+  assert.equal(request.effect, 'openLocalHtmlEditor');
+  assert.equal(request.returnTabId, 42);
+});

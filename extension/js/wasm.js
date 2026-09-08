@@ -97,8 +97,8 @@
         return result !== 0;
       });
     }
-    renderEditor(sourceView = false) {
-      return this.renderBytes(new Uint8Array(), () => this.exports.editorRender(sourceView ? 2 : 1));
+    renderEditor(sourceView = false, language = 'markdown') {
+      return this.renderBytes(new Uint8Array(), () => this.exports.editorRender(sourceView ? (language === 'html' ? 3 : 2) : 1));
     }
 
     moveEditor(command) {

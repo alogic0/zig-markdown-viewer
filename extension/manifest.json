@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zig Markdown Viewer",
   "short_name": "Zig MD",
-  "version": "0.17.14",
+  "version": "0.18.0",
   "description": "Fast, local-first Markdown and source rendering powered by Zig and WebAssembly.",
   "icons": {
     "16": "icons/icon16.png",
@@ -10,7 +10,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["storage", "declarativeNetRequestWithHostAccess"],
+  "permissions": ["storage", "declarativeNetRequestWithHostAccess", "contextMenus"],
   "host_permissions": ["file:///*", "http://*/*", "https://*/*"],
   "action": {
     "default_title": "Zig Markdown Viewer",

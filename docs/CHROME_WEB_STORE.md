@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.17.14`
+This document contains the canonical copy and disclosures for the `0.18.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -23,6 +23,10 @@ contents, light and dark themes,
 raw source view, local inline and display math rendering with document-local
 macros, printing, code-copy controls, optional auto-refresh, raw source
 download, and one-click standalone Markdown HTML export.
+
+Local HTML and HTM files can be opened explicitly in the source editor from the
+browser context menu or extension popup. The editor includes syntax highlighting,
+search, local saving, and a sandboxed HTML preview with scripts disabled.
 
 Rendering, math typesetting, and syntax highlighting run locally in the
 bundled WebAssembly module. The extension includes no analytics, advertising,
@@ -49,7 +53,13 @@ additionally requires the user to enable **Allow access to file URLs** from the
 extension details page. Supported source files are enhanced in place so their
 original `file:` URL remains in the address bar, except `.sh` files which use
 the extension viewer page to prevent downloads; local HTML and HTM files are
-left to Chrome. The permission is not usable until the user makes that choice.
+left to Chrome unless the user explicitly opens them in the editor. The
+permission is not usable until the user makes that choice.
+
+### contextMenus
+
+Required to offer **Edit with Zig Markdown Viewer** when right-clicking local
+HTML/HTM documents. The action opens their source in the extension editor.
 
 ### Host access: HTTP and HTTPS
 

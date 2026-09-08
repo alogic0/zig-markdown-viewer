@@ -337,7 +337,7 @@ export fn editorRender(kind: u32) u32 {
             last_error = .render;
             return 0;
         },
-        2 => renderEditorSourceAlloc(allocator) catch {
+        2, 3 => renderEditorSourceAlloc(allocator, if (kind == 3) "html" else "markdown") catch {
             last_error = .render;
             return 0;
         },
@@ -349,12 +349,12 @@ export fn editorRender(kind: u32) u32 {
     return @intCast(@intFromPtr(output.ptr));
 }
 
-fn renderEditorSourceAlloc(gpa: std.mem.Allocator) ![]u8 {
-    const html = highlight.renderAlloc(gpa, "markdown", editor_state.source) orelse return error.OutOfMemory;
+fn renderEditorSourceAlloc(gpa: std.mem.Allocator, language: []const u8) ![]u8 {
+    const html = highlight.renderAlloc(gpa, language, editor_state.source) orelse return error.OutOfMemory;
     defer gpa.free(html);
     var writer: std.Io.Writer.Allocating = .init(gpa);
     errdefer writer.deinit();
-    try writer.writer.writeAll("<pre data-language=\"markdown\"><code class=\"language-markdown\">");
+    try writer.writer.print("<pre data-language=\"{s}\"><code class=\"language-{s}\">", .{ language, language });
     try highlight.writeSearch(html, editor_state.source, editor_state.search_matches, editor_state.search_active, &writer.writer);
     try writer.writer.writeAll("</code></pre>\n");
     return writer.toOwnedSlice();

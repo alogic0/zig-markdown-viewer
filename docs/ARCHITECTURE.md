@@ -22,6 +22,15 @@ safe renderer output -> Markdown or source UI
 ```
 
 The viewer can open a dedicated extension editor page for a Markdown document.
+Local HTML/HTM pages offer explicit editing through a browser context menu and
+the extension popup. Zig owns the menu URL patterns, local-file eligibility,
+document language, preview resource policy, and picker types. Both entry points recheck the tab URL and
+preserve its ID for returning from the editor. HTML mode shares the Zig text,
+history, search and save engine and selects the HTML syntax backend. Its preview
+uses a sandboxed iframe without scripts or same-origin access; browser parsing
+and serialization affect only the preview, never saved source. HTML preview
+scrolling is independent, and relative local assets remain subject to Chromium's
+file-origin restrictions. Opening HTML normally still leaves rendering to Chrome.
 The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
 Markdown source highlighting. HTML spans identified by the Markdown backend are
 also passed to the HTML backend for tag, attribute, string, and comment colors;
@@ -37,12 +46,14 @@ The regex parser, HIR, NFA, and VM are vendored under `src/zigrep_regex` with
 their original MIT license. JavaScript is the browser adapter: it intercepts
 `Ctrl/Command+F` and `Ctrl/Command+H`, presents accessible controls, inserts syntax/search markup composed in Zig,
 synchronizes the native textarea's
-selection, preserves IME behavior, renders the live preview through the shared
+selection, preserves IME behavior, renders the Markdown preview through the shared
 sanitizer, keeps the presentation-only line-number gutter aligned with the
 native textarea, and obtains a writable file handle only through an explicit
-Chromium file picker. For a document opened from a `file:` URL, the first Save
-opens Chromium's save picker with the original filename suggested, verifies the
-selected file's name and unchanged contents, and then overwrites it. The picker
+Chromium file picker. Initially the toolbar offers only **Save as** and shows
+the local source directory. **Save** appears once a writable handle is available.
+For a document opened from a `file:` URL, Ctrl/Command+S without a handle opens
+Chromium's save picker with the original filename suggested and verifies the
+selected file's name and unchanged contents before overwriting it. The picker
 remembers its last directory because Chromium cannot derive a writable directory
 handle from a `file:` URL. Remote and new documents require **Save As**.
 
@@ -180,7 +191,9 @@ hostile-markup filtering, font loading, and standalone-export embedding.
 
 `./build.sh chromium-source-e2e` opens local `.html` and `.zig` files and verifies
 that Chromium keeps both original file URLs, leaves HTML to the browser, and
-displays native syntax highlighting for the Zig source.
+displays native syntax highlighting for the Zig source. It also exercises popup
+HTML editing, raw-source saving, preview isolation, switching back to Markdown,
+and context-menu registration across a real service-worker restart.
 
 The repeatable equal-scale HTML/MathML screenshot procedure is documented in
 [`MATH_VISUAL_COMPARISON.md`](MATH_VISUAL_COMPARISON.md). Use it instead of

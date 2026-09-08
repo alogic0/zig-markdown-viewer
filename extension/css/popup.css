@@ -191,3 +191,18 @@ footer {
   color: var(--muted);
   font-size: 10px;
 }
+
+#edit-current-file {
+  margin: 0 16px 12px;
+  width: calc(100% - 32px);
+}
+
+#edit-current-file:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#edit-current-error {
+  margin: 0 16px 12px;
+  color: #b42318;
+}

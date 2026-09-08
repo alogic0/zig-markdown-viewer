@@ -18,7 +18,7 @@
         </div>
         <div class="zig-editor-actions">
           <button id="return-viewer" type="button">Back to viewer</button>
-          <button id="open-file" type="button" title="Open Markdown (Ctrl/Command+O)">Open</button>
+          <button id="open-file" type="button" title="Open Markdown or HTML (Ctrl/Command+O)">Open</button>
           <button id="save-file" type="button" hidden title="Save (Ctrl/Command+S)">Save</button>
           <button id="save-file-as" type="button" title="Save as (Ctrl/Command+Shift+S)">Save as</button>
           <button id="toggle-preview" type="button" aria-controls="editor-preview-pane" aria-expanded="true" aria-pressed="false" title="Hide preview pane">Hide Preview</button>
@@ -70,6 +70,7 @@
         <section id="editor-preview-pane" class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
           <h1 id="preview-heading">Preview</h1>
           <div id="zig-md-document" aria-live="polite"></div>
+          <iframe id="zig-html-preview" title="HTML preview (scripts disabled)" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
         </section>
       </main>
 

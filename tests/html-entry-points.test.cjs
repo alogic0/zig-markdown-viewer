@@ -1,0 +1,54 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const test = require('node:test');
+const { App } = require('../extension/js/app.js');
+
+test('HTML context click survives worker restart and revalidates the current tab', async () => {
+  const menus = new Map();
+  const createdTabs = [];
+  let sourceUrl = 'file:///tmp/My%20page.HtM?view=1#heading';
+  async function startWorker() {
+    const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
+    const app = new App(instance);
+    const listeners = {};
+    const event = key => ({ addListener: listener => { listeners[key] = listener; } });
+    const chrome = {
+      runtime: { getURL: path => `chrome-extension://test/${path}`, onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message') },
+      contextMenus: { onClicked: event('clicked'), removeAll: async () => menus.clear(), create: (item, callback) => { menus.set(item.id, item); callback(); } },
+      storage: { local: { get: async defaults => defaults, remove: () => {} }, onChanged: event('storage') },
+      declarativeNetRequest: { updateDynamicRules: async () => {} },
+      tabs: { get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
+    };
+    const context = vm.createContext({ chrome, URL, console, ZigViewerApp: { load: async () => app },
+      ZigSourceLanguages: { initialize: () => {}, shellRedirectRule: () => ({ id: 1001 }) }, importScripts: () => {} });
+    vm.runInContext(fs.readFileSync('extension/js/browser.js', 'utf8'), context);
+    vm.runInContext(fs.readFileSync('extension/js/background.js', 'utf8'), context);
+    return listeners;
+  }
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  let worker = await startWorker();
+  worker.installed();
+  await flush();
+  assert.equal(menus.size, 1);
+  assert.ok(menus.get('edit-local-html').documentUrlPatterns.includes('file:///*.HtM?*'));
+  worker = await startWorker(); // No onInstalled event on ordinary wake-up.
+  worker.clicked({ menuItemId: 'edit-local-html', linkUrl: 'https://wrong.test/' }, { id: 42 });
+  await flush();
+  assert.equal(createdTabs.length, 1);
+  const editor = new URL(createdTabs[0].url);
+  assert.equal(editor.searchParams.get('url'), sourceUrl);
+  assert.equal(editor.searchParams.get('returnTab'), '42');
+  assert.equal(menus.size, 1);
+  for (const url of ['https://example.test/page.html', 'file:///tmp/page.md', 'file:///tmp/page.html.bak']) {
+    sourceUrl = url;
+    worker.clicked({ menuItemId: 'edit-local-html', pageUrl: 'file:///tmp/old.html' }, { id: 42 });
+    await flush();
+  }
+  assert.equal(createdTabs.length, 1, 'stale menu click opened an unsupported current tab');
+  sourceUrl = 'file:///tmp/popup.html';
+  const result = await new Promise(resolve => worker.message({ action: 'openLocalHtmlEditor', returnTabId: 73 }, {}, resolve));
+  assert.equal(result.ok, true);
+  assert.equal(new URL(createdTabs[1].url).searchParams.get('returnTab'), '73');
+});

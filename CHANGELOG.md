@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Edit local `.html` and `.htm` files from the browser context menu or extension
+  popup, with Zig source highlighting, a sandboxed HTML preview with scripts
+  disabled, and HTML-aware open/save pickers.
+
 - A small Zig application Wasm core for shared settings, file/recent policies,
   command resolution, view state, request tokens and browser effect decisions.
 - Zig-owned editor undo/redo, saved-content tracking, mixed-line-ending preservation,

@@ -8,6 +8,7 @@
   const workspace = document.querySelector('.zig-editor-workspace');
   const previewPane = document.querySelector('#editor-preview-pane');
   const preview = document.querySelector('#zig-md-document');
+  const htmlPreview = document.querySelector('#zig-html-preview');
   const previewToggle = document.querySelector('#toggle-preview');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
@@ -32,6 +33,7 @@
     writeQueue: Promise.resolve(),
     fileHandle: null,
     sourceUrl: '',
+    language: 'markdown',
     savedSource: '',
     renderTimer: null,
     sourceFocusFrame: null,
@@ -59,7 +61,7 @@
   const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
 
   function fetchSource(url) {
-    return globalThis.ZigBrowser.send({ action: 'fetchMarkdown', url: url });
+    return globalThis.ZigBrowser.send({ action: 'fetchSource', url: url });
   }
 
   function isDirty() {
@@ -69,7 +71,7 @@
   function documentModel() {
     const info = sourceInfo(state.sourceUrl);
     return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: info.local, directoryPath: info.directoryPath,
-      name: document.querySelector('#zig-editor-name').textContent });
+      language: state.language, name: document.querySelector('#zig-editor-name').textContent });
   }
   function updateDocumentState() {
     const model = documentModel();
@@ -159,6 +161,22 @@
   function renderNow() {
     if (!state.renderer) return;
     try {
+      if (state.language === 'html') {
+        // Browser-owned inert parsing preserves HTML styles/layout in an opaque
+        // sandbox. Source bytes remain in Zig and are never serialized for saving.
+        const document = new DOMParser().parseFromString(state.renderer.editorSource(), 'text/html');
+        const policy = document.createElement('meta');
+        policy.httpEquiv = 'Content-Security-Policy';
+        policy.content = state.app.ui('htmlPreview').policy;
+        const base = document.querySelector('base') || document.createElement('base');
+        try { base.href = new URL(base.getAttribute('href') || '', state.sourceUrl || location.href).href; }
+        catch { base.href = state.sourceUrl || location.href; }
+        document.head.prepend(policy, base);
+        htmlPreview.srcdoc = '<!doctype html>\n' + document.documentElement.outerHTML;
+        htmlPreview.hidden = false;
+        preview.hidden = true;
+        return;
+      }
       const html = state.renderer.renderEditor();
       const baseUrl = state.sourceUrl || location.href;
       const fragment = globalThis.ZigMarkdownSanitizer.sanitize(html, baseUrl);
@@ -171,8 +189,11 @@
       syncPairedScroll(sourceInput, preview, 'source');
     } catch (error) {
       console.error('Unable to render editor preview:', error);
+      htmlPreview.hidden = true;
+      htmlPreview.removeAttribute('srcdoc');
+      preview.hidden = false;
       preview.classList.add('is-error');
-      preview.textContent = 'Unable to render this Markdown.';
+      preview.textContent = 'Unable to render this document.';
     }
   }
 
@@ -226,6 +247,7 @@
   }
 
   function syncPairedScroll(origin, target, owner) {
+    if (state.language === 'html') return;
     if (state.scrollSyncOwner && state.scrollSyncOwner !== owner) return;
     state.scrollSyncOwner = owner;
 
@@ -384,12 +406,12 @@
   function renderSourceHighlight() {
     if (!state.renderer) return;
     try {
-      const html = state.renderer.renderEditor(true);
+      const html = state.renderer.renderEditor(true, state.language);
       const fragment = globalThis.ZigMarkdownSanitizer.sanitize(html, location.href);
       sourceHighlight.replaceChildren(fragment);
       sourceHighlight.classList.remove('is-plain');
     } catch (error) {
-      console.error('Unable to highlight Markdown source:', error);
+      console.error('Unable to highlight document source:', error);
       sourceHighlight.classList.add('is-plain');
       sourceHighlight.textContent = sourceInput.value;
     }
@@ -413,6 +435,7 @@
     state.fileHandle = options.fileHandle || null;
     state.sourceUrl = options.sourceUrl || '';
     document.querySelector('#zig-editor-name').textContent = name || 'Untitled.md';
+    updateLanguage(name);
     sourceInput.setSelectionRange(0, 0);
     updateDocumentState();
     if (state.searchOpen) updateSearch(false);
@@ -420,7 +443,19 @@
     renderNow();
   }
 
-  function markdownPickerOptions() { return state.app.ui('picker'); }
+  function updateLanguage(name) {
+    state.language = state.app.ui('file', { name, fallback: 'Untitled.md' }).language;
+    const label = state.language === 'html' ? 'HTML' : 'Markdown';
+    document.querySelector('#source-heading').textContent = label;
+    sourceInput.setAttribute('aria-label', `${label} source`);
+    searchQuery.setAttribute('aria-label', `Find in ${label}`);
+    searchQuery.placeholder = `Find in ${label}`;
+    preview.hidden = state.language === 'html';
+    htmlPreview.hidden = state.language !== 'html';
+    if (htmlPreview.hidden) htmlPreview.removeAttribute('srcdoc');
+  }
+
+  function documentPickerOptions() { return state.app.ui('picker', { language: state.language }); }
 
   async function chooseFileToOpen() {
     if (!window.showOpenFilePicker) {
@@ -429,7 +464,7 @@
     }
     try {
       const request = state.app.begin('open');
-      const [handle] = await window.showOpenFilePicker(markdownPickerOptions());
+      const [handle] = await window.showOpenFilePicker(documentPickerOptions());
       const file = await handle.getFile();
       const text = await file.text();
       if (!state.app.current('open', request)) return;
@@ -473,7 +508,10 @@
     state.savedSource = fileSource;
     state.renderer.documentAction(2, fileSource);
     document.querySelector('#zig-editor-name').textContent = handle.name;
+    updateLanguage(handle.name);
     updateDocumentState();
+    renderSourceHighlight();
+    renderNow();
     notify(`Saved ${handle.name}`);
     return true;
   }
@@ -486,7 +524,7 @@
     try {
       const request = state.app.begin('save');
       const handle = await window.showSaveFilePicker({
-        ...markdownPickerOptions(),
+        ...documentPickerOptions(),
         suggestedName: document.querySelector('#zig-editor-name').textContent,
       });
       if (!state.app.current('save', request)) return false;
@@ -507,7 +545,7 @@
     try {
       const request = state.app.begin('save');
       const handle = await window.showSaveFilePicker({
-        ...markdownPickerOptions(),
+        ...documentPickerOptions(),
         id: 'zig-markdown-viewer-original',
         suggestedName: expectedName,
       });
@@ -753,7 +791,7 @@
         setDocument(response.source, fileName(state.sourceUrl), { sourceUrl: state.sourceUrl });
       } else {
         setDocument('# Untitled\n\n', 'Untitled.md');
-        notify(response?.error || 'Unable to load the requested Markdown document.', true);
+        notify(response?.error || 'Unable to load the requested document.', true);
       }
     } else {
       setDocument('# Untitled\n\n', 'Untitled.md');

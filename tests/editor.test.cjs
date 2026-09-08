@@ -51,7 +51,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.doesNotMatch(editor, /editor-keymap/);
   assert.doesNotMatch(editor, /<script(?![^>]+src=)/);
   assert.match(editorScript, /ZigMarkdownSanitizer\.sanitize/);
-  assert.match(editorScript, /renderEditor\(true\)/);
+  assert.match(editorScript, /renderEditor\(true, state\.language\)/);
   assert.match(editorScript, /sourceHighlight\.scrollTop = sourceInput\.scrollTop/);
   assert.match(editorScript, /sourceLineNumbers\.scrollTop = sourceInput\.scrollTop/);
   assert.match(editorScript, /function renderLineNumbers\(\)/);

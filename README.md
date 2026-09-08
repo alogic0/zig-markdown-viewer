@@ -34,7 +34,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.17.14.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.18.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -133,10 +133,13 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - one-click standalone HTML export with embedded viewer CSS, Contents and theme controls
 - optional auto-refresh and a recent-document list
 - a Manifest V3 service worker and settings popup
-- an experimental syntax-highlighted Markdown editor with local open/save,
+- an experimental syntax-highlighted Markdown and HTML editor with local open/save,
   a collapsible live preview, line numbers, and customizable Unicode/regex
   search with expandable substitution and numbered capture-group references
   (`$0`, `$1`, `$2`, …; `$$` inserts a literal dollar sign)
+- explicit editing of local `.html`/`.htm` files through **Edit with Zig Markdown
+  Viewer** in the right-click menu or **Edit current HTML file** in the extension
+  popup; HTML previews use a separate sandbox with scripts disabled
 
 Mermaid diagrams are not currently supported.
 
