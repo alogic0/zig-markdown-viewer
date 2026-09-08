@@ -26,6 +26,7 @@
   const returnTabId = rawReturnTabId === null ? null : Number(rawReturnTabId);
   const state = {
     renderer: null,
+    app: null,
     fileHandle: null,
     sourceUrl: safeSourceUrl(initialUrl),
     savedSource: '',
@@ -120,6 +121,7 @@
   }
 
   function setPreviewVisible(visible) {
+    visible = state.app.transition('preview', visible).previewVisible;
     state.previewVisible = visible;
     previewPane.hidden = !visible;
     workspace.classList.toggle('is-preview-hidden', !visible);
@@ -431,6 +433,7 @@
   }
 
   function setReplacementOpen(open, focusReplacement = false) {
+    open = state.app.transition('replacement', open).replacementOpen;
     replaceRow.hidden = !open;
     replaceToggle.setAttribute('aria-expanded', String(open));
     replaceToggle.setAttribute('aria-pressed', String(open));
@@ -443,7 +446,7 @@
 
   function openSearch(showReplacement = false) {
     const wasOpen = state.searchOpen;
-    state.searchOpen = true;
+    state.searchOpen = state.app.transition('search', showReplacement).searchOpen;
     searchBar.hidden = false;
     if (!wasOpen) {
       const selection = sourceInput.value.slice(sourceInput.selectionStart, sourceInput.selectionEnd);
@@ -460,7 +463,7 @@
 
   function closeSearch() {
     if (!state.searchOpen) return;
-    state.searchOpen = false;
+    state.searchOpen = state.app.transition('closeSearch').searchOpen;
     searchBar.hidden = true;
     state.renderer?.clearEditorSearch();
     resetSearchState();
@@ -651,73 +654,35 @@
   }
 
   function handleGlobalKeydown(event) {
-    if (event.isComposing) return;
-    const primary = event.ctrlKey || event.metaKey;
-    if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
-      event.preventDefault();
-      openSearch();
-      return;
-    }
-    if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'h') {
-      event.preventDefault();
-      openSearch(true);
-      return;
-    }
-    if (state.searchOpen && event.key === 'F3' && !primary && !event.altKey) {
-      event.preventDefault();
-      moveSearch(event.shiftKey);
-    }
-  }
-
-  function handleSearchKeydown(event) {
-    if (event.isComposing) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSearch();
-      return;
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      event.stopPropagation();
-      moveSearch(event.shiftKey);
-    }
-  }
-
-  function handleReplaceKeydown(event) {
-    if (event.isComposing) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSearch();
-      return;
-    }
-    if (event.key === 'Enter' && !event.altKey && !event.shiftKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      substitute(event.ctrlKey || event.metaKey);
-    }
-  }
-
-  function handleKeydown(event) {
-    if (event.isComposing) return;
-    const primary = event.ctrlKey || event.metaKey;
-    if (primary && !event.altKey && event.key.toLowerCase() === 's') {
-      event.preventDefault();
-      if (event.shiftKey) saveAs();
-      else save();
-      return;
-    }
-    if (primary && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'o') {
-      event.preventDefault();
-      requestOpenFile();
-      return;
+    if (!state.app) return;
+    const active = event.target instanceof Element ? event.target : document.activeElement;
+    const context = active === searchQuery ? 'search'
+      : active === replaceQuery ? 'replacement' : active === sourceInput ? 'source' : 'page';
+    const result = state.app.command({
+      key: event.key, primary: event.ctrlKey || event.metaKey,
+      alt: event.altKey, shift: event.shiftKey, composing: event.isComposing,
+      altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
+      dialogOpen: !!document.querySelector('dialog[open]'), searchOpen: state.searchOpen, context,
+    });
+    if (!result.consume) return;
+    event.preventDefault();
+    event.stopPropagation();
+    switch (result.command) {
+      case 'file.open': requestOpenFile(); break;
+      case 'file.save': save(); break;
+      case 'file.saveAs': saveAs(); break;
+      case 'search.open': openSearch(); break;
+      case 'search.openReplace': openSearch(true); break;
+      case 'search.close': closeSearch(); break;
+      case 'search.next': moveSearch(false); break;
+      case 'search.previous': moveSearch(true); break;
+      case 'search.replace': substitute(false); break;
+      case 'search.replaceAll': substitute(true); break;
     }
   }
 
   async function cycleTheme() {
-    const themes = ['auto', 'light', 'dark'];
-    state.theme = themes[(themes.indexOf(state.theme) + 1) % themes.length];
+    state.theme = state.app.transition('theme').settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
     await storageSet({ theme: state.theme });
     notify(`Theme: ${state.theme}`);
@@ -750,8 +715,6 @@
     document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
     searchBar.addEventListener('submit', event => event.preventDefault());
     searchQuery.addEventListener('input', () => updateSearch());
-    searchQuery.addEventListener('keydown', handleSearchKeydown);
-    replaceQuery.addEventListener('keydown', handleReplaceKeydown);
     for (const option of searchBar.querySelectorAll('.zig-editor-search-option input')) {
       option.addEventListener('change', () => updateSearch());
     }
@@ -763,7 +726,6 @@
     replaceOne.addEventListener('click', () => substitute(false));
     replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
-    sourceInput.addEventListener('keydown', handleKeydown);
     sourceInput.addEventListener('input', () => {
       const selection = textareaSelection();
       state.renderer?.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
@@ -790,8 +752,8 @@
   }
 
   async function initialize() {
-    const app = await globalThis.ZigViewerApp.load();
-    const settings = app.settings(await storageGet(app.settings()));
+    state.app = await globalThis.ZigViewerApp.load();
+    const settings = state.app.transition('settings', await storageGet(state.app.settings())).settings;
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
     bindActions();

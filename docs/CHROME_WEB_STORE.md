@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.16.3`
+This document contains the canonical copy and disclosures for the `0.16.4`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 

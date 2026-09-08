@@ -2,6 +2,9 @@ const std = @import("std");
 pub const settings = @import("settings.zig");
 pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
+pub const commands = @import("commands.zig");
+pub const state = @import("state.zig");
+var view: state.State = .{};
 
 pub fn string(value: std.json.Value, name: []const u8) []const u8 {
     if (value != .object) return "";
@@ -20,6 +23,18 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             break :blk files.redirect(allocator, @intCast(id.integer), string(value, "destination"));
         },
         4 => recent.update(allocator, value),
+        5 => blk: {
+            const parsed = try std.json.parseFromValue(commands.Input, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk std.json.Stringify.valueAlloc(allocator, commands.resolve(parsed.value), .{});
+        },
+        6 => blk: {
+            if (value != .object) return error.InvalidRequest;
+            const next = try view.apply(string(value, "event"), value.object.get("value") orelse .null);
+            const result = try std.json.Stringify.valueAlloc(allocator, next, .{});
+            view = next;
+            break :blk result;
+        },
         else => error.UnknownOperation,
     };
 }

@@ -17,6 +17,13 @@
     originalTitle: document.title,
   };
 
+  function transition(event, value = null) {
+    const view = app.transition(event, value);
+    state.settings = view.settings;
+    state.refreshMilliseconds = view.refreshMilliseconds;
+    return view;
+  }
+
   function storageGet(keys) {
     return new Promise(resolve => chrome.storage.local.get(keys, resolve));
   }
@@ -173,15 +180,14 @@
   }
 
   async function cycleTheme() {
-    const themes = ['auto', 'light', 'dark'];
-    state.settings.theme = themes[(themes.indexOf(state.settings.theme) + 1) % themes.length];
+    transition('theme');
     applySettings();
     await storageSet({ theme: state.settings.theme });
     notify(`Theme: ${state.settings.theme}`);
   }
 
   async function toggleWrap() {
-    state.settings.codeWrap = !state.settings.codeWrap;
+    transition('wrap');
     applySettings();
     await storageSet({ codeWrap: state.settings.codeWrap });
     notify(state.settings.codeWrap ? 'Line wrapping enabled' : 'Line wrapping disabled');
@@ -266,7 +272,7 @@
 
     state.initializing = true;
     try {
-      state.settings = app.settings(await storageGet(DEFAULTS));
+      transition('settings', await storageGet(DEFAULTS));
       if (!state.settings.enabled || !state.settings.sourceViewer) return;
 
       const extractedSource = extractSource();
@@ -309,7 +315,7 @@
     for (const [key, change] of Object.entries(changes)) {
       if (key in DEFAULTS) state.settings[key] = change.newValue ?? DEFAULTS[key];
     }
-    state.settings = app.settings(state.settings);
+    transition('settings', state.settings);
     if (!state.settings.enabled || !state.settings.sourceViewer) {
       restoreRawDocument();
       return;

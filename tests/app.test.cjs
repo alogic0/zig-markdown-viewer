@@ -56,3 +56,30 @@ test('recent policy bounds, deduplicates, filters Unicode and discards malformed
   assert.equal(app.recent(result, null, 'no match').length, 0);
   assert.deepEqual(app.recent([{ url: 'javascript:x', title: 'x', visitedAt: 1 }]), []);
 });
+
+test('command registry keeps native input and consumes only matching contexts', async () => {
+  const app = await ready;
+  for (const extra of [{ composing: true }, { altGraph: true }, { dialogOpen: true }, { cancelable: false }]) {
+    assert.deepEqual(app.command({ key: 'f', primary: true, ...extra }), { command: null, consume: false });
+  }
+  assert.equal(app.command({ key: 'F6', context: 'source' }).consume, false);
+  assert.equal(app.command({ key: 'a', context: 'source' }).consume, false);
+  assert.equal(app.command({ key: 's', primary: true, context: 'source' }).command, 'file.save');
+  assert.equal(app.command({ key: 's', primary: true, context: 'search' }).consume, false);
+  assert.equal(app.command({ key: 'Enter', primary: true, context: 'replacement' }).command, 'search.replaceAll');
+});
+
+test('Zig view state keeps responsive settings and rejects invalid transitions atomically', async () => {
+  const app = await ready;
+  app.transition('settings', { theme: 'dark', autoRefresh: true, autoRefreshInterval: 5 });
+  assert.equal(app.transition('theme').settings.theme, 'auto');
+  assert.equal(app.transition('mobile', true).tocOpen, false);
+  assert.equal(app.transition('mobile', false).tocOpen, true);
+  assert.equal(app.transition('preview', false).previewVisible, false);
+  assert.throws(() => app.transition('preview', 'wrong'), /failed/);
+  const view = app.transition('search', true);
+  assert.equal(view.previewVisible, false);
+  assert.equal(view.searchOpen, true);
+  assert.equal(view.replacementOpen, true);
+  assert.equal(view.refreshMilliseconds, 5000);
+});

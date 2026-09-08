@@ -20,6 +20,15 @@
     mathExportStylesPromise: null,
   };
 
+  function transition(event, value = null) {
+    const view = app.transition(event, value);
+    state.settings = view.settings;
+    state.refreshMilliseconds = view.refreshMilliseconds;
+    state.tocOpen = view.tocOpen;
+    state.rawMode = view.rawMode;
+    return view;
+  }
+
   function storageGet(keys) {
     return new Promise(resolve => chrome.storage.local.get(keys, resolve));
   }
@@ -114,13 +123,12 @@
     document.body.append(shell);
 
     shell.querySelector('[data-action="toc"]').addEventListener('click', () => {
-      state.tocOpen = !state.tocOpen;
-      state.settings.tocVisible = state.tocOpen;
+      transition('toc');
       applySettings();
       storageSet({ tocVisible: state.settings.tocVisible });
     });
     shell.querySelector('[data-action="raw"]').addEventListener('click', () => {
-      state.rawMode = !state.rawMode;
+      transition('raw');
       renderCurrent();
     });
     shell.querySelector('[data-action="edit"]').addEventListener('click', openEditor);
@@ -158,8 +166,7 @@
   }
 
   async function cycleTheme() {
-    const themes = ['auto', 'light', 'dark'];
-    state.settings.theme = themes[(themes.indexOf(state.settings.theme) + 1) % themes.length];
+    transition('theme');
     applySettings();
     await storageSet({ theme: state.settings.theme });
     notify(`Theme: ${state.settings.theme}`);
@@ -237,7 +244,7 @@
 
   function closeMobileToc() {
     if (!mobileToc.matches || !state.tocOpen) return;
-    state.tocOpen = false;
+    transition('closeMobileToc');
     applySettings();
   }
 
@@ -410,8 +417,8 @@
   function startAutoRefresh() {
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     state.refreshTimer = null;
-    if (!state.settings.autoRefresh) return;
-    const milliseconds = Math.max(1, state.settings.autoRefreshInterval) * 1000;
+    if (!state.refreshMilliseconds) return;
+    const milliseconds = state.refreshMilliseconds;
     state.refreshTimer = setInterval(refreshSource, milliseconds);
   }
 
@@ -442,8 +449,8 @@
     DEFAULTS = app.settings();
     const extractedSource = extractSource() || document.body?.innerText || '';
     const stored = await storageGet(DEFAULTS);
-    state.settings = app.settings(stored);
-    state.tocOpen = state.settings.tocVisible && !mobileToc.matches;
+    transition('settings', stored);
+    transition('mobile', mobileToc.matches);
     if (!state.settings.enabled) return;
 
     // Chromium can decode a raw local Markdown page using a legacy charset
@@ -475,7 +482,7 @@
         state.settings[key] = change.newValue ?? DEFAULTS[key];
       }
     }
-    state.settings = app.settings(state.settings);
+    transition('settings', state.settings);
     if (changes.tocVisible) state.tocOpen = state.settings.tocVisible;
     if (changes.enabled?.newValue === false) {
       restoreRawDocument();
@@ -489,7 +496,7 @@
   });
 
   mobileToc.addEventListener('change', event => {
-    state.tocOpen = event.matches ? false : state.settings.tocVisible;
+    transition('mobile', event.matches);
     applySettings();
   });
 

@@ -21,6 +21,8 @@
       } finally { this.exports.appRelease(); }
     }
     settings(value = {}) { return this.call(1, value); }
+    command(input) { return this.call(5, input); }
+    transition(event, value = null) { return this.call(6, { event, value }); }
     language(protocol, name) { return this.call(2, { protocol, name }); }
     redirect(id, destination) { return this.call(3, { id, destination }); }
     recent(documents, current = null, query = '') {
