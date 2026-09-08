@@ -1,13 +1,14 @@
 (() => {
   'use strict';
 
-  importScripts('source-languages.js');
+  importScripts('app.js', 'source-languages.js');
 
   // Serialize updates so rapid setting changes cannot leave an older rule active.
   let redirectUpdate = Promise.resolve();
   function configureShellRedirect() {
     redirectUpdate = redirectUpdate.then(async () => {
-      const settings = await chrome.storage.local.get({ enabled: true, sourceViewer: true });
+      const app = await globalThis.ZigViewerApp.load();
+      const settings = app.settings(await chrome.storage.local.get(app.settings()));
       const rule = globalThis.ZigSourceLanguages.shellRedirectRule(
         1001, chrome.runtime.getURL('source.html')
       );

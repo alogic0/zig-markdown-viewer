@@ -1,18 +1,8 @@
 (() => {
   'use strict';
 
-  const DEFAULTS = {
-    enabled: true,
-    theme: 'auto',
-    centered: true,
-    maxWidth: 960,
-    fontSize: 16,
-    lineHeight: 1.65,
-    tocVisible: true,
-    codeWrap: false,
-    autoRefresh: false,
-    autoRefreshInterval: 3,
-  };
+  let app;
+  let DEFAULTS = {};
   const mobileToc = window.matchMedia('(max-width: 680px)');
 
   const state = {
@@ -449,9 +439,11 @@
   }
 
   async function initialize() {
+    app = await globalThis.ZigViewerApp.load();
+    DEFAULTS = app.settings();
     const extractedSource = extractSource() || document.body?.innerText || '';
     const stored = await storageGet(DEFAULTS);
-    state.settings = { ...DEFAULTS, ...stored };
+    state.settings = app.settings(stored);
     state.tocOpen = state.settings.tocVisible && !mobileToc.matches;
     if (!state.settings.enabled) return;
 
@@ -478,13 +470,14 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
+    if (area !== 'local' || !app) return;
     for (const [key, change] of Object.entries(changes)) {
       if (key in DEFAULTS) {
         state.settings[key] = change.newValue ?? DEFAULTS[key];
       }
     }
-    if (changes.tocVisible) state.tocOpen = changes.tocVisible.newValue;
+    state.settings = app.settings(state.settings);
+    if (changes.tocVisible) state.tocOpen = state.settings.tocVisible;
     if (changes.enabled?.newValue === false) {
       restoreRawDocument();
       return;

@@ -1,19 +1,8 @@
 (() => {
   'use strict';
 
-  const DEFAULTS = {
-    enabled: true,
-    sourceViewer: true,
-    theme: 'auto',
-    centered: true,
-    maxWidth: 960,
-    fontSize: 16,
-    lineHeight: 1.65,
-    tocVisible: true,
-    codeWrap: false,
-    autoRefresh: false,
-    autoRefreshInterval: 3,
-  };
+  let app;
+  let DEFAULTS = {};
 
   function storageGet(keys) {
     return new Promise(resolve => chrome.storage.local.get(keys, resolve));
@@ -35,7 +24,7 @@
   }
 
   async function setupSettings() {
-    const settings = await storageGet(DEFAULTS);
+    const settings = app.settings(await storageGet(DEFAULTS));
     for (const [key, fallback] of Object.entries(DEFAULTS)) {
       const input = document.getElementById(key);
       if (!input) continue;
@@ -49,8 +38,9 @@
           : input.type === 'range' || key === 'autoRefreshInterval'
             ? Number(input.value)
             : input.value;
-        updateOutput(key, next);
-        storageSet({ [key]: next });
+        Object.assign(settings, app.settings({ ...settings, [key]: next }));
+        updateOutput(key, settings[key]);
+        storageSet({ [key]: settings[key] });
       });
     }
     document.getElementById('reset-settings').addEventListener('click', async () => {
@@ -99,6 +89,8 @@
   }
 
   async function initialize() {
+    app = await globalThis.ZigViewerApp.load();
+    DEFAULTS = app.settings();
     setupTabs();
     await setupSettings();
     await renderRecent();

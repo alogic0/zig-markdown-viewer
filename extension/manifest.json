@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zig Markdown Viewer",
   "short_name": "Zig MD",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "Fast, local-first Markdown and source rendering powered by Zig and WebAssembly.",
   "icons": {
     "16": "icons/icon16.png",
@@ -75,13 +75,13 @@
         "file://*/*.MKD?*",
         "file://*/*.MDX?*"
       ],
-      "js": ["js/standalone.js", "js/wasm.js", "js/mathml-policy.js", "js/html-math-policy.js", "js/sanitizer.js", "js/content.js"],
+      "js": ["js/app.js", "js/standalone.js", "js/wasm.js", "js/mathml-policy.js", "js/html-math-policy.js", "js/sanitizer.js", "js/content.js"],
       "css": ["css/content.css", "css/math.css"],
       "run_at": "document_end"
     },
     {
       "matches": ["file:///*"],
-      "js": ["js/wasm.js", "js/source-languages.js", "js/source.js"],
+      "js": ["js/app.js", "js/wasm.js", "js/source-languages.js", "js/source.js"],
       "run_at": "document_end"
     }
   ],
@@ -91,7 +91,7 @@
       "matches": ["file:///*"]
     },
     {
-      "resources": ["renderer.wasm", "icons/favicon.svg", "css/content.css", "css/math.css", "css/source.css", "css/fonts/ZigMathSTIX.woff2"],
+      "resources": ["app.wasm", "renderer.wasm", "icons/favicon.svg", "css/content.css", "css/math.css", "css/source.css", "css/fonts/ZigMathSTIX.woff2"],
       "matches": ["file:///*", "http://*/*", "https://*/*"]
     }
   ],

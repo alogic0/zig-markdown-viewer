@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.16.1";
+const release_version = "0.16.2";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -98,8 +98,26 @@ pub fn build(b: *std.Build) void {
     else
         addWasmRenderer(b, strip_wasm_names, "renderer", wasm_target, .small, "", "");
 
+    const app_module = b.createModule(.{
+        .root_source_file = b.path("src/app/wasm.zig"),
+        .target = wasm_target,
+        .optimize = .small,
+        .single_threaded = true,
+        .strip = true,
+    });
+    app_module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appDispatch" };
+    const app_wasm = b.addExecutable(.{ .name = "app", .root_module = app_module });
+    app_wasm.entry = .disabled;
+    const app_strip = b.addRunArtifact(strip_wasm_names);
+    app_strip.addFileArg(app_wasm.getEmittedBin());
+    const app_binary = app_strip.addOutputFileArg("app.wasm");
+    const staged_assets = b.addWriteFiles();
+    _ = staged_assets.addCopyDirectory(b.path("extension"), "", .{});
+    _ = staged_assets.addCopyFile(app_binary, "app.wasm");
+    const extension_assets = staged_assets.getDirectory();
+
     b.installDirectory(.{
-        .source_dir = b.path("extension"),
+        .source_dir = extension_assets,
         .install_dir = .prefix,
         .install_subdir = "extension",
     });
@@ -111,7 +129,7 @@ pub fn build(b: *std.Build) void {
 
     const run_chromium_math_e2e = b.addSystemCommand(&.{"sh"});
     run_chromium_math_e2e.addFileArg(b.path("tools/run_chromium_math_e2e.sh"));
-    run_chromium_math_e2e.addDirectoryArg(b.path("extension"));
+    run_chromium_math_e2e.addDirectoryArg(extension_assets);
     run_chromium_math_e2e.addFileArg(checked_renderer);
     run_chromium_math_e2e.addFileArg(b.path("tests/browser/visual-math-e2e.html"));
     const chromium_math_e2e_step = b.step(
@@ -122,7 +140,7 @@ pub fn build(b: *std.Build) void {
 
     const run_chromium_source_e2e = b.addSystemCommand(&.{"sh"});
     run_chromium_source_e2e.addFileArg(b.path("tools/run_chromium_source_e2e.sh"));
-    run_chromium_source_e2e.addDirectoryArg(b.path("extension"));
+    run_chromium_source_e2e.addDirectoryArg(extension_assets);
     run_chromium_source_e2e.addFileArg(checked_renderer);
     run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.zig"));
     run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.html"));
@@ -134,7 +152,7 @@ pub fn build(b: *std.Build) void {
 
     const run_chromium_editor_e2e = b.addSystemCommand(&.{"sh"});
     run_chromium_editor_e2e.addFileArg(b.path("tools/run_chromium_editor_e2e.sh"));
-    run_chromium_editor_e2e.addDirectoryArg(b.path("extension"));
+    run_chromium_editor_e2e.addDirectoryArg(extension_assets);
     run_chromium_editor_e2e.addFileArg(checked_renderer);
     run_chromium_editor_e2e.addFileArg(b.path("tests/browser/editor-scroll-e2e.js"));
     run_chromium_editor_e2e.addFileArg(b.path("tests/fixtures/demo.md"));
@@ -184,7 +202,7 @@ pub fn build(b: *std.Build) void {
     // when the build graph cannot enumerate a directory's changed children.
     run_extension_packager.has_side_effects = true;
     run_extension_packager.addArg(release_version);
-    run_extension_packager.addDirectoryArg(b.path("extension"));
+    run_extension_packager.addDirectoryArg(extension_assets);
     run_extension_packager.addFileArg(checked_renderer);
     const extension_archive = run_extension_packager.addOutputFileArg(b.fmt(
         "zig-markdown-viewer-{s}.zip",
@@ -295,6 +313,13 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = rendererCoreModule(b, b.graph.host, .debug, syntax_inclusions, syntax_exclusions) });
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+    test_step.dependOn(&b.addInstallFile(app_binary, "extension/app.wasm").step);
+    const app_tests = b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("src/app/root.zig"),
+        .target = b.graph.host,
+        .optimize = .debug,
+    }) });
+    test_step.dependOn(&b.addRunArtifact(app_tests).step);
     const formula_logo_tests = b.addTest(.{
         .root_module = formulaLogoModule(b, b.graph.host, .debug),
     });

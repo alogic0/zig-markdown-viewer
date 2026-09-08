@@ -33,10 +33,10 @@ test('source-file interception has an independent persisted setting', () => {
 
   assert.match(manifest, /declarativeNetRequestWithHostAccess/);
   assert.match(manifest, /"matches": \["file:\/\/\/\*"\]/);
-  assert.match(manifest, /"js": \["js\/wasm\.js", "js\/source-languages\.js", "js\/source\.js"\]/);
+  assert.match(manifest, /"js": \["js\/app\.js", "js\/wasm\.js", "js\/source-languages\.js", "js\/source\.js"\]/);
   assert.match(popup, /id="sourceViewer"/);
-  assert.match(popupScript, /sourceViewer: true/);
-  assert.match(sourceScript, /sourceViewer: true/);
+  assert.match(popupScript, /app\.settings\(/);
+  assert.match(sourceScript, /app\.settings\(/);
   assert.match(sourceScript, /!state\.settings\.enabled \|\| !state\.settings\.sourceViewer/);
   assert.match(sourceScript, /url: viewerPage \? location\.hash\.slice\(1\) : location\.href/);
 });

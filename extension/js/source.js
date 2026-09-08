@@ -1,18 +1,8 @@
 (() => {
   'use strict';
 
-  const DEFAULTS = {
-    enabled: true,
-    sourceViewer: true,
-    theme: 'auto',
-    centered: true,
-    maxWidth: 960,
-    fontSize: 16,
-    lineHeight: 1.65,
-    codeWrap: false,
-    autoRefresh: false,
-    autoRefreshInterval: 3,
-  };
+  let app;
+  let DEFAULTS = {};
 
   const viewerPage = location.href.split('#')[0] === chrome.runtime.getURL('source.html');
   const state = {
@@ -268,13 +258,15 @@
   }
 
   async function initialize() {
+    app = await globalThis.ZigViewerApp.load();
+    DEFAULTS = app.settings();
     if (state.active || state.initializing) return;
     state.language = globalThis.ZigSourceLanguages.languageForUrl(state.url);
     if (!state.language) return;
 
     state.initializing = true;
     try {
-      state.settings = { ...DEFAULTS, ...await storageGet(DEFAULTS) };
+      state.settings = app.settings(await storageGet(DEFAULTS));
       if (!state.settings.enabled || !state.settings.sourceViewer) return;
 
       const extractedSource = extractSource();
@@ -313,10 +305,11 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !state.language) return;
+    if (area !== 'local' || !state.language || !app) return;
     for (const [key, change] of Object.entries(changes)) {
       if (key in DEFAULTS) state.settings[key] = change.newValue ?? DEFAULTS[key];
     }
+    state.settings = app.settings(state.settings);
     if (!state.settings.enabled || !state.settings.sourceViewer) {
       restoreRawDocument();
       return;

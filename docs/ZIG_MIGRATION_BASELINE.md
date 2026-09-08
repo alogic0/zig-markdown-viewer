@@ -240,3 +240,7 @@ B = browser mechanism, D = deterministic logic, M = mixed controller requiring e
 | `throwLastError` | B | Browser IO, layout or Wasm transport |
 | `load` | B | Browser IO, layout or Wasm transport |
 
+
+## Completed migration slices
+
+- 0.16.2: shared settings defaults/type/range validation in a separate 62,600-byte application Wasm. Viewer, source, editor, popup and background callers migrated. Existing unversioned storage is normalized in memory; legacy keys are ignored. Native, ABI, all Node and three Chromium suites pass.

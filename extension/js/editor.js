@@ -790,7 +790,8 @@
   }
 
   async function initialize() {
-    const settings = await storageGet({ theme: 'auto' });
+    const app = await globalThis.ZigViewerApp.load();
+    const settings = app.settings(await storageGet(app.settings()));
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
     bindActions();
