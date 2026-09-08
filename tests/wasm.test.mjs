@@ -15,6 +15,24 @@ const browserRenderer = new Renderer(instance);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+test('document ABI preserves CRLF, directed selection, saved status and bounded undo', () => {
+  browserRenderer.documentAction(1, 'hello 世界\r\nnext\r\n');
+  assert.equal(browserRenderer.editorSource(), 'hello 世界\nnext\n');
+  assert.equal(browserRenderer.documentAction(5), 0);
+  assert.equal(browserRenderer.editorLineNumbers(), '1\n2\n3');
+  browserRenderer.setEditorSelection(8, 6);
+  browserRenderer.setEditorSource('hello Zig\nnext\n', 9, 9);
+  assert.equal(browserRenderer.documentAction(5) & 1, 1);
+  assert.equal(browserRenderer.documentAction(3), 1);
+  assert.equal(browserRenderer.editorSelection().direction, 'backward');
+  assert.equal(browserRenderer.editorFileSource(), 'hello 世界\r\nnext\r\n');
+  assert.equal(browserRenderer.documentAction(5) & 1, 0);
+  assert.equal(browserRenderer.documentAction(4), 1);
+  browserRenderer.documentAction(2, browserRenderer.editorSource());
+  assert.equal(browserRenderer.documentAction(5) & 1, 0);
+  browserRenderer.releaseEditor();
+});
+
 function render(source) {
   const sourceBytes = encoder.encode(source);
   const sourcePointer = wasm.allocateSource(sourceBytes.length);

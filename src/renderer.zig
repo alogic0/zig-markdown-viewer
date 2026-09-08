@@ -271,6 +271,70 @@ export fn editorSourceLength() u32 {
     return @intCast(editor_state.source.len);
 }
 
+/// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
+/// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes.
+/// Load/mark-saved use the shared input buffer; all others require length=0.
+export fn editorDocumentAction(command: u32, length: u32) u32 {
+    last_error = .none;
+    if (length > input.len or (command > 2 and length != 0)) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    switch (command) {
+        1 => {
+            editor_state.load(input[0..length]) catch {
+                last_error = .out_of_memory;
+                return 0;
+            };
+            return 1;
+        },
+        2 => {
+            editor_state.markSaved(input[0..length]) catch {
+                last_error = .out_of_memory;
+                return 0;
+            };
+            return 1;
+        },
+        3, 4 => return @intFromBool(editor_state.restoreHistory(command == 4) catch {
+            last_error = .out_of_memory;
+            return 0;
+        }),
+        5 => return @as(u32, @intFromBool(editor_state.isDirty())) |
+            (@as(u32, @intFromBool(editor_state.history.undo_items.items.len > 0)) << 1) |
+            (@as(u32, @intFromBool(editor_state.history.redo_items.items.len > 0)) << 2),
+        6 => return @intCast(editor_state.line_count),
+        7 => return @intFromBool(editor_state.anchor > editor_state.focus),
+        8 => {
+            releaseOutput();
+            var writer: std.Io.Writer.Allocating = .init(allocator);
+            defer writer.deinit();
+            for (0..editor_state.line_count) |line| {
+                writer.writer.print("{s}{d}", .{ if (line == 0) "" else "\n", line + 1 }) catch {
+                    last_error = .out_of_memory;
+                    return 0;
+                };
+            }
+            output = writer.toOwnedSlice() catch {
+                last_error = .out_of_memory;
+                return 0;
+            };
+            return @intCast(@intFromPtr(output.ptr));
+        },
+        9 => {
+            releaseOutput();
+            output = editor_state.fileSourceAlloc(allocator) catch {
+                last_error = .out_of_memory;
+                return 0;
+            };
+            return @intCast(@intFromPtr(output.ptr));
+        },
+        else => {
+            last_error = .invalid_input;
+            return 0;
+        },
+    }
+}
+
 export fn releaseEditor() void {
     editor_state.deinit();
 }

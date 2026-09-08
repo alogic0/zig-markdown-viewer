@@ -1,6 +1,7 @@
 const std = @import("std");
 const unicode_slug = @import("unicode_slug.zig");
 const regex = @import("zigrep_regex/regex/root.zig");
+const History = @import("editor_history.zig").History;
 
 const max_search_query_bytes = 4096;
 const max_search_matches = 10_000;
@@ -41,6 +42,10 @@ pub const Command = enum(u32) {
 pub const State = struct {
     allocator: std.mem.Allocator,
     source: []u8 = &.{},
+    saved_source: []u8 = &.{},
+    history: History = .{},
+    line_count: usize = 1,
+    crlf: bool = false,
     anchor: usize = 0,
     focus: usize = 0,
     search_matches: []SearchMatch = &.{},
@@ -54,6 +59,8 @@ pub const State = struct {
 
     pub fn deinit(self: *State) void {
         if (self.source.len != 0) self.allocator.free(self.source);
+        self.allocator.free(self.saved_source);
+        self.history.deinit(self.allocator);
         self.clearSearch();
         self.* = .{ .allocator = self.allocator };
     }
@@ -66,14 +73,78 @@ pub const State = struct {
     ) error{ InvalidUtf8, OutOfMemory }!void {
         if (!std.unicode.utf8ValidateSlice(source)) return error.InvalidUtf8;
 
+        if (std.mem.eql(u8, self.source, source)) {
+            self.setSelectionUtf16(anchor_utf16, focus_utf16);
+            return;
+        }
+
         const owned = if (source.len == 0)
             @as([]u8, &.{})
         else
             try self.allocator.dupe(u8, source);
+        errdefer self.allocator.free(owned);
+        try self.history.record(self.allocator, self.source, self.anchor, self.focus);
         if (self.source.len != 0) self.allocator.free(self.source);
         self.source = owned;
+        self.updateLineCount();
         self.setSelectionUtf16(anchor_utf16, focus_utf16);
         self.clearSearch();
+    }
+
+    pub fn markSaved(self: *State, source: []const u8) !void {
+        const copy = try self.allocator.dupe(u8, source);
+        self.allocator.free(self.saved_source);
+        self.saved_source = copy;
+    }
+
+    pub fn isDirty(self: *const State) bool {
+        return !std.mem.eql(u8, self.source, self.saved_source);
+    }
+
+    pub fn load(self: *State, source: []const u8) !void {
+        var normalized: std.Io.Writer.Allocating = .init(self.allocator);
+        defer normalized.deinit();
+        var offset: usize = 0;
+        while (offset < source.len) : (offset += 1) {
+            if (source[offset] == '\r') {
+                try normalized.writer.writeByte('\n');
+                if (offset + 1 < source.len and source[offset + 1] == '\n') offset += 1;
+            } else try normalized.writer.writeByte(source[offset]);
+        }
+        var next = State.init(self.allocator);
+        errdefer next.deinit();
+        try next.setSourceUtf16(normalized.written(), 0, 0);
+        try next.markSaved(normalized.written());
+        next.crlf = std.mem.indexOf(u8, source, "\r\n") != null;
+        next.history.deinit(self.allocator);
+        self.deinit();
+        self.* = next;
+    }
+
+    pub fn fileSourceAlloc(self: *const State, gpa: std.mem.Allocator) ![]u8 {
+        if (!self.crlf) return gpa.dupe(u8, self.source);
+        var writer: std.Io.Writer.Allocating = .init(gpa);
+        errdefer writer.deinit();
+        for (self.source) |byte| {
+            if (byte == '\n') try writer.writer.writeByte('\r');
+            try writer.writer.writeByte(byte);
+        }
+        return writer.toOwnedSlice();
+    }
+
+    fn updateLineCount(self: *State) void {
+        self.line_count = 1 + std.mem.count(u8, self.source, "\n");
+    }
+
+    pub fn restoreHistory(self: *State, redo: bool) !bool {
+        const snapshot = try self.history.restore(self.allocator, redo, self.source, self.anchor, self.focus) orelse return false;
+        self.allocator.free(self.source);
+        self.source = snapshot.source;
+        self.anchor = snapshot.anchor;
+        self.focus = snapshot.focus;
+        self.updateLineCount();
+        self.clearSearch();
+        return true;
     }
 
     pub fn setSelectionUtf16(
@@ -289,8 +360,10 @@ pub const State = struct {
         const suffix = self.source[read_offset..];
         @memcpy(updated[write_offset..][0..suffix.len], suffix);
 
+        try self.history.record(self.allocator, self.source, self.anchor, self.focus);
         const previous = self.source;
         self.source = updated;
+        self.updateLineCount();
         if (previous.len != 0) self.allocator.free(previous);
         self.anchor = replacement_end;
         self.focus = replacement_end;
@@ -309,6 +382,47 @@ const CaptureReference = struct {
     index: usize,
     end: usize,
 };
+
+test "document history restores directed Unicode selections and saved contents" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load("hello 世界\r\nnext\r\n");
+    try std.testing.expect(!state.isDirty());
+    try std.testing.expectEqual(@as(usize, 3), state.line_count);
+    state.setSelectionUtf16(8, 6);
+    try state.setSourceUtf16("hello Zig\nnext\n", 9, 9);
+    try std.testing.expect(state.isDirty());
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expect(!state.isDirty());
+    try std.testing.expect(state.anchor > state.focus);
+    const file = try state.fileSourceAlloc(std.testing.allocator);
+    defer std.testing.allocator.free(file);
+    try std.testing.expectEqualStrings("hello 世界\r\nnext\r\n", file);
+    try std.testing.expect(try state.restoreHistory(true));
+    try state.markSaved(state.source);
+    try std.testing.expect(!state.isDirty());
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expect(state.isDirty());
+    try state.load("new");
+    try std.testing.expect(!try state.restoreHistory(false));
+}
+
+test "substitution is one undo transaction and history eviction preserves dirty state" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load("one one");
+    try state.search("one", .{});
+    try std.testing.expectEqual(@as(usize, 2), try state.substitute("two", true));
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expectEqualStrings("one one", state.source);
+    var text: [32]u8 = undefined;
+    for (0..History.max_entries + 10) |i| {
+        try state.setSourceUtf16(try std.fmt.bufPrint(&text, "revision {d}", .{i}), 0, 0);
+    }
+    try std.testing.expectEqual(History.max_entries, state.history.undo_items.items.len);
+    try state.setSourceUtf16("one one", 0, 0);
+    try std.testing.expect(!state.isDirty());
+}
 
 const ReplacementIterator = struct {
     source: []const u8,

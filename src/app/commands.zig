@@ -24,6 +24,9 @@ const Binding = struct {
     search_open: bool = false,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "z", .command = "editor.undo", .context = .source, .primary = true },
+    .{ .key = "z", .command = "editor.redo", .context = .source, .primary = true, .shift = true },
+    .{ .key = "y", .command = "editor.redo", .context = .source, .primary = true },
     .{ .key = "Escape", .command = "search.close", .context = .search, .primary = null, .alt = null, .shift = null },
     .{ .key = "Escape", .command = "search.close", .context = .replacement, .primary = null, .alt = null, .shift = null },
     .{ .key = "Enter", .command = "search.previous", .context = .search, .primary = null, .alt = null, .shift = true },

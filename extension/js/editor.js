@@ -27,6 +27,8 @@
   const state = {
     renderer: null,
     app: null,
+    composing: false,
+    documentGeneration: 0,
     fileHandle: null,
     sourceUrl: safeSourceUrl(initialUrl),
     savedSource: '',
@@ -95,7 +97,7 @@
   }
 
   function isDirty() {
-    return sourceInput.value !== state.savedSource;
+    return !!(state.renderer?.documentAction(5) & 1);
   }
 
   function hasLocalSource() {
@@ -252,18 +254,13 @@
   }
 
   function renderLineNumbers() {
-    let lineCount = 1;
-    for (let index = 0; index < sourceInput.value.length; index += 1) {
-      if (sourceInput.value.charCodeAt(index) === 10) lineCount += 1;
-    }
+    const lineCount = state.renderer?.documentAction(6) || 1;
     if (lineCount === state.lineCount) {
       syncSourceScroll();
       return;
     }
     state.lineCount = lineCount;
-    const numbers = new Array(lineCount);
-    for (let index = 0; index < lineCount; index += 1) numbers[index] = String(index + 1);
-    sourceLineNumbers.textContent = numbers.join('\n');
+    sourceLineNumbers.textContent = state.renderer?.editorLineNumbers() || '1';
     const gutterWidth = Math.max(48, String(lineCount).length * 9 + 20);
     sourceStack.style.setProperty('--zig-editor-gutter-width', `${gutterWidth}px`);
     syncSourceScroll();
@@ -496,14 +493,15 @@
   }
 
   function setDocument(source, name, options = {}) {
-    sourceInput.value = source;
+    state.documentGeneration += 1;
+    state.renderer.documentAction(1, source);
+    sourceInput.value = state.renderer.editorSource();
     renderLineNumbers();
     state.savedSource = source;
     state.fileHandle = options.fileHandle || null;
     state.sourceUrl = options.sourceUrl || '';
     document.querySelector('#zig-editor-name').textContent = name || 'Untitled.md';
     sourceInput.setSelectionRange(0, 0);
-    state.renderer?.setEditorSource(source, 0, 0);
     updateDocumentState();
     if (state.searchOpen) updateSearch(false);
     else renderSourceHighlight();
@@ -547,9 +545,11 @@
 
   async function writeFile(handle) {
     const source = sourceInput.value;
+    const fileSource = state.renderer.editorFileSource();
+    const generation = state.documentGeneration;
     const writable = await handle.createWritable();
     try {
-      await writable.write(source);
+      await writable.write(fileSource);
       await writable.close();
     } catch (error) {
       try {
@@ -559,8 +559,10 @@
       }
       throw error;
     }
+    if (generation !== state.documentGeneration) return false;
     state.fileHandle = handle;
-    state.savedSource = source;
+    state.savedSource = fileSource;
+    state.renderer.documentAction(2, source);
     document.querySelector('#zig-editor-name').textContent = handle.name;
     updateDocumentState();
     notify(`Saved ${handle.name}`);
@@ -668,6 +670,8 @@
     event.preventDefault();
     event.stopPropagation();
     switch (result.command) {
+      case 'editor.undo': restoreHistory(false); break;
+      case 'editor.redo': restoreHistory(true); break;
       case 'file.open': requestOpenFile(); break;
       case 'file.save': save(); break;
       case 'file.saveAs': saveAs(); break;
@@ -686,6 +690,40 @@
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
     await storageSet({ theme: state.theme });
     notify(`Theme: ${state.theme}`);
+  }
+
+  function commitNativeInput() {
+    if (!state.renderer) return;
+    const selection = textareaSelection();
+    try {
+      state.renderer.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
+      renderLineNumbers();
+      updateDocumentState();
+      if (state.searchOpen) updateSearch(false);
+      else renderSourceHighlight();
+      scheduleRender();
+    } catch (error) {
+      sourceInput.value = state.renderer.editorSource();
+      const previous = state.renderer.editorSelection();
+      sourceInput.setSelectionRange(previous.start, previous.end, previous.direction);
+      notify(error.message, true);
+    }
+  }
+
+  function restoreHistory(redo) {
+    if (!state.renderer || state.composing) return;
+    const selection = textareaSelection();
+    state.renderer.setEditorSelection(selection.anchor, selection.focus);
+    if (!state.renderer.documentAction(redo ? 4 : 3)) return;
+    sourceInput.value = state.renderer.editorSource();
+    const restored = state.renderer.editorSelection();
+    sourceInput.setSelectionRange(restored.start, restored.end, restored.direction);
+    renderLineNumbers();
+    updateDocumentState();
+    if (state.searchOpen) updateSearch(false);
+    else renderSourceHighlight();
+    revealSourceOffset(restored.end);
+    scheduleRender();
   }
 
   function bindActions() {
@@ -726,14 +764,23 @@
     replaceOne.addEventListener('click', () => substitute(false));
     replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
-    sourceInput.addEventListener('input', () => {
+    sourceInput.addEventListener('beforeinput', event => {
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        if (!event.cancelable || state.composing) return;
+        event.preventDefault();
+        restoreHistory(event.inputType === 'historyRedo');
+        return;
+      }
       const selection = textareaSelection();
-      state.renderer?.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
-      renderLineNumbers();
-      updateDocumentState();
-      if (state.searchOpen) updateSearch(false);
-      else renderSourceHighlight();
-      scheduleRender();
+      state.renderer?.setEditorSelection(selection.anchor, selection.focus);
+    });
+    sourceInput.addEventListener('compositionstart', () => { state.composing = true; });
+    sourceInput.addEventListener('compositionend', () => {
+      state.composing = false;
+      commitNativeInput();
+    });
+    sourceInput.addEventListener('input', event => {
+      if (!state.composing && !event.isComposing) commitNativeInput();
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     sourceInput.addEventListener('focus', syncSourceFocus);

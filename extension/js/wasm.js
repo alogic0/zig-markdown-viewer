@@ -64,6 +64,32 @@
       this.exports.editorSetSelection(anchor, focus);
     }
 
+    documentAction(command, source = '') {
+      const bytes = this.encoder.encode(source);
+      return this.withInput(bytes, () => {
+        const result = this.exports.editorDocumentAction(command, bytes.length);
+        if (this.exports.errorCode()) this.throwLastError();
+        return result;
+      });
+    }
+
+    editorSource() {
+      return this.decoder.decode(new Uint8Array(this.exports.memory.buffer,
+        this.exports.editorSourcePointer(), this.exports.editorSourceLength()));
+    }
+
+    editorSelection() {
+      return { start: this.exports.editorSelectionStart(), end: this.exports.editorSelectionEnd(),
+        direction: this.documentAction(7) ? 'backward' : 'forward' };
+    }
+
+    editorLineNumbers() {
+      return this.renderBytes(new Uint8Array(), () => this.exports.editorDocumentAction(8, 0));
+    }
+    editorFileSource() {
+      return this.renderBytes(new Uint8Array(), () => this.exports.editorDocumentAction(9, 0));
+    }
+
     moveEditor(command) {
       const commandValue = editorCommands[command];
       if (commandValue === undefined) throw new Error(`Unknown editor command: ${command}.`);

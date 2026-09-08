@@ -427,6 +427,30 @@
     );
     assert(preview.textContent.includes('TargetScroll'), 'substitution did not refresh preview');
 
+    // Committed native input and replacements share the Zig undo history.
+    const beforeTyping = source.value;
+    source.focus();
+    source.setSelectionRange(source.value.length, source.value.length);
+    source.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'typed', bubbles: true }));
+    source.setRangeText('typed', source.selectionStart, source.selectionEnd, 'end');
+    source.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'typed', bubbles: true }));
+    source.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+    assert(source.value === beforeTyping, 'Undo did not restore native text input');
+    source.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    assert(source.value === `${beforeTyping}typed`, 'Redo did not restore native text input');
+    source.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyUndo', bubbles: true, cancelable: true }));
+    assert(source.value === beforeTyping, 'native Undo action bypassed Zig history');
+
+    source.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    source.setRangeText('に', source.selectionStart, source.selectionEnd, 'end');
+    source.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', isComposing: true, bubbles: true }));
+    source.setRangeText('本', source.selectionStart, source.selectionEnd, 'end');
+    source.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', isComposing: true, bubbles: true }));
+    source.dispatchEvent(new CompositionEvent('compositionend', { data: 'に本', bubbles: true }));
+    assert(source.value === `${beforeTyping}に本`, 'composition did not commit its final text');
+    source.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+    assert(source.value === beforeTyping, 'composition became multiple undo transactions');
+
     let savePickerCalls = 0;
     let originalSaveOptions = null;
     let writtenSource = null;

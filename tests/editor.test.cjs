@@ -77,7 +77,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editorScript, /state\.app\.command\(/);
   assert.match(editorScript, /case 'search\.openReplace'/);
   assert.match(editorScript, /NodeFilter\.SHOW_TEXT/);
-  assert.match(editorScript, /state\.renderer\?\.setEditorSource/);
+  assert.match(editorScript, /state\.renderer\.setEditorSource/);
   assert.match(editorScript, /showOpenFilePicker/);
   assert.match(editorScript, /showSaveFilePicker/);
   assert.match(editorScript, /function saveOriginal/);
