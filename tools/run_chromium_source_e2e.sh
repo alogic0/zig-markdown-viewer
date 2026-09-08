@@ -51,6 +51,8 @@ cp "${renderer_wasm}" "${work_dir}/extension/renderer.wasm"
 cp "${source_file}" "${work_dir}/sample.zig"
 cp "${html_file}" "${work_dir}/sample.html"
 printf '#!/bin/sh\nprintf "Shell viewer fixture\\n"\n' >"${work_dir}/sample.SH"
+cp "${source_file%/*}/worker-lifecycle-e2e.js" "${work_dir}/extension/js/worker-lifecycle-e2e.js"
+printf "\nimportScripts('worker-lifecycle-e2e.js');\n" >>"${work_dir}/extension/js/background.js"
 cp "${source_file%/*}/source-shell-e2e.js" "${work_dir}/extension/source-shell-e2e.js"
 sed 's#</body>#<script src="source-shell-e2e.js"></script></body>#' \
     "${work_dir}/extension/source.html" >"${work_dir}/extension/source.html.tmp"
@@ -143,11 +145,17 @@ if [ "${attempt}" -eq 200 ]; then
     exit 1
 fi
 
+worker_stopped=0
 shell_url="file://${work_dir}/sample.SH?raw=1"
 curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${shell_url}" >"${work_dir}/opened-shell.json"
 attempt=0
 while [ "${attempt}" -lt 300 ]; do
     curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json"
+    if [ "${worker_stopped}" -eq 0 ] && grep -F '"title": "Shell worker restart READY"' "${work_dir}/targets.json" >/dev/null; then
+        worker_target="$(python3 -c 'import json,sys; print(next(t["id"] for t in json.load(open(sys.argv[1])) if t.get("url", "").endswith("/js/background.js")))' "${work_dir}/targets.json")"
+        curl -s "http://127.0.0.1:${debug_port}/json/close/${worker_target}" >"${work_dir}/worker-stop.json"
+        worker_stopped=1
+    fi
     if grep -F '"title": "Shell viewer E2E PASS"' "${work_dir}/targets.json" >/dev/null; then
         break
     fi

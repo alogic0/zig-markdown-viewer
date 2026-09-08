@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.17.10";
+const release_version = "0.17.11";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -458,6 +458,7 @@ fn addWasmRenderer(
         "editorSelectionEnd",
         "editorSearch",
         "editorSearchMatchCount",
+        "editorSearchSnapshot",
         "editorSearchMatchStart",
         "editorSearchMatchEnd",
         "editorSearchActiveIndex",

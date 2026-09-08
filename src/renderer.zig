@@ -221,6 +221,32 @@ export fn editorSearch(length: u32, flags: u32) u32 {
     return 1;
 }
 
+/// Versioned batch: version/count/active/flags/selection, then UTF-16 start/end pairs.
+export fn editorSearchSnapshot() u32 {
+    releaseOutput();
+    last_error = .none;
+    output = searchSnapshotAlloc(allocator) catch {
+        last_error = .out_of_memory;
+        return 0;
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+fn searchSnapshotAlloc(gpa: std.mem.Allocator) ![]u8 {
+    var writer: std.Io.Writer.Allocating = .init(gpa);
+    errdefer writer.deinit();
+    try writer.writer.writeInt(u32, 1, .little);
+    try writer.writer.writeInt(u32, editorSearchMatchCount(), .little);
+    try writer.writer.writeInt(u32, editorSearchActiveIndex(), .little);
+    try writer.writer.writeInt(u32, editorSearchTruncated(), .little);
+    try writer.writer.writeInt(u32, editorSelectionStart(), .little);
+    try writer.writer.writeInt(u32, editorSelectionEnd(), .little);
+    for (editor_state.search_matches) |match| {
+        try writer.writer.writeInt(u32, @intCast(match.start_utf16), .little);
+        try writer.writer.writeInt(u32, @intCast(match.end_utf16), .little);
+    }
+    return writer.toOwnedSlice();
+}
+
 export fn editorSearchMatchCount() u32 {
     return @intCast(editor_state.search_matches.len);
 }

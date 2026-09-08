@@ -338,3 +338,13 @@ share code-control markup and filename cleanup, including browser-compatible Uni
 whitespace rules. Raw-HTML heading labels retain their previous normalization.
 Native tests, all 81 Node tests, and Chromium editor/math tests pass. Renderer
 size is 910,198 bytes.
+
+### Batched search results and worker lifecycle (0.17.11)
+
+Search returns a versioned 24-byte little-endian header followed by packed UTF-16
+start/end pairs. JavaScript reads the batch without calling Wasm per match. The
+legacy scalar exports remain compatible for existing ABI consumers and tests.
+Chromium editor and all 81 Node tests pass. Source/popup qualification now closes
+the real service-worker target, observes a new worker boot ID through a test-only
+listener, and verifies post-restart recent-file coordination. Renderer size is
+910,768 bytes; application Wasm is 144,157 bytes.

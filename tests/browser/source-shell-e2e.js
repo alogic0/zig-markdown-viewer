@@ -70,6 +70,18 @@
     assert(popupDocument.querySelector('#recent-list .empty'), 'popup clear did not update');
     assert((await chrome.storage.local.get('recentDocuments')).recentDocuments.length === 0, 'coordinated recent clear failed');
     popup.remove();
+    const previousBoot = (await chrome.runtime.sendMessage({ action: 'testWorkerBoot' })).boot;
+    document.title = 'Shell worker restart READY';
+    let newBoot = previousBoot;
+    for (let attempt = 0; newBoot === previousBoot && attempt < 200; attempt++) {
+      await wait();
+      try { newBoot = (await chrome.runtime.sendMessage({ action: 'testWorkerBoot' }))?.boot || previousBoot; }
+      catch { /* Chrome is stopping and restarting the worker. */ }
+    }
+    assert(newBoot !== previousBoot, 'service worker did not restart');
+    const visited = await chrome.runtime.sendMessage({ action: 'recentVisit', current: { url: 'file:///tmp/restarted.md', title: 'After restart', visitedAt: Date.now() } });
+    assert(visited?.ok, 'restarted worker did not handle application effect');
+    assert((await chrome.storage.local.get('recentDocuments')).recentDocuments[0].title === 'After restart', 'restarted worker lost storage coordination');
     document.title = 'Shell viewer E2E PASS';
   } catch (error) {
     document.title = `Shell viewer E2E FAIL: ${error.message}`;

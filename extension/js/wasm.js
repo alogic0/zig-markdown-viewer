@@ -158,24 +158,19 @@
     }
 
     editorSearchState() {
-      const count = this.exports.editorSearchMatchCount();
-      const activeValue = this.exports.editorSearchActiveIndex();
-      const matches = [];
-      for (let index = 0; index < count; index += 1) {
-        matches.push({
-          start: this.exports.editorSearchMatchStart(index),
-          end: this.exports.editorSearchMatchEnd(index),
-        });
-      }
-      return {
-        matches,
-        active: activeValue === 0xffffffff ? null : activeValue,
-        truncated: this.exports.editorSearchTruncated() !== 0,
-        selection: {
-          start: this.exports.editorSelectionStart(),
-          end: this.exports.editorSelectionEnd(),
-        },
-      };
+      const pointer = this.exports.editorSearchSnapshot();
+      if (this.exports.errorCode()) this.throwLastError();
+      const length = this.exports.renderedLength();
+      if (length < 24) throw new Error('Invalid search result.');
+      const view = new DataView(this.exports.memory.buffer, pointer, length);
+      const count = view.getUint32(4, true), active = view.getUint32(8, true);
+      if (view.getUint32(0, true) !== 1 || length !== 24 + count * 8) throw new Error('Unsupported search ABI.');
+      const matches = Array.from({ length: count }, (_, index) => ({
+        start: view.getUint32(24 + index * 8, true), end: view.getUint32(28 + index * 8, true),
+      }));
+      return { matches, active: active === 0xffffffff ? null : active,
+        truncated: !!view.getUint32(12, true),
+        selection: { start: view.getUint32(16, true), end: view.getUint32(20, true) } };
     }
 
     releaseEditor() {
