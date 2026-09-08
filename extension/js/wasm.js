@@ -12,21 +12,6 @@
     8: 'Replace All is unavailable when search results are truncated.',
     9: 'The substituted document is too large for the editor.',
   };
-  const editorCommands = Object.freeze({
-    left: 1,
-    right: 2,
-    up: 3,
-    down: 4,
-    'line-start': 5,
-    'line-end': 6,
-    'word-forward': 7,
-    'word-backward': 8,
-    'document-start': 9,
-    'document-end': 10,
-    'heading-previous': 11,
-    'heading-next': 12,
-  });
-
   class Renderer {
     constructor(instance) {
       this.exports = instance.exports;
@@ -36,9 +21,17 @@
 
     render(source) {
       const bytes = this.encoder.encode(source);
-      const result = JSON.parse(this.renderBytes(bytes, () => this.exports.renderMarkdownDocument(bytes.length)));
-      this.headings = result.headings;
-      return result.html;
+      return this.withInput(bytes, () => {
+        const pointer = this.exports.renderMarkdownDocument(bytes.length);
+        if (this.exports.errorCode()) this.throwLastError();
+        const length = this.exports.renderedLength();
+        if (length < 12) throw new Error('Invalid document result.');
+        const header = new DataView(this.exports.memory.buffer, pointer, 12);
+        const htmlLength = header.getUint32(4, true), metadataLength = header.getUint32(8, true);
+        if (header.getUint32(0, true) !== 1 || htmlLength + metadataLength + 12 !== length) throw new Error('Unsupported document ABI.');
+        this.headings = JSON.parse(this.decoder.decode(new Uint8Array(this.exports.memory.buffer, pointer + 12 + htmlLength, metadataLength)));
+        return this.decoder.decode(new Uint8Array(this.exports.memory.buffer, pointer + 12, htmlLength));
+      });
     }
 
     renderSource(language, source) {
@@ -109,13 +102,11 @@
     }
 
     moveEditor(command) {
-      const commandValue = editorCommands[command];
-      if (commandValue === undefined) throw new Error(`Unknown editor command: ${command}.`);
-      if (this.exports.editorMove(commandValue) === 0) this.throwLastError();
-      return {
-        start: this.exports.editorSelectionStart(),
-        end: this.exports.editorSelectionEnd(),
-      };
+      const bytes = this.encoder.encode(command);
+      return this.withInput(bytes, () => {
+        if (this.exports.editorMoveNamed(bytes.length) === 0) this.throwLastError();
+        return { start: this.exports.editorSelectionStart(), end: this.exports.editorSelectionEnd() };
+      });
     }
 
     searchEditor(query, options) {

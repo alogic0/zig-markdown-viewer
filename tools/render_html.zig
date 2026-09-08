@@ -294,12 +294,8 @@ fn writeEnhancedCodeBlocks(html: []const u8, writer: *std.Io.Writer) !void {
         try writer.writeAll(html[start..end]);
 
         const pre_tag = html[start .. tag_end + 1];
-        if (attributeValue(pre_tag, "data-language")) |language| {
-            try writer.writeAll("<span class=\"zig-md-language\">");
-            try writer.writeAll(language);
-            try writer.writeAll("</span>");
-        }
-        try writer.writeAll("<button type=\"button\" class=\"zig-md-copy\">Copy</button></div>");
+        try @import("app_core").presentation.controlsEscaped(writer, attributeValue(pre_tag, "data-language") orelse "");
+        try writer.writeAll("</div>");
         cursor = end;
     }
     try writer.writeAll(html[cursor..]);

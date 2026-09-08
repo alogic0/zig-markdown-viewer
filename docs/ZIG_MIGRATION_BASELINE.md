@@ -327,3 +327,14 @@ and settings application. Chromium source coverage opens the real popup, changes
 a persisted setting, filters recent files and clears them through the coordinator.
 Editor/source/math browser checks and all Node tests pass; fresh-instance tests
 exercise message routing without previous application state.
+
+### Final contract and duplication cleanup (0.17.10)
+
+The combined renderer result uses a versioned 12-byte little-endian header with
+HTML/metadata lengths followed by UTF-8 HTML and heading JSON. HTML no longer needs
+JSON escaping/decoding. Named editor navigation resolves against the Zig command
+enum, removing the handwritten JS command-number table. Native/browser exports
+share code-control markup and filename cleanup, including browser-compatible Unicode
+whitespace rules. Raw-HTML heading labels retain their previous normalization.
+Native tests, all 81 Node tests, and Chromium editor/math tests pass. Renderer
+size is 910,198 bytes.

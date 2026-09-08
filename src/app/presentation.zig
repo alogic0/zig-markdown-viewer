@@ -1,5 +1,5 @@
 const std = @import("std");
-pub const Heading = struct { id: []const u8, label: []const u8, level: u8 };
+pub const Heading = struct { id: []const u8, label: []const u8, level: u8, raw: bool = false };
 pub const Input = struct { headings: []const Heading = &.{}, languages: []const []const u8 = &.{}, raw: ?[]const u8 = null };
 
 pub fn escape(out: *std.Io.Writer, value: []const u8) !void {
@@ -27,16 +27,24 @@ pub fn toc(out: *std.Io.Writer, headings: []const Heading) !void {
         try out.writeAll("<a href=\"#");
         try fragment(out, heading.id);
         try out.print("\" class=\"level-{d}\">", .{heading.level});
-        try escape(out, heading.label);
+        const label = if (heading.raw) @import("text.zig").trim(if (std.mem.startsWith(u8, heading.label, "#")) heading.label[1..] else heading.label) else heading.label;
+        try escape(out, label);
         try out.writeAll("</a>");
         count += 1;
     }
     if (count == 0) try out.writeAll("<p class=\"zig-md-toc-empty\">No headings</p>");
 }
 pub fn controls(out: *std.Io.Writer, language: []const u8) !void {
+    return writeControls(out, language, false);
+}
+/// Only for attributes extracted from trusted renderer output (already escaped).
+pub fn controlsEscaped(out: *std.Io.Writer, language: []const u8) !void {
+    return writeControls(out, language, true);
+}
+fn writeControls(out: *std.Io.Writer, language: []const u8, escaped: bool) !void {
     if (language.len != 0) {
         try out.writeAll("<span class=\"zig-md-language\">");
-        try escape(out, language);
+        if (escaped) try out.writeAll(language) else try escape(out, language);
         try out.writeAll("</span>");
     }
     try out.writeAll("<button type=\"button\" class=\"zig-md-copy\">Copy</button>");

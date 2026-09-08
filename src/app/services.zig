@@ -21,7 +21,7 @@ fn eq(a: []const u8, b: []const u8) bool {
 pub fn safeProtocol(protocol: []const u8) bool {
     return eq(protocol, "file:") or eq(protocol, "http:") or eq(protocol, "https:");
 }
-fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
+pub fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
     var out: std.Io.Writer.Allocating = .init(allocator);
     defer out.deinit();
     var invalid = false;
@@ -34,7 +34,7 @@ fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
             invalid = false;
         }
     }
-    return allocator.dupe(u8, std.mem.trim(u8, out.written(), " \t\r\n"));
+    return allocator.dupe(u8, @import("text.zig").trim(out.written()));
 }
 pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const event = string(value, "event");

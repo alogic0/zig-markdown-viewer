@@ -165,6 +165,20 @@ export fn editorSetSelection(anchor_utf16: u32, focus_utf16: u32) void {
 
 /// Applies one editor navigation command and collapses the selection at the
 /// resulting cursor position.
+export fn editorMoveNamed(length: u32) u32 {
+    if (length > input.len or length > 64) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    var name: [64]u8 = undefined;
+    for (input[0..length], name[0..length]) |byte, *target| target.* = if (byte == '-') '_' else byte;
+    const command = std.meta.stringToEnum(editor.Command, name[0..length]) orelse {
+        last_error = .invalid_input;
+        return 0;
+    };
+    return editorMove(@backingInt(command));
+}
+
 export fn editorMove(command_value: u32) u32 {
     last_error = .none;
     const command = std.enums.fromInt(editor.Command, command_value) orelse {
@@ -588,11 +602,12 @@ fn renderDocumentAlloc(gpa: std.mem.Allocator, source: []const u8) ![]u8 {
     defer gpa.free(html);
     var result: std.Io.Writer.Allocating = .init(gpa);
     errdefer result.deinit();
-    try result.writer.writeAll("{\"html\":");
-    try std.json.Stringify.value(html, .{}, &result.writer);
-    try result.writer.writeAll(",\"headings\":");
+    // ABI v1: three little-endian u32 values, then UTF-8 HTML and JSON metadata.
+    try result.writer.writeInt(u32, 1, .little);
+    try result.writer.writeInt(u32, @intCast(html.len), .little);
+    try result.writer.writeInt(u32, @intCast(metadata.written().len), .little);
+    try result.writer.writeAll(html);
     try result.writer.writeAll(metadata.written());
-    try result.writer.writeByte('}');
     return result.toOwnedSlice();
 }
 
@@ -2398,9 +2413,10 @@ test "experimental and unsupported dialect fences remain plain" {
 test "ordered heading metadata contains duplicate IDs and UTF-8 source spans" {
     const result = try renderDocumentAlloc(std.testing.allocator, "# Hello\n\n## Hello\n\n### 世\n");
     defer std.testing.allocator.free(result);
-    const parsed = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, result, .{});
+    const html_length = std.mem.readInt(u32, result[4..8], .little);
+    const parsed = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, result[12 + html_length ..], .{});
     defer parsed.deinit();
-    const items = parsed.value.object.get("headings").?.array.items;
+    const items = parsed.value.array.items;
     try std.testing.expectEqual(@as(usize, 3), items.len);
     try std.testing.expectEqualStrings("hello-2", items[1].object.get("id").?.string);
     try std.testing.expectEqual(@as(i64, 9), items[1].object.get("start").?.integer);

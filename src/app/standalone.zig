@@ -63,19 +63,8 @@ pub fn downloadName(allocator: std.mem.Allocator, input: []const u8) ![]u8 {
             break;
         }
     }
-    var out: std.Io.Writer.Allocating = .init(allocator);
-    defer out.deinit();
-    var invalid = false;
-    for (name) |byte| {
-        if (std.mem.indexOfScalar(u8, "\\/:*?\"<>|", byte) != null) {
-            if (!invalid) try out.writer.writeByte('-');
-            invalid = true;
-        } else {
-            try out.writer.writeByte(byte);
-            invalid = false;
-        }
-    }
-    const cleaned = std.mem.trim(u8, out.written(), " \t\r\n");
+    const cleaned = try @import("services.zig").cleanName(allocator, name);
+    defer allocator.free(cleaned);
     return std.fmt.allocPrint(allocator, "{s}.html", .{if (cleaned.len == 0) "markdown-document" else cleaned});
 }
 fn positive(value: std.json.Value, name: []const u8, fallback: f64) f64 {

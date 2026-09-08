@@ -195,7 +195,7 @@
       const record = metadata.get(heading.id);
       // Raw HTML headings have no parser metadata. Observe their browser text.
       return record && heading.querySelector('.zig-md-heading-anchor') ? record : {
-        id: heading.id, level: Number(heading.tagName.slice(1)), label: heading.textContent.trim(),
+        id: heading.id, level: Number(heading.tagName.slice(1)), label: heading.textContent, raw: true,
       };
     });
   }
