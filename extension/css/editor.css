@@ -35,9 +35,23 @@
   white-space: nowrap;
 }
 
-#zig-editor-state {
+.zig-editor-file-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+#zig-editor-directory {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--zig-md-muted);
+  font-size: 11px;
+}
+
+#zig-editor-state {
+  flex-shrink: 0;
   white-space: nowrap;
   color: var(--zig-md-muted);
   font-size: 11px;

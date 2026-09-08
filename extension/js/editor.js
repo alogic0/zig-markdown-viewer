@@ -72,7 +72,7 @@
 
   function documentModel() {
     const info = sourceInfo(state.sourceUrl);
-    return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: info.local, directoryPath: info.directoryPath,
+    return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: info.local, hasSource: !!info.sourceUrl, directoryPath: info.directoryPath,
       language: state.language, name: document.querySelector('#zig-editor-name').textContent });
   }
   function updateDocumentState() {
@@ -80,6 +80,9 @@
     const status = document.querySelector('#zig-editor-state');
     status.textContent = model.status;
     status.title = model.status;
+    const directory = document.querySelector('#zig-editor-directory');
+    directory.textContent = model.directoryPath;
+    directory.title = model.directoryPath;
     document.querySelector('#save-file').hidden = !model.canSave;
     status.classList.toggle('is-dirty', isDirty());
     document.title = model.title;

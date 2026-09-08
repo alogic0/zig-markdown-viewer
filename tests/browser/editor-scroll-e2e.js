@@ -39,7 +39,10 @@
     assert(!saveAsButton.hidden && saveAsButton.textContent === 'Save as', 'initial Save as control is missing');
     const fileUrl = new URL(new URL(location.href).searchParams.get('url'));
     const directory = decodeURIComponent(fileUrl.pathname.slice(0, fileUrl.pathname.lastIndexOf('/')) || '/');
-    assert(document.querySelector('#zig-editor-state').textContent === directory, 'toolbar did not show the document directory');
+    const directoryLabel = document.querySelector('#zig-editor-directory');
+    assert(directoryLabel.textContent === directory, 'toolbar did not show the document directory');
+    assert(document.querySelector('#zig-editor-state').textContent === 'Saved', 'initial document status was not Saved');
+    assert(document.querySelector('#zig-editor-state').parentElement === document.querySelector('#zig-editor-name').parentElement, 'save status is not beside the filename');
 
 
     source.value = '# Heading\n\n- **bold** and *emphasis* with `code` and [a link](https://example.test).\n';
@@ -430,7 +433,7 @@
       'substitution changed line-number alignment'
     );
     assert(
-      document.querySelector('#zig-editor-state').textContent === 'Unsaved changes',
+      document.querySelector('#zig-editor-state').textContent === 'Unsaved',
       'substitution did not mark the document dirty'
     );
     assert(preview.textContent.includes('TargetScroll'), 'substitution did not refresh preview');
@@ -524,11 +527,12 @@
     );
     assert(writtenSource === source.value, 'Ctrl+S did not write the edited source');
     assert(
-      document.querySelector('#zig-editor-state').textContent === 'Saved locally',
+      document.querySelector('#zig-editor-state').textContent === 'Saved',
       'successful original-file save did not clear the dirty state'
     );
 
     source.value += '\nSnapshot saved while typing';
+    assert(directoryLabel.textContent === directory && directoryLabel.title === directory, 'saving replaced the directory path');
     source.dispatchEvent(new Event('input', { bubbles: true }));
     const savingSnapshot = source.value;
     let finishSave;
@@ -540,8 +544,9 @@
     finishSave();
     await wait(25);
     assert(writtenSource === savingSnapshot, 'save did not write its captured document revision');
-    assert(document.querySelector('#zig-editor-state').textContent === 'Unsaved changes',
+    assert(document.querySelector('#zig-editor-state').textContent === 'Unsaved',
       'late save completion marked newer typing saved');
+    assert(directoryLabel.textContent === directory, 'editing replaced the directory path');
 
     document.title = 'editor-scroll-e2e: pass';
   }

@@ -41,6 +41,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Keep the source folder below the filename after saving and show Saved/Unsaved
+  beside the filename instead of replacing the folder with save status.
+
 - Highlight JavaScript inside HTML `<script>` blocks, including HTML editor
   source, fenced HTML examples, and HTML blocks within Markdown source.
 

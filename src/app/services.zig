@@ -106,12 +106,13 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
         const dirty = boolean(value, "dirty");
         const handle = boolean(value, "handle");
         const local = boolean(value, "local");
-        const status = if (dirty) "Unsaved changes" else if (handle) "Saved locally" else if (local) string(value, "directoryPath") else "Save As required";
+        const status = if (dirty or (!handle and !local and !boolean(value, "hasSource"))) "Unsaved" else "Saved";
         const language = if (eq(string(value, "language"), "html")) "HTML" else "Markdown";
         const title = try std.fmt.allocPrint(allocator, "{s}{s} · {s} Editor", .{ if (dirty) "● " else "", string(value, "name"), language });
         defer allocator.free(title);
         return std.json.Stringify.valueAlloc(allocator, .{
             .status = status,
+            .directoryPath = string(value, "directoryPath"),
             .canSave = handle,
             .title = title,
             .saveEffect = if (handle) "write" else if (local) "original" else "saveAs",
