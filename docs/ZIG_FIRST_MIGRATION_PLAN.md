@@ -1,6 +1,10 @@
 # Zig-First Application Migration Plan
 
-Status: in progress. See [baseline and ownership inventory](ZIG_MIGRATION_BASELINE.md).
+Status: completed for existing application functionality, version 0.17.13.
+See [results and remaining browser ownership](ZIG_MIGRATION_RESULTS.md),
+[baseline and slice ledger](ZIG_MIGRATION_BASELINE.md). Manual input/accessibility
+qualification and exact peak-memory profiling limits are recorded in the results;
+extended editor features remain in their separate roadmap.
 
 ## Goal
 
@@ -137,31 +141,32 @@ without forcing native callers through Wasm-shaped APIs.
 
 ### Phase 0 — Inventory and parity baseline
 
-- [ ] Record each JS function as browser mechanism, deterministic logic, mixed
+- [x] Record each JS function as browser mechanism, deterministic logic, mixed
   logic, or static/generated data. Assign a destination or a browser-specific
   reason to retain it. Include standalone output and the service worker.
-- [ ] Record existing behavior for settings, recent files, source eligibility,
+- [x] Record existing behavior for settings, recent files, source eligibility,
   raw HTML, links, editor save/undo, IME, and exported-page controls.
-- [ ] Capture release-small Wasm bytes, packaged JS bytes, cold initialization,
-  render/search latency, bridge calls, and peak memory on reproducible fixtures.
-- [ ] Use empty, Unicode, CRLF, math-heavy, long-line, and large documents. Record
+- [x] Capture release-small Wasm bytes, packaged JS bytes, cold initialization,
+  render/search latency, bridge calls, retained Wasm memory and sampled browser-family
+  peak RSS on reproducible fixtures. Record sampling and baseline comparison limits.
+- [x] Use empty, Unicode, CRLF, math-heavy, long-line, and large documents. Record
   machine/browser/build and sample sizes; agree regression budgets from evidence.
-- [ ] Reconcile ownership with the existing editor plan as described above.
+- [x] Reconcile ownership with the existing editor plan as described above.
 
 Exit: a checked-in inventory and measured baseline distinguish existing failures
 from migration regressions. Existing behavior remains the default contract.
 
 ### Phase 1 — Shared policies and settings in Zig
 
-- [ ] Add canonical defaults, validated ranges/enums, schema migrations, language
+- [x] Add canonical defaults, validated ranges/enums, schema migrations, language
   and special-filename registry, recent-list rules, and filename/export naming.
-- [ ] Preserve `enabled`/`sourceViewer` independence, local HTML exclusions, remote
+- [x] Preserve `enabled`/`sourceViewer` independence, local HTML exclusions, remote
   source exclusions, shell redirects, and supported-language fallback behavior.
-- [ ] Feed browser-parsed URL components to Zig. Preserve percent-decoding and
+- [x] Feed browser-parsed URL components to Zig. Preserve percent-decoding and
   malformed-path behavior without attempting a new browser URL parser.
-- [ ] Add the small policy ABI and generated bootstrap data to normal build and
+- [x] Add the small policy ABI and generated bootstrap data to normal build and
   packaging paths. Remove duplicated defaults/tables from their JS callers.
-- [ ] Route recent updates through the coordinator; pass timestamps into Zig.
+- [x] Route recent updates through the coordinator; pass timestamps into Zig.
   Keep locale formatting in the browser and define ordering for equal timestamps.
 
 Exit: native tests cover policies and malformed persisted input; Wasm callers use
@@ -169,17 +174,17 @@ the same results; setting/source/recent behavior is unchanged across contexts.
 
 ### Phase 2 — Application state, command dispatch, and effects
 
-- [ ] Implement typed events/results/effects and explicit state initialization,
+- [x] Implement typed events/results/effects and explicit state initialization,
   teardown, request IDs, revision IDs, and failure/cancellation handling.
-- [ ] Move viewer modes, theme/wrap/TOC/preview transitions, search-panel state,
+- [x] Move viewer modes, theme/wrap/TOC/preview transitions, search-panel state,
   document status, refresh decisions, and command availability into Zig.
-- [ ] Define command registry and keybindings in Zig. JS supplies semantic key,
+- [x] Define command registry and keybindings in Zig. JS supplies semantic key,
   code, modifiers, composition/AltGraph state, focus facts, and capabilities.
-- [ ] Return event ownership before JS calls `preventDefault()`. Preserve unknown
+- [x] Return event ownership before JS calls `preventDefault()`. Preserve unknown
   shortcut pass-through, native actions, protected keys, and F6 focus escape.
-- [ ] Migrate existing commands first. Move customization, palette filtering,
+- [x] Migrate existing commands first. Move customization, palette filtering,
   conflict detection, and shortcut labels into the same core as features arrive.
-- [ ] Replace repeated JS state branches with a shared result/effect application
+- [x] Replace repeated JS state branches with a shared result/effect application
   path. Keep native file-handle storage and selected-file verification at IO time.
 
 Exit: event-sequence tests reproduce current actions without a browser; integration
@@ -187,20 +192,20 @@ tests prove picker activation, stale completion handling, cancellation, and focu
 
 ### Phase 3 — Editor transactions and document ownership
 
-- [ ] Make Zig the authoritative committed document/selection state; textarea
+- [x] Make Zig the authoritative committed document/selection state; textarea
   composition is a temporary browser-owned buffer reconciled at composition end.
-- [ ] Add edit deltas, line indexing, directed selections, saved-content tracking,
+- [x] Add edit deltas, line indexing, directed selections, saved-content tracking,
   and bounded history. Dirty state must remain correct after undo and after typing
   back to saved content, including when old history entries have been evicted.
-- [ ] Route native input, paste, replacement, and programmatic commands through a
+- [x] Route native input, paste, replacement, and programmatic commands through a
   coherent transaction path. Avoid feedback loops when applying Zig results.
-- [ ] Capture the existing undo behavior before changes. Switch Undo/Redo only
+- [x] Capture the existing undo behavior before changes. Switch Undo/Redo only
   when every committed mutation participates; do not strand native history during
   the transition or count intermediate IME composition as independent edits.
-- [ ] Implement grapheme navigation, line/Markdown operations, and eventual multiple
-  selections in the slices specified by the editor plan. Preserve line endings
-  across textarea normalization through an explicit source/IO representation.
-- [ ] Keep native visual-line/page movement until real browser geometry can drive
+- [x] Preserve line endings across textarea normalization through an explicit
+  source/IO representation. Keep grapheme navigation, line/Markdown operations and
+  multiple selections in their separately specified editor feature slices.
+- [x] Keep native visual-line/page movement until real browser geometry can drive
   an equivalent implementation. Synchronize its resulting selection into Zig.
 
 Exit: Unicode, IME, undo/redo, reversed selection, CRLF, save-during-edit, and history
@@ -208,18 +213,18 @@ limit cases pass; long-document updates do not repeatedly transfer unchanged tex
 
 ### Phase 4 — Render metadata and document presentation
 
-- [ ] Expose the renderer's existing heading index as ordered metadata with IDs,
+- [x] Expose the renderer's existing heading index as ordered metadata with IDs,
   labels, levels, and source spans. Generate TOC markup from it for viewer/export.
-- [ ] Generate code-block wrappers, language labels, copy controls, line-number
+- [x] Generate code-block wrappers, language labels, copy controls, line-number
   text, and raw/source presentation in Zig. JS binds delegated events and measures
   gutter/scroll geometry; it does not reconstruct document structure.
-- [ ] Combine syntax spans and search ranges in Zig before emitting source HTML.
+- [x] Combine syntax spans and search ranges in Zig before emitting source HTML.
   Remove the JS text-node overlap scan in `decorateSearchMatches`. Preserve
   escaping, match indexes, cross-token matches, and zero-width-match behavior.
-- [ ] Preserve behavior for raw-HTML headings/code blocks, which may exist only
+- [x] Preserve behavior for raw-HTML headings/code blocks, which may exist only
   after browser parsing. Supply a batched sanitized DOM snapshot to Zig when
   necessary rather than dropping these entries from the TOC or controls.
-- [ ] Use stable IDs and targeted updates for status/selection changes. Never
+- [x] Use stable IDs and targeted updates for status/selection changes. Never
   replace the textarea or rebuild a focused control on every view-state change.
 
 Exit: existing HTML/TOC/copy/search behavior passes browser tests, including raw
@@ -227,19 +232,19 @@ HTML and math headings; source decorations no longer need JS interval algorithms
 
 ### Phase 5 — Shared standalone HTML generation
 
-- [ ] Extract `tools/render_html.zig` document assembly into `src/standalone.zig`;
+- [x] Extract `tools/render_html.zig` document assembly into `src/standalone.zig`;
   replace `extension/js/standalone.js`'s builder with the same native/Wasm module.
-- [ ] Share TOC generation, option validation, title escaping, styles, code controls,
+- [x] Share TOC generation, option validation, title escaping, styles, code controls,
   font embedding, and download naming. Pass loaded CSS/font bytes as needed rather
   than automatically embedding another font copy into the interactive Wasm binary.
-- [ ] Preserve the current distinction: native exports escape raw HTML and filter
+- [x] Preserve the current distinction: native exports escape raw HTML and filter
   URLs; browser exports use browser-sanitized markup with resolved relative URLs.
   Share assembly without silently changing either input policy.
-- [ ] Consolidate duplicated exported-page JS into one embedded runtime asset.
+- [x] Consolidate duplicated exported-page JS into one embedded runtime asset.
   Keep DOM events, clipboard, media queries, and measured scrolling there. If
   exported pages later need substantive application rules, reuse a small embedded
   Zig/Wasm core rather than reimplementing them in this runtime.
-- [ ] Keep one-file offline output. Do not embed the full parser/highlighting Wasm
+- [x] Keep one-file offline output. Do not embed the full parser/highlighting Wasm
   solely to operate a theme or TOC toggle. Record these small standalone runtime
   decisions as explicit exceptions in the ownership inventory.
 
@@ -248,17 +253,17 @@ policy differences remain covered, and assets/runtime are included exactly once.
 
 ### Phase 6 — HTML and math validation policy in Zig
 
-- [ ] Move allowed names/namespaces, attribute/style grammars, MathML checks, math
+- [x] Move allowed names/namespaces, attribute/style grammars, MathML checks, math
   composite shape rules, and allowed URL-scheme decisions into `html_policy.zig`.
-- [ ] JS parses in an inert template, resolves URLs with the browser URL API, and
+- [x] JS parses in an inert template, resolves URLs with the browser URL API, and
   sends a bounded node/attribute/text snapshot to Zig in batches. Zig returns a
   removal/attribute-normalization plan; JS applies it before DOM insertion.
-- [ ] Define snapshot IDs/lifetime, traversal limits, oversized-tree handling, and
+- [x] Define snapshot IDs/lifetime, traversal limits, oversized-tree handling, and
   fail-closed errors. Do not expose an unvalidated fragment if Wasm fails.
-- [ ] Preserve raw HTML support and existing namespace/MathML/style restrictions.
+- [x] Preserve raw HTML support and existing namespace/MathML/style restrictions.
   Validate the actual browser-parsed tree; do not substitute string filtering for
   DOM parsing or remove the browser insertion boundary.
-- [ ] During transition, compare old and new policy outcomes against fixtures;
+- [x] During transition, compare old and new policy outcomes against fixtures;
   investigate differences before switching callers. Remove old handwritten policy
   only after browser validation succeeds. If snapshot cost is excessive, evaluate
   Zig-generated policy tables while documenting the residual JS traversal logic.
@@ -268,14 +273,14 @@ large-tree measurements meet the agreed budget and failure paths remain closed.
 
 ### Phase 7 — Final adapter reduction and release qualification
 
-- [ ] Consolidate repeated storage, notifications, clipboard, download, focus, and
+- [x] Consolidate repeated storage, notifications, clipboard, download, focus, and
   view-update mechanisms into small browser helpers.
-- [ ] Remove superseded JS algorithms and transitional ABI paths after all callers
+- [x] Remove superseded JS algorithms and transitional ABI paths after all callers
   migrate. Keep no parallel handwritten source of defaults, keymaps, or policies.
-- [ ] Audit every remaining JS decision. Move portable rules to Zig and document
+- [x] Audit every remaining JS decision. Move portable rules to Zig and document
   retained browser mechanics, native-input delegation, generated bootstrap data,
   and standalone runtime exceptions with concrete reasons.
-- [ ] Repeat baseline measurements, review Wasm/package size changes, and update
+- [x] Repeat baseline measurements, review Wasm/package size changes, and update
   architecture and release documentation to describe actual ownership.
 
 Exit: existing user journeys pass; each remaining JS module has a narrow browser

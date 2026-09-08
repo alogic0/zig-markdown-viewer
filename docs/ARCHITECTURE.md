@@ -6,7 +6,8 @@ Chrome developer text file
         v                                  v
 content script                  in-place source content script
         |                                  |
-        +------------ settings/history ----+---- chrome.storage.local
+        +---- app.wasm: policy/state -------+---- chrome.storage.local
+                         |                        (serialized recent writes)
         |                                  |
         +----------------+-----------------+
                          v
@@ -25,16 +26,17 @@ The editor keeps source changes in an accessible textarea mirrored over Zig/Wasm
 Markdown source highlighting. HTML spans identified by the Markdown backend are
 also passed to the HTML backend for tag, attribute, string, and comment colors;
 their byte offsets are mapped back into the original source before escaping.
-The same WebAssembly module owns an editor source
-snapshot, UTF-8 cursor/selection state, Unicode word classification, and
-navigation and editing commands. It also compiles literal and regular-expression
+The renderer WebAssembly module owns committed editor source, directed selection,
+saved source/newline metadata, bounded history, a line/sparse UTF-16 index, Unicode
+word classification, navigation and editing commands. Normal native input enters as
+deltas; composition and unsupported input reconcile as one committed snapshot. It also compiles literal and regular-expression
 searches,
 applies Unicode case and whole-word options, returns bounded UTF-16 match
 ranges, and substitutes literal UTF-8 replacement text through the Wasm ABI.
 The regex parser, HIR, NFA, and VM are vendored under `src/zigrep_regex` with
 their original MIT license. JavaScript is the browser adapter: it intercepts
-`Ctrl/Command+F` and `Ctrl/Command+H`, presents accessible controls, decorates
-match ranges over the source highlighting, synchronizes the native textarea's
+`Ctrl/Command+F` and `Ctrl/Command+H`, presents accessible controls, inserts syntax/search markup composed in Zig,
+synchronizes the native textarea's
 selection, preserves IME behavior, renders the live preview through the shared
 sanitizer, keeps the presentation-only line-number gutter aligned with the
 native textarea, and obtains a writable file handle only through an explicit
@@ -44,8 +46,8 @@ selected file's name and unchanged contents, and then overwrites it. The picker
 remembers its last directory because Chromium cannot derive a writable directory
 handle from a `file:` URL. Remote and new documents require **Save As**.
 
-The planned contextual command registry, default keymap, customization model, and
-incremental implementation are defined in
+The current Zig command registry implements the existing shortcuts. Extended keymaps,
+customization and further editor features are defined in
 [Editor keybindings and command architecture](EDITOR_KEYBINDINGS_PLAN.md).
 
 ## Local project boundaries
@@ -84,10 +86,26 @@ The registry and promotion requirements are defined in
 
 ## WebAssembly ABI
 
-The content script allocates UTF-8 source with `allocateSource`, writes into
-exported memory, calls `renderMarkdown`, reads `renderedLength` bytes, and then
-calls `releaseSource`. The renderer owns its output until the next render or
-`releaseOutput`.
+The content script allocates UTF-8 source with `allocateSource` and calls
+`renderMarkdownDocument`. Its output starts with three little-endian u32 values:
+ABI version 1, HTML byte length and metadata byte length. UTF-8 HTML then ordered
+heading JSON follow. Heading records contain ID, label, level and half-open source
+byte spans. JavaScript decodes the result before `releaseSource`; output remains
+owned by the renderer until the next output operation or `releaseOutput`. The older
+`renderMarkdown` entry point remains compatible with existing scalar ABI consumers.
+
+Editor search returns one `editorSearchSnapshot`: six little-endian u32 fields
+(version, count, active index, truncation flag, selection start, selection end),
+then count UTF-16 start/end u32 pairs. `0xffffffff` means no active match. Source,
+line-number and file-content outputs share the explicit renderer output lifetime.
+
+`app.wasm` ABI version 1 accepts UTF-8 JSON through `appAllocate`/`appDispatch` and
+returns UTF-8 JSON, with explicit status/output length and `appRelease` ownership.
+Inputs are bounded to 8 MiB. Operations 1–7 cover settings, file registry, redirect,
+recent policy, commands, view transitions and request lifecycle; 8–10 presentation/
+standalone/naming; 11–14 tree/MathML/visual/glyph policy; 15–16 UI and message effects.
+No native Zig struct layout crosses either ABI. Memory views are reacquired after
+calls that can grow memory. `browser.js` shares browser mechanisms across pages.
 
 The source content script uses the same buffer with the registered language
 bytes first and source bytes second, then calls `renderSource`. That entry point
@@ -113,8 +131,11 @@ and resource-limit validation. All declaration fences are hidden only when the
 complete table is valid; otherwise the table is disabled and the fences render
 as ordinary code.
 
-Raw HTML is preserved by the syntax renderer for source fidelity, then filtered
-in the content script before any nodes enter the live page. Scripts, embedded
+Raw HTML is preserved by the syntax renderer for source fidelity. The browser
+parses an inert template and sends one bounded node/attribute/text snapshot plus
+browser-resolved URL facts to Zig. Zig returns a mutation plan, applied before any
+nodes enter the live page. Snapshot IDs live only for that synchronous operation;
+invalid parents, excessive depth/size and core failures expose no fragment. Scripts, embedded
 documents, active media, forms, unsafe URL schemes, event handlers, and active
 attributes are removed. MathML is accepted only when its namespace, element
 tree, root metadata, and the exact fixed attribute values emitted for spacing,
@@ -129,11 +150,10 @@ position offsets, and exact glyph font scales. Ordinary glyph text is limited
 to the metric set's reviewed Unicode ranges; font-internal stretchy variants
 are limited to Plane 15 private-use scalars mapped by the packaged WOFF2 font.
 
-Standalone export runs the source through the same renderer and sanitizer. The
-content script then serializes the safe document, current layout settings,
-table of contents, viewer stylesheets, packaged math font as a data URL, and a
-small interaction script into one HTML file. The native standalone tool embeds
-the same assets. The exported controls can toggle the contents sidebar and
+Standalone export runs the source through the same renderer and sanitizer. The browser supplies sanitized markup and loaded CSS/font bytes to the shared
+`src/app/standalone.zig` builder. The native tool uses the same assembly and TOC/code
+controls, while escaping raw HTML and validating URLs before assembly. One
+`standalone-runtime.js` asset supplies the exported-page interactions. The exported controls can toggle the contents sidebar and
 light/dark theme. Images remain resolved links; extension code and WebAssembly
 are not included in the exported page.
 
@@ -166,9 +186,19 @@ The repeatable equal-scale HTML/MathML screenshot procedure is documented in
 [`MATH_VISUAL_COMPARISON.md`](MATH_VISUAL_COMPARISON.md). Use it instead of
 comparing interactive browser tabs whose page zoom levels may differ.
 
-## Zig application migration
+## Zig application ownership
 
-The [migration plan](ZIG_FIRST_MIGRATION_PLAN.md) moves application policies, state,
-commands, document presentation and validation into shared native/Wasm Zig modules.
-See the [baseline inventory](ZIG_MIGRATION_BASELINE.md) for current ownership and
-measurement limits. Browser objects and native input remain in JavaScript adapters.
+The migration is complete for existing behavior; see
+[results and remaining browser functions](ZIG_MIGRATION_RESULTS.md).
+`src/app` owns deterministic settings, file/recent policy, command resolution,
+viewer/search transitions, request IDs, portable action decisions, presentation,
+standalone assembly and HTML/math validation. Popup and service worker load only
+the small application core. Viewer/editor also load the renderer core; browser
+objects stay in JavaScript. The service worker serializes recent storage updates.
+Captured file contents/newlines identify saved revisions, while request tokens
+reject completions after a new document or superseding operation.
+
+Editor source/highlighting containers are stable. Native textarea scrollbars and
+the highlight overlay share viewport dimensions, preserving caret and selection
+alignment at document boundaries. Native visual navigation, real IME and browser
+accessibility mechanics remain browser-owned.

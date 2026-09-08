@@ -7,6 +7,13 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- A small Zig application Wasm core for shared settings, file/recent policies,
+  command resolution, view state, request tokens and browser effect decisions.
+- Zig-owned editor undo/redo, saved-content tracking, mixed-line-ending preservation,
+  native edit deltas and indexed Unicode offsets, including dense long-line searches.
+- Shared Zig TOC/code-control/standalone assembly and batched browser-parsed HTML,
+  MathML and visual-math validation with fail-closed limits.
+
 - An experimental Markdown editor with local open/save, live sanitized preview,
   and guarded return to the originating viewer tab.
 - Zig/Wasm Markdown source highlighting behind the editor's accessible textarea.

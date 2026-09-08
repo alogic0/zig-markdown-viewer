@@ -362,3 +362,17 @@ loading, the renderer plus inert-DOM validation pipeline, regex search and retai
 Wasm memory on all six fixtures. It records Linux browser-process-family RSS and
 summed live-process high-water marks, explicitly not a simultaneous peak-RSS claim.
 Native and Chromium editor checks pass. Renderer is 911,131 bytes (+363 bytes).
+
+### Release qualification and package contract (0.17.13)
+
+The package validator now requires `app.wasm` as well as `renderer.wasm`; native
+coverage rejects an otherwise valid archive missing the application core. The
+completed plan, final function ownership audit, Node/browser raw measurements and
+qualification limits are recorded in `ZIG_MIGRATION_RESULTS.md`. Linux browser
+process-family RSS is sampled every 20 ms, with shared-page/sampling limits stated.
+
+The pinned native/Node/Chromium gates, project-owned formatting, JS syntax checks
+and ZIP integrity pass. Four unchanged vendored regex files remain outside the
+project-owned formatting result. Repeated package builds produce the same ZIP.
+Version 0.17.13 SHA-256:
+`c9c45b3441192f9fe3c2aad2e8279e10b6144949565b85a30ed065009071a52d`.

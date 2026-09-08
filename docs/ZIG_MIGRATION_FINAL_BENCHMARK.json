@@ -1,0 +1,191 @@
+{
+  "runtime": "v20.20.0",
+  "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+  "platform": "linux 7.0.0-30-generic",
+  "samples": 5,
+  "wasm_bytes": 911131,
+  "js_bytes": 89710,
+  "instantiate_ms": [
+    1.6126329999999989,
+    1.246537,
+    1.1018849999999993,
+    0.8237799999999993,
+    0.890941999999999
+  ],
+  "measurements": {
+    "empty": {
+      "input_bytes": 0,
+      "render_ms": [
+        1.2137729999999998,
+        0.015820999999998975,
+        0.006883000000001971,
+        0.006292999999999438,
+        0.005330000000000723
+      ],
+      "search_ms": [
+        1.4812450000000013,
+        0.218907999999999,
+        0.16551399999999816,
+        0.1750620000000005,
+        0.11357199999999779
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1
+      },
+      "wasm_memory_bytes": 1703936
+    },
+    "unicode": {
+      "input_bytes": 2950,
+      "render_ms": [
+        0.9586749999999995,
+        0.38830899999999957,
+        0.45253499999999747,
+        0.41178500000000184,
+        0.4643179999999987
+      ],
+      "search_ms": [
+        0.5046560000000007,
+        0.44844600000000057,
+        0.5032840000000007,
+        0.5108089999999983,
+        0.5102970000000013
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 2162688
+    },
+    "crlf": {
+      "input_bytes": 1550,
+      "render_ms": [
+        0.4160640000000022,
+        0.34622699999999895,
+        0.3558960000000013,
+        0.3050959999999989,
+        0.2975619999999992
+      ],
+      "search_ms": [
+        0.7372019999999999,
+        0.6223060000000018,
+        0.5906750000000045,
+        0.5164600000000021,
+        0.5156279999999995
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 2162688
+    },
+    "math": {
+      "input_bytes": 4600,
+      "render_ms": [
+        2.7087060000000065,
+        1.6282440000000022,
+        1.4464579999999998,
+        1.1519019999999998,
+        1.100272000000004
+      ],
+      "search_ms": [
+        1.185538000000001,
+        1.1281159999999986,
+        0.897705000000002,
+        0.7600160000000002,
+        0.6910710000000009
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 2293760
+    },
+    "long_line": {
+      "input_bytes": 50008,
+      "render_ms": [
+        2.0458989999999986,
+        1.5255329999999958,
+        1.5128679999999974,
+        1.4930789999999945,
+        1.5115750000000077
+      ],
+      "search_ms": [
+        5.917608999999999,
+        6.017674999999997,
+        6.065337999999997,
+        5.997595000000004,
+        6.079976000000002
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 3670016
+    },
+    "large": {
+      "input_bytes": 48000,
+      "render_ms": [
+        5.8250989999999945,
+        5.031165999999999,
+        4.862987000000004,
+        4.662546000000006,
+        4.760116000000011
+      ],
+      "search_ms": [
+        7.089560000000006,
+        7.161981999999995,
+        7.160779000000005,
+        6.839492000000007,
+        6.820915000000014
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdownDocument": 1,
+        "errorCode": 2,
+        "renderedLength": 2,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchSnapshot": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 4980736
+    }
+  },
+  "memory_note": "Observed retained linear memory after each fixture; not process peak RSS. Instantiation includes engine cache effects."
+}

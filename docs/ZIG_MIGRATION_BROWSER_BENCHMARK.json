@@ -1,0 +1,360 @@
+{
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36",
+  "samples": 5,
+  "cold_app_load_ms": 20.59999990463257,
+  "cold_renderer_load_ms": 19.5,
+  "measurements": {
+    "empty": {
+      "pipeline_ms": [
+        4.1000001430511475,
+        0.2999999523162842,
+        0,
+        2.0999999046325684,
+        0.09999990463256836
+      ],
+      "search_ms": [
+        3.200000047683716,
+        0.8000001907348633,
+        0.5999999046325684,
+        0.9000000953674316,
+        0.8999998569488525
+      ],
+      "app_memory_bytes": 1507328,
+      "renderer_memory_bytes": 1900544
+    },
+    "unicode": {
+      "pipeline_ms": [
+        11.600000143051147,
+        5.200000047683716,
+        4.599999904632568,
+        3.299999952316284,
+        4
+      ],
+      "search_ms": [
+        3,
+        1.7999999523162842,
+        2.200000047683716,
+        1.2999999523162842,
+        1.3000001907348633
+      ],
+      "app_memory_bytes": 2228224,
+      "renderer_memory_bytes": 2228224
+    },
+    "crlf": {
+      "pipeline_ms": [
+        4,
+        2.5999999046325684,
+        2.5999999046325684,
+        2.799999952316284,
+        3.700000047683716
+      ],
+      "search_ms": [
+        1.3999998569488525,
+        2.200000047683716,
+        1.2000000476837158,
+        1.3000001907348633,
+        1.5999999046325684
+      ],
+      "app_memory_bytes": 2555904,
+      "renderer_memory_bytes": 2228224
+    },
+    "math": {
+      "pipeline_ms": [
+        22.299999952316284,
+        17,
+        14.300000190734863,
+        14.200000047683716,
+        14.5
+      ],
+      "search_ms": [
+        2,
+        2,
+        1.7999999523162842,
+        1.5999999046325684,
+        1.7999999523162842
+      ],
+      "app_memory_bytes": 7536640,
+      "renderer_memory_bytes": 2359296
+    },
+    "long_line": {
+      "pipeline_ms": [
+        2.6000001430511475,
+        2.1000001430511475,
+        2.299999952316284,
+        2.200000047683716,
+        2.299999952316284
+      ],
+      "search_ms": [
+        17.40000009536743,
+        16.799999952316284,
+        16.5,
+        16.899999856948853,
+        16.5
+      ],
+      "app_memory_bytes": 7667712,
+      "renderer_memory_bytes": 4456448
+    },
+    "large": {
+      "pipeline_ms": [
+        50.60000014305115,
+        50.09999990463257,
+        47.799999952316284,
+        51,
+        47.59999990463257
+      ],
+      "search_ms": [
+        12.5,
+        12.200000047683716,
+        12,
+        12.200000047683716,
+        12.299999952316284
+      ],
+      "app_memory_bytes": 17104896,
+      "renderer_memory_bytes": 4980736
+    }
+  },
+  "note": "First page-context file fetch/instantiate; OS cache may be warm. Pipeline includes renderer, inert DOM parse, snapshot, Zig validation and mutation. Excludes visible layout.",
+  "browser_process_memory_samples": {
+    "sampled_peak_resident_bytes": 1257644032,
+    "sample_interval_ms": 20,
+    "samples": [
+      {
+        "elapsed_ms": 0.59,
+        "resident_bytes": 38178816,
+        "processes": 3
+      },
+      {
+        "elapsed_ms": 22.63,
+        "resident_bytes": 85168128,
+        "processes": 5
+      },
+      {
+        "elapsed_ms": 43.31,
+        "resident_bytes": 224890880,
+        "processes": 5
+      },
+      {
+        "elapsed_ms": 64.14,
+        "resident_bytes": 325525504,
+        "processes": 6
+      },
+      {
+        "elapsed_ms": 84.94,
+        "resident_bytes": 368132096,
+        "processes": 6
+      },
+      {
+        "elapsed_ms": 105.6,
+        "resident_bytes": 368148480,
+        "processes": 6
+      },
+      {
+        "elapsed_ms": 126.21,
+        "resident_bytes": 464109568,
+        "processes": 7
+      },
+      {
+        "elapsed_ms": 146.97,
+        "resident_bytes": 523640832,
+        "processes": 8
+      },
+      {
+        "elapsed_ms": 167.85,
+        "resident_bytes": 687108096,
+        "processes": 10
+      },
+      {
+        "elapsed_ms": 188.77,
+        "resident_bytes": 799662080,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 209.81,
+        "resident_bytes": 908005376,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 231.29,
+        "resident_bytes": 937889792,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 252.49,
+        "resident_bytes": 1041690624,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 273.61,
+        "resident_bytes": 1084010496,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 295.45,
+        "resident_bytes": 1104932864,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 316.47,
+        "resident_bytes": 1120477184,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 337.66,
+        "resident_bytes": 1131397120,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 359.17,
+        "resident_bytes": 1145974784,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 380.2,
+        "resident_bytes": 1154166784,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 401.19,
+        "resident_bytes": 1171202048,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 422.11,
+        "resident_bytes": 1185845248,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 442.87,
+        "resident_bytes": 1187217408,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 463.84,
+        "resident_bytes": 1189654528,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 484.77,
+        "resident_bytes": 1192153088,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 505.77,
+        "resident_bytes": 1195892736,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 527.02,
+        "resident_bytes": 1196830720,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 547.78,
+        "resident_bytes": 1197563904,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 568.57,
+        "resident_bytes": 1198440448,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 589.37,
+        "resident_bytes": 1199226880,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 610.29,
+        "resident_bytes": 1199980544,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 631.06,
+        "resident_bytes": 1204584448,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 652.06,
+        "resident_bytes": 1212801024,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 672.86,
+        "resident_bytes": 1218990080,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 693.82,
+        "resident_bytes": 1220104192,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 714.65,
+        "resident_bytes": 1233485824,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 735.46,
+        "resident_bytes": 1229873152,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 756.44,
+        "resident_bytes": 1230147584,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 777.47,
+        "resident_bytes": 1239965696,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 798.49,
+        "resident_bytes": 1240449024,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 819.57,
+        "resident_bytes": 1240592384,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 840.78,
+        "resident_bytes": 1245851648,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 861.71,
+        "resident_bytes": 1247825920,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 882.72,
+        "resident_bytes": 1247895552,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 903.84,
+        "resident_bytes": 1253474304,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 924.79,
+        "resident_bytes": 1257578496,
+        "processes": 12
+      },
+      {
+        "elapsed_ms": 945.75,
+        "resident_bytes": 1257644032,
+        "processes": 12
+      }
+    ],
+    "note": "Summed /proc VmRSS for the live Chromium process family; shared pages count per process. Sampling may miss shorter peaks."
+  },
+  "browser_process_family": {
+    "processes": 12,
+    "resident_bytes_at_end": 1262133248,
+    "sum_live_process_high_water_bytes": 1265410048,
+    "note": "Linux /proc for the isolated browser family. Sum of live-process high-water marks is not simultaneous peak RSS; exited processes are excluded."
+  }
+}

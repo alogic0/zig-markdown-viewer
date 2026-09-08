@@ -1,0 +1,247 @@
+{
+  "app.js": {
+    "functions": [
+      "load",
+      "constructor",
+      "call",
+      "ui",
+      "message",
+      "presentation",
+      "settings",
+      "command",
+      "transition",
+      "begin",
+      "current",
+      "invalidate",
+      "language",
+      "redirect",
+      "recent"
+    ],
+    "retained_reason": "Wasm JSON encoding, output ownership and typed operation wrappers. Browser Unicode lowercase/trim supplies existing recent-search semantics without another Unicode database."
+  },
+  "background.js": {
+    "functions": [
+      "configureShellRedirect",
+      "updateRecent",
+      "getCore",
+      "routeMessage",
+      "executeMessage",
+      "openEditor",
+      "closeEditor",
+      "fetchDocument"
+    ],
+    "retained_reason": "Synchronous service-worker registration, promise serialization of storage and redirect IO, tab/file fetch APIs and error delivery. Zig services decide message routes and request descriptors; registry/settings/recent policy come from the same core."
+  },
+  "browser.js": {
+    "functions": [
+      "storageGet",
+      "storageSet",
+      "send",
+      "url",
+      "notify",
+      "applySettings",
+      "download"
+    ],
+    "retained_reason": "Chrome storage/messages, DOM notifications and settings projection, browser URL parsing/decoding, Blob downloads and browser resource lifetime."
+  },
+  "content.js": {
+    "functions": [
+      "transition",
+      "fileName",
+      "extractSource",
+      "fetchSource",
+      "setFavicon",
+      "sanitize",
+      "buildShell",
+      "openEditor",
+      "applySettings",
+      "cycleTheme",
+      "renderCurrent",
+      "enhanceCodeBlocks",
+      "headingSnapshot",
+      "standaloneTocHtml",
+      "closeMobileToc",
+      "exportStyles",
+      "downloadStandalone",
+      "buildToc",
+      "updateScrollButton",
+      "updateActiveTocLink",
+      "updateScrollState",
+      "saveRecent",
+      "startAutoRefresh",
+      "refreshSource",
+      "restoreRawDocument",
+      "initialize"
+    ],
+    "retained_reason": "Page-source extraction, shell construction and event wiring, CSS/font loading, browser-parsed heading/code snapshots, applying Zig markup/view state, clipboard, timers and request completion checks. Scroll/active-TOC selection uses measured rectangles. Static toolbar icons and short control labels stay with DOM projection."
+  },
+  "editor.js": {
+    "functions": [
+      "sourceInfo",
+      "sourceFileName",
+      "fileName",
+      "fetchSource",
+      "isDirty",
+      "hasLocalSource",
+      "documentModel",
+      "updateDocumentState",
+      "setPreviewVisible",
+      "textareaSelection",
+      "revealSourceOffset",
+      "revealActiveSearchMatch",
+      "selectSourceRange",
+      "renderNow",
+      "syncSourceScroll",
+      "syncSourceFocus",
+      "renderLineNumbers",
+      "syncPairedScroll",
+      "handleSourceScroll",
+      "handlePreviewScroll",
+      "updateActiveSearchHighlights",
+      "searchOptions",
+      "updateSearchStatus",
+      "resetSearchState",
+      "updateSearch",
+      "moveSearch",
+      "substitute",
+      "setReplacementOpen",
+      "openSearch",
+      "closeSearch",
+      "renderSourceHighlight",
+      "scheduleRender",
+      "setDocument",
+      "markdownPickerOptions",
+      "chooseFileToOpen",
+      "requestOpenFile",
+      "writeFile",
+      "writeFileSnapshot",
+      "saveAs",
+      "saveOriginal",
+      "save",
+      "returnToViewer",
+      "requestReturnToViewer",
+      "handleGlobalKeydown",
+      "cycleTheme",
+      "commitNativeInput",
+      "restoreHistory",
+      "bindActions",
+      "initialize"
+    ],
+    "retained_reason": "Native textarea/input/composition/selection observation, applying Zig source/history/search/status results, live DOM validation, measured overlay/gutter/paired scrolling, debouncing, focus/dialogs and writable file handles. Name/content verification remains at actual file IO; promise queues serialize writes. Short labels project Zig flags. Native visual navigation stays with Chromium."
+  },
+  "html-math-policy.js": {
+    "functions": [
+      "initialize",
+      "allowsElement",
+      "allowsTree",
+      "allowsGlyphText",
+      "allowsStyle"
+    ],
+    "retained_reason": "Compatibility wrapper over Zig visual element/glyph/tree validation. Observes closest composite and attributes; no class/style/glyph allowlists remain."
+  },
+  "mathml-policy.js": {
+    "functions": [
+      "initialize",
+      "allowsElement",
+      "allowsTree"
+    ],
+    "retained_reason": "Compatibility wrapper over Zig element/tree validation for integration tests and consumers; namespace string is a browser platform identifier."
+  },
+  "popup.js": {
+    "functions": [
+      "setupTabs",
+      "setupSettings",
+      "updateOutput",
+      "renderRecent",
+      "initialize"
+    ],
+    "retained_reason": "Reading controls and applying validated settings/recent items, static tab/panel visibility, storage/tab effects and locale date formatting. Checkbox inversion represents the existing Wide control; range values enter Zig validation."
+  },
+  "sanitizer.js": {
+    "functions": [
+      "initialize",
+      "snapshot",
+      "check",
+      "sanitize"
+    ],
+    "retained_reason": "Inert template parsing, bounded iterative DOM observation and browser URL canonicalization, one batched Zig validation call, then mutation application. No validation policy tables/grammars remain."
+  },
+  "source-languages.js": {
+    "functions": [
+      "fileName",
+      "languageForUrl",
+      "shellRedirectRule"
+    ],
+    "retained_reason": "Browser URL parsing and percent decoding; language eligibility and redirect rules call Zig. No handwritten language registry remains."
+  },
+  "source.js": {
+    "functions": [
+      "transition",
+      "fetchSource",
+      "extractSource",
+      "installAssets",
+      "buildShell",
+      "sourceButton",
+      "applySettings",
+      "render",
+      "showError",
+      "cycleTheme",
+      "toggleWrap",
+      "copySource",
+      "downloadSource",
+      "startAutoRefresh",
+      "refreshSource",
+      "saveRecent",
+      "bindActions",
+      "restoreRawDocument",
+      "initialize"
+    ],
+    "retained_reason": "Local-page/bootstrap detection, browser asset installation, source fetch/clipboard/download, applying Zig highlights/settings, timer and stale-completion mechanics. The source shell and SVG icons are static UI."
+  },
+  "standalone-runtime.js": {
+    "functions": [
+      "updateTocToggle",
+      "closeMobileToc",
+      "updateThemeToggle",
+      "copyText",
+      "updateScrollState"
+    ],
+    "retained_reason": "Explicit offline runtime exception: DOM theme/TOC toggles, media queries, clipboard fallback, measured active-heading scrolling. One source asset is embedded by both native/browser builders; no parser Wasm is embedded in exported HTML."
+  },
+  "standalone.js": {
+    "functions": [
+      "initialize",
+      "buildHtml",
+      "downloadName"
+    ],
+    "retained_reason": "Browser URL decomposition and calls to shared Zig document assembly and naming."
+  },
+  "wasm.js": {
+    "functions": [
+      "load",
+      "constructor",
+      "render",
+      "renderSource",
+      "setEditorSource",
+      "setEditorSelection",
+      "documentAction",
+      "editorSource",
+      "editorSelection",
+      "editorLineNumbers",
+      "editorFileSource",
+      "applyNativeInput",
+      "renderEditor",
+      "moveEditor",
+      "searchEditor",
+      "moveEditorSearch",
+      "clearEditorSearch",
+      "substituteEditor",
+      "editorSearchState",
+      "releaseEditor",
+      "withInput",
+      "renderBytes",
+      "throwLastError"
+    ],
+    "retained_reason": "Wasm byte/UTF-16 wire encoding, memory views, status translation and versioned result decoding. Native inputType values are translated into ABI edit kinds; command-name decisions now execute in Zig."
+  }
+}

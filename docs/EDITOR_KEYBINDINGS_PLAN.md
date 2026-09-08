@@ -26,9 +26,12 @@ matched it to a command that takes ownership of the browser's default action.
 
 [Zig-first migration](ZIG_FIRST_MIGRATION_PLAN.md) governs implementation ownership.
 Zig owns command metadata, binding resolution, context precedence, customization
-validation, and UI state transitions. JavaScript supplies browser facts and executes
+validation as those features arrive, and UI state transitions. JavaScript supplies browser facts and executes
 typed effects, including browser-only commands. Native input and layout remain
-browser mechanisms. This supersedes older JS dispatch ownership wording below.
+browser mechanisms. This supersedes older JS dispatch ownership wording below. Version 0.17.13 ships
+existing command resolution, coherent history, document/newline ownership and input
+deltas. It does not mark unshipped customization, palettes, extended navigation or
+multiple-selection features in this roadmap complete.
 
 ## Design principles
 

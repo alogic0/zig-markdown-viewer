@@ -26,7 +26,12 @@ fi
 
 work_dir="$(mktemp -d)"
 browser_pid=""
+sampler_pid=""
 cleanup() {
+    if [ -n "${sampler_pid}" ]; then
+        kill "${sampler_pid}" 2>/dev/null || true
+        wait "${sampler_pid}" 2>/dev/null || true
+    fi
     if [ -n "${browser_pid}" ]; then
         kill "${browser_pid}" 2>/dev/null || true
         wait "${browser_pid}" 2>/dev/null || true
@@ -75,6 +80,8 @@ mv "${work_dir}/visual-math-e2e.html.tmp" "${work_dir}/visual-math-e2e.html"
     "file://${work_dir}/visual-math-e2e.html" \
     >"${work_dir}/chromium.out" 2>"${work_dir}/chromium.log" &
 browser_pid="$!"
+python3 "$(dirname "$0")/sample_browser_memory.py" "${browser_pid}" "${work_dir}/memory.json" &
+sampler_pid="$!"
 
 attempt=0
 while [ ! -s "${work_dir}/profile/DevToolsActivePort" ] && [ "${attempt}" -lt 200 ]; do
@@ -108,11 +115,15 @@ while [ "${attempt}" -lt 1200 ]; do
     fi
     curl -s "http://127.0.0.1:${debug_port}/json/list" >"${work_dir}/targets.json" || true
     if grep -F '"title": "Zig migration metrics:' "${work_dir}/targets.json" >/dev/null; then
-        python3 - "${work_dir}/targets.json" "${metrics_output}" "${browser_pid}" <<'PY_METRICS'
+        kill "${sampler_pid}"
+        wait "${sampler_pid}"
+        sampler_pid=""
+        python3 - "${work_dir}/targets.json" "${metrics_output}" "${browser_pid}" "${work_dir}/memory.json" <<'PY_METRICS'
 import base64, json, pathlib, sys
 prefix = 'Zig migration metrics: '
 title = next(t['title'] for t in json.load(open(sys.argv[1])) if t['title'].startswith(prefix))
 result = json.loads(base64.b64decode(title[len(prefix):]))
+result['browser_process_memory_samples'] = json.load(open(sys.argv[4]))
 pending = [int(sys.argv[3])]
 rss = hwm = processes = 0
 while pending:

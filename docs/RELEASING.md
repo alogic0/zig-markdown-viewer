@@ -7,7 +7,8 @@ Chrome extension ZIP generated from that exact commit.
 
 - Confirm `main` is clean and synchronized with its remote.
 - Read the synchronized package version with `./build.sh version`, then update
-  every version location with `./build.sh version set MAJOR.MINOR.PATCH`.
+  every version location with `./build.sh version set MAJOR.MINOR.PATCH`. Choose a
+  patch/minor increment and preserve the major component; only the user changes it.
 - Move the release notes from `Unreleased` into the dated changelog section.
 - Confirm every Zig package dependency uses an immutable remote revision and
   package hash.
@@ -31,6 +32,9 @@ zig fmt --check build.zig src tools
 ./build.sh check-wasm-size
 ./build.sh chromium-math-e2e
 ./build.sh chromium-source-e2e
+./build.sh chromium-editor-e2e
+./build.sh chromium-migration-benchmark
+node --test tests/app.test.cjs tests/editor.test.cjs
 node --test tests/wasm.test.mjs
 node --test tests/standalone.test.cjs
 node --test tests/mathml-policy.test.cjs
@@ -38,6 +42,10 @@ node --test tests/html-math-policy.test.cjs
 node --test tests/settings.test.cjs
 node --test tests/branding.test.cjs
 node --test tests/source-languages.test.cjs
+node --check extension/js/app.js
+node --check extension/js/browser.js
+node --check extension/js/editor.js
+node --check extension/js/sanitizer.js
 node --check extension/js/background.js
 node --check extension/js/content.js
 node --check extension/js/mathml-policy.js
@@ -48,8 +56,8 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.17.12.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.17.12.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.17.13.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.17.13.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
@@ -69,6 +77,12 @@ remote URL ending in a supported source extension remains on its website.
 Chromium is the required browser for this checklist and for visual-math
 regression review. Firefox coverage is deferred and is not a release gate for
 the current development phase.
+
+The Zig migration's [qualification report](ZIG_MIGRATION_RESULTS.md) records current
+ownership, benchmark limits and pre-existing vendored formatting differences. Verify
+that the ZIP includes both `app.wasm` and `renderer.wasm`, and manually qualify real
+IME input, international keyboard layouts and assistive technology before publishing
+input-related changes.
 
 ## Publish
 

@@ -124,15 +124,18 @@ fn validateFiles(allocator: std.mem.Allocator, files: []const InputFile, version
     if (files.len == 0 or files.len > std.math.maxInt(u16)) return error.InvalidFileCount;
     var manifest: ?[]const u8 = null;
     var has_renderer = false;
+    var has_application = false;
     for (files, 0..) |file, index| {
         if (file.name.len == 0 or file.name.len > std.math.maxInt(u16)) return error.InvalidFileName;
         if (file.data.len > std.math.maxInt(u32)) return error.FileTooLarge;
         if (index > 0 and std.mem.eql(u8, files[index - 1].name, file.name)) return error.DuplicateFile;
         if (std.mem.eql(u8, file.name, "manifest.json")) manifest = file.data;
         if (std.mem.eql(u8, file.name, "renderer.wasm")) has_renderer = true;
+        if (std.mem.eql(u8, file.name, "app.wasm")) has_application = true;
     }
     if (manifest == null) return error.MissingManifest;
     if (!has_renderer) return error.MissingRenderer;
+    if (!has_application) return error.MissingApplication;
 
     const Manifest = struct { version: []const u8 };
     var parsed = std.json.parseFromSlice(
@@ -218,6 +221,7 @@ fn fatal(init: std.process.Init, comptime format: []const u8, args: anytype) nor
 
 test "builds deterministic ZIP archives with manifest at the root" {
     var files = [_]InputFile{
+        .{ .name = "app.wasm", .data = "\x00asm" },
         .{ .name = "manifest.json", .data = "{\"version\":\"0.2.0\"}" },
         .{ .name = "renderer.wasm", .data = "\x00asm" },
     };
@@ -235,6 +239,7 @@ test "builds deterministic ZIP archives with manifest at the root" {
 
 test "rejects manifest version mismatches" {
     const files = [_]InputFile{
+        .{ .name = "app.wasm", .data = "\x00asm" },
         .{ .name = "manifest.json", .data = "{\"version\":\"0.1.0\"}" },
         .{ .name = "renderer.wasm", .data = "\x00asm" },
     };
@@ -249,4 +254,12 @@ test "rejects unsafe archive paths" {
         error.UnsafeArchivePath,
         normalizeArchiveName(std.testing.allocator, "../manifest.json"),
     );
+}
+
+test "requires the application core in an otherwise valid package" {
+    const files = [_]InputFile{
+        .{ .name = "manifest.json", .data = "{\"version\":\"0.2.0\"}" },
+        .{ .name = "renderer.wasm", .data = "\x00asm" },
+    };
+    try std.testing.expectError(error.MissingApplication, validateFiles(std.testing.allocator, &files, "0.2.0"));
 }
