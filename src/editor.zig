@@ -181,6 +181,40 @@ pub const State = struct {
         self.focus = self.index.byteForUtf16(self.source, focus_utf16);
     }
 
+    pub fn applyNativeInput(self: *State, kind: u32, start_utf16: usize, end_utf16: usize, anchor: usize, focus: usize, total_utf16: usize, insertion: []const u8) !bool {
+        if (!std.unicode.utf8ValidateSlice(insertion)) return error.InvalidUtf8;
+        const old_total = self.index.utf16ForByte(self.source, self.source.len);
+        if (start_utf16 > end_utf16 or end_utf16 > old_total or anchor > total_utf16 or focus > total_utf16) return false;
+        var start = start_utf16;
+        var end = end_utf16;
+        if (kind == 2 or kind == 3) {
+            if (total_utf16 > old_total or insertion.len != 0) return false;
+            const removed = old_total - total_utf16;
+            if (start == end) {
+                if (kind == 2) {
+                    if (removed > start) return false;
+                    start -= removed;
+                } else {
+                    if (removed > old_total - end) return false;
+                    end += removed;
+                }
+            }
+        } else if (kind != 1) return false;
+        const inserted_units = utf16OffsetForByte(insertion, insertion.len);
+        if (old_total - (end - start) + inserted_units != total_utf16) return false;
+        const start_byte = self.index.byteForUtf16(self.source, start);
+        const end_byte = self.index.byteForUtf16(self.source, end);
+        if (self.index.utf16ForByte(self.source, start_byte) != start or self.index.utf16ForByte(self.source, end_byte) != end) return false;
+        const length = std.math.add(usize, self.source.len - (end_byte - start_byte), insertion.len) catch return error.OutOfMemory;
+        const updated = try self.allocator.alloc(u8, length);
+        defer self.allocator.free(updated);
+        @memcpy(updated[0..start_byte], self.source[0..start_byte]);
+        @memcpy(updated[start_byte..][0..insertion.len], insertion);
+        @memcpy(updated[start_byte + insertion.len ..], self.source[end_byte..]);
+        try self.setSourceUtf16(updated, anchor, focus);
+        return true;
+    }
+
     pub fn move(self: *State, command: Command) void {
         const cursor = self.focus;
         const destination = switch (command) {
@@ -472,6 +506,20 @@ test "indexed Unicode offsets agree with scalar conversion across every line" {
         try std.testing.expectEqual(byteOffsetForUtf16(source, offset), state.index.byteForUtf16(source, offset));
     }
     try std.testing.expectEqual(@as(usize, 1), state.index.lineForUtf16(7));
+}
+
+test "native input applies bounded Unicode deltas and rejects inconsistent offsets" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load("a👩‍💻z");
+    try std.testing.expect(try state.applyNativeInput(2, 6, 6, 1, 1, 2, ""));
+    try std.testing.expectEqualStrings("az", state.source);
+    try std.testing.expect(try state.applyNativeInput(1, 1, 1, 3, 3, 4, "世界"));
+    try std.testing.expectEqualStrings("a世界z", state.source);
+    try std.testing.expect(!try state.applyNativeInput(1, 99, 99, 0, 0, 0, "bad"));
+    try std.testing.expectEqualStrings("a世界z", state.source);
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expectEqualStrings("az", state.source);
 }
 
 const ReplacementIterator = struct {

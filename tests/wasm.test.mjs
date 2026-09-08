@@ -33,6 +33,18 @@ test('document ABI preserves CRLF, directed selection, saved status and bounded 
   browserRenderer.releaseEditor();
 });
 
+test('native edit ABI updates stored source and renders without retransmitting the document', () => {
+  browserRenderer.documentAction(1, '# Heading\n\na👩‍💻z');
+  assert.equal(browserRenderer.applyNativeInput({ type: 'deleteContentBackward', start: 17, end: 17, data: null },
+    { anchor: 12, focus: 12 }, 13), true);
+  assert.equal(browserRenderer.editorSource(), '# Heading\n\naz');
+  assert.match(browserRenderer.renderEditor(), /<h1/);
+  assert.match(browserRenderer.renderEditor(true), /syntax-markup-heading/);
+  assert.equal(browserRenderer.applyNativeInput({ type: 'insertFromPaste', start: 0, end: 0, data: 'x' },
+    { anchor: 1, focus: 1 }, 14), false);
+  browserRenderer.releaseEditor();
+});
+
 function render(source) {
   const sourceBytes = encoder.encode(source);
   const sourcePointer = wasm.allocateSource(sourceBytes.length);

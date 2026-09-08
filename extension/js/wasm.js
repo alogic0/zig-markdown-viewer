@@ -89,6 +89,22 @@
     editorFileSource() {
       return this.renderBytes(new Uint8Array(), () => this.exports.editorDocumentAction(9, 0));
     }
+    applyNativeInput(edit, selection, total) {
+      const kinds = { insertText: 1, insertLineBreak: 1, insertParagraph: 1,
+        deleteContentBackward: 2, deleteContentForward: 3 };
+      const kind = kinds[edit.type];
+      if (!kind || (kind === 1 && edit.data === null)) return false;
+      const bytes = this.encoder.encode(edit.data || '');
+      return this.withInput(bytes, () => {
+        const result = this.exports.editorInput(kind, edit.start, edit.end,
+          selection.anchor, selection.focus, total, bytes.length);
+        if (this.exports.errorCode()) this.throwLastError();
+        return result !== 0;
+      });
+    }
+    renderEditor(sourceView = false) {
+      return this.renderBytes(new Uint8Array(), () => this.exports.editorRender(sourceView ? 2 : 1));
+    }
 
     moveEditor(command) {
       const commandValue = editorCommands[command];

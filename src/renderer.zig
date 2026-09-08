@@ -275,6 +275,38 @@ export fn editorLineForOffset(offset_utf16: u32) u32 {
     return @intCast(editor_state.index.lineForUtf16(offset_utf16));
 }
 
+export fn editorInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32) u32 {
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    return @intFromBool(editor_state.applyNativeInput(kind, start, end, anchor, focus, total, input[0..length]) catch |err| {
+        last_error = if (err == error.OutOfMemory) .out_of_memory else .invalid_input;
+        return 0;
+    });
+}
+
+export fn editorRender(kind: u32) u32 {
+    last_error = .none;
+    releaseOutput();
+    output = switch (kind) {
+        1 => renderAlloc(allocator, editor_state.source) catch {
+            last_error = .render;
+            return 0;
+        },
+        2 => renderSourceAlloc(allocator, "markdown", editor_state.source) catch {
+            last_error = .render;
+            return 0;
+        },
+        else => {
+            last_error = .invalid_input;
+            return 0;
+        },
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+
 /// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
 /// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes.
 /// Load/mark-saved use the shared input buffer; all others require length=0.

@@ -28,6 +28,7 @@
     renderer: null,
     app: null,
     composing: false,
+    pendingNativeEdit: null,
     documentGeneration: 0,
     fileHandle: null,
     sourceUrl: safeSourceUrl(initialUrl),
@@ -200,7 +201,7 @@
   function renderNow() {
     if (!state.renderer) return;
     try {
-      const html = state.renderer.render(sourceInput.value);
+      const html = state.renderer.renderEditor();
       const baseUrl = state.sourceUrl || location.href;
       const fragment = globalThis.ZigMarkdownSanitizer.sanitize(html, baseUrl);
       for (const link of fragment.querySelectorAll('a')) {
@@ -471,7 +472,7 @@
   function renderSourceHighlight() {
     if (!state.renderer) return;
     try {
-      const html = state.renderer.renderSource('markdown', sourceInput.value);
+      const html = state.renderer.renderEditor(true);
       const fragment = globalThis.ZigMarkdownSanitizer.sanitize(html, location.href);
       sourceHighlight.replaceChildren(fragment);
       sourceHighlight.classList.remove('is-plain');
@@ -692,11 +693,16 @@
     notify(`Theme: ${state.theme}`);
   }
 
-  function commitNativeInput() {
+  function commitNativeInput(event) {
     if (!state.renderer) return;
     const selection = textareaSelection();
     try {
-      state.renderer.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
+      const edit = state.pendingNativeEdit;
+      state.pendingNativeEdit = null;
+      if (!edit || edit.type !== event?.inputType ||
+          !state.renderer.applyNativeInput(edit, selection, sourceInput.value.length)) {
+        state.renderer.setEditorSource(sourceInput.value, selection.anchor, selection.focus);
+      }
       renderLineNumbers();
       updateDocumentState();
       if (state.searchOpen) updateSearch(false);
@@ -765,6 +771,7 @@
     replaceAll.addEventListener('click', () => substitute(true));
     document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
     sourceInput.addEventListener('beforeinput', event => {
+      state.pendingNativeEdit = null;
       if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
         if (!event.cancelable || state.composing) return;
         event.preventDefault();
@@ -773,14 +780,23 @@
       }
       const selection = textareaSelection();
       state.renderer?.setEditorSelection(selection.anchor, selection.focus);
+      if (!state.composing && !event.isComposing) state.pendingNativeEdit = {
+        type: event.inputType, start: sourceInput.selectionStart, end: sourceInput.selectionEnd,
+        data: ['insertLineBreak', 'insertParagraph'].includes(event.inputType) ? '\n' : event.data,
+      };
     });
-    sourceInput.addEventListener('compositionstart', () => { state.composing = true; });
+    sourceInput.addEventListener('compositionstart', () => {
+      state.composing = true;
+      state.pendingNativeEdit = null;
+      sourceStack.classList.add('is-composing');
+    });
     sourceInput.addEventListener('compositionend', () => {
       state.composing = false;
+      sourceStack.classList.remove('is-composing');
       commitNativeInput();
     });
     sourceInput.addEventListener('input', event => {
-      if (!state.composing && !event.isComposing) commitNativeInput();
+      if (!state.composing && !event.isComposing) commitNativeInput(event);
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     sourceInput.addEventListener('focus', syncSourceFocus);

@@ -379,6 +379,15 @@
   background: color-mix(in srgb, var(--zig-md-accent) 32%, transparent);
 }
 
+.is-composing #zig-editor-highlight {
+  visibility: hidden;
+}
+
+.is-composing #zig-editor-source {
+  color: var(--zig-md-text);
+  -webkit-text-fill-color: var(--zig-md-text);
+}
+
 #zig-editor-highlight :is(.syntax-comment, .syntax-documentation) {
   color: var(--zig-md-syntax-comment);
   font-style: italic;
