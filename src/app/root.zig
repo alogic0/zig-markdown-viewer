@@ -4,6 +4,7 @@ pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
 pub const state = @import("state.zig");
+pub const services = @import("services.zig");
 pub const html_policy = @import("html_policy.zig");
 pub const standalone = @import("standalone.zig");
 pub const presentation = @import("presentation.zig");
@@ -86,6 +87,8 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             break :blk std.json.Stringify.valueAlloc(allocator, if (operation == 12) html_policy.math.mathElement(parsed.value) else html_policy.math.visualElement(parsed.value), .{});
         },
         14 => std.json.Stringify.valueAlloc(allocator, html_policy.math.glyph(string(value, "text")), .{}),
+        15 => services.ui(allocator, value),
+        16 => services.message(allocator, value),
         else => error.UnknownOperation,
     };
 }

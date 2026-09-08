@@ -4,13 +4,7 @@
   let app;
   let DEFAULTS = {};
 
-  function storageGet(keys) {
-    return new Promise(resolve => chrome.storage.local.get(keys, resolve));
-  }
-
-  function storageSet(values) {
-    return new Promise(resolve => chrome.storage.local.set(values, resolve));
-  }
+  const { storageGet, storageSet } = globalThis.ZigBrowser;
 
   function setupTabs() {
     document.querySelectorAll('.tab').forEach(tab => {
@@ -53,7 +47,7 @@
   function updateOutput(key, value) {
     const output = document.getElementById(`${key}-output`);
     if (!output) return;
-    output.textContent = key === 'lineHeight' ? Number(value).toFixed(2) : `${value}px`;
+    output.textContent = app.ui('output', { key, value });
   }
 
   async function renderRecent(query = '') {

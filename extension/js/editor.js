@@ -31,7 +31,7 @@
     pendingNativeEdit: null,
     writeQueue: Promise.resolve(),
     fileHandle: null,
-    sourceUrl: safeSourceUrl(initialUrl),
+    sourceUrl: '',
     savedSource: '',
     renderTimer: null,
     sourceFocusFrame: null,
@@ -48,79 +48,31 @@
     allowClose: false,
   };
 
-  function safeSourceUrl(value) {
-    try {
-      const parsed = new URL(value);
-      return ['file:', 'http:', 'https:'].includes(parsed.protocol) ? parsed.href : '';
-    } catch {
-      return '';
-    }
-  }
+  function sourceInfo(url) { return state.app.ui('file', { ...globalThis.ZigBrowser.url(url), fallback: 'Untitled.md' }); }
+  function sourceFileName(url) { return sourceInfo(url).sourceName; }
+  function fileName(url) { return sourceInfo(url).fileName; }
 
-  function sourceFileName(url) {
-    try {
-      const name = new URL(url).pathname.split('/').filter(Boolean).pop();
-      return name ? decodeURIComponent(name) : 'Untitled.md';
-    } catch {
-      return 'Untitled.md';
-    }
-  }
-
-  function fileName(url) {
-    return sourceFileName(url).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled.md';
-  }
-
-  function storageGet(keys) {
-    return new Promise(resolve => chrome.storage.local.get(keys, resolve));
-  }
-
-  function storageSet(values) {
-    return new Promise(resolve => chrome.storage.local.set(values, resolve));
-  }
+  const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
 
   function fetchSource(url) {
-    return new Promise(resolve => {
-      chrome.runtime.sendMessage(
-        { action: 'fetchMarkdown', url },
-        result => resolve(chrome.runtime.lastError ? null : result)
-      );
-    });
-  }
-
-  function notify(message, isError = false) {
-    document.querySelector('.zig-md-notification')?.remove();
-    const element = document.createElement('div');
-    element.className = `zig-md-notification${isError ? ' is-error' : ''}`;
-    element.textContent = message;
-    document.body.append(element);
-    requestAnimationFrame(() => element.classList.add('is-visible'));
-    setTimeout(() => element.remove(), 2400);
+    return globalThis.ZigBrowser.send({ action: 'fetchMarkdown', url: url });
   }
 
   function isDirty() {
     return !!(state.renderer?.documentAction(5) & 1);
   }
 
-  function hasLocalSource() {
-    try {
-      return new URL(state.sourceUrl).protocol === 'file:';
-    } catch {
-      return false;
-    }
+  function hasLocalSource() { return sourceInfo(state.sourceUrl).local; }
+  function documentModel() {
+    return state.app.ui('editor', { dirty: isDirty(), handle: !!state.fileHandle, local: hasLocalSource(),
+      name: document.querySelector('#zig-editor-name').textContent });
   }
-
   function updateDocumentState() {
-    const dirty = isDirty();
+    const model = documentModel();
     const status = document.querySelector('#zig-editor-state');
-    status.textContent = dirty
-      ? 'Unsaved changes'
-      : state.fileHandle
-        ? 'Saved locally'
-        : hasLocalSource()
-          ? 'Permission required to save original'
-          : 'Save As required';
-    status.classList.toggle('is-dirty', dirty);
-    document.title = `${dirty ? '● ' : ''}${document.querySelector('#zig-editor-name').textContent} · Markdown Editor`;
+    status.textContent = model.status;
+    status.classList.toggle('is-dirty', isDirty());
+    document.title = model.title;
   }
 
   function setPreviewVisible(visible) {
@@ -312,19 +264,15 @@
   }
 
   function updateSearchStatus(message = null, isError = false, invalidQuery = isError) {
-    const count = state.searchMatches.length;
-    const suffix = state.searchTruncated ? '+' : '';
-    searchStatus.textContent = message ?? (
-      count === 0
-        ? 'No results'
-        : `${state.searchActive + 1} of ${count}${suffix}`
-    );
+    const model = state.app.ui('search', { count: state.searchMatches.length, active: state.searchActive,
+      truncated: state.searchTruncated, invalid: invalidQuery });
+    searchStatus.textContent = message ?? model.message;
     searchStatus.classList.toggle('is-error', isError);
     searchQuery.setAttribute('aria-invalid', String(invalidQuery));
-    searchPrevious.disabled = count === 0 || invalidQuery;
-    searchNext.disabled = count === 0 || invalidQuery;
-    replaceOne.disabled = count === 0 || invalidQuery;
-    replaceAll.disabled = count === 0 || invalidQuery;
+    searchPrevious.disabled = model.disabled;
+    searchNext.disabled = model.disabled;
+    replaceOne.disabled = model.disabled;
+    replaceAll.disabled = model.disabled;
   }
 
   function resetSearchState() {
@@ -407,9 +355,8 @@
     searchBar.hidden = false;
     if (!wasOpen) {
       const selection = sourceInput.value.slice(sourceInput.selectionStart, sourceInput.selectionEnd);
-      if (selection.length > 0 && selection.length <= 256 && !selection.includes('\n')) {
-        searchQuery.value = selection;
-      }
+      const seed = state.app.ui('seed', { selection });
+      if (seed !== null) searchQuery.value = seed;
       updateSearch();
     }
     setReplacementOpen(showReplacement);
@@ -467,17 +414,7 @@
     renderNow();
   }
 
-  function markdownPickerOptions() {
-    return {
-      types: [{
-        description: 'Markdown documents',
-        accept: {
-          'text/markdown': ['.md', '.markdown', '.mkd', '.mdx'],
-          'text/plain': ['.txt'],
-        },
-      }],
-    };
-  }
+  function markdownPickerOptions() { return state.app.ui('picker'); }
 
   async function chooseFileToOpen() {
     if (!window.showOpenFilePicker) {
@@ -498,7 +435,7 @@
   }
 
   function requestOpenFile() {
-    if (isDirty()) {
+    if (documentModel().openEffect === 'confirm') {
       openFileDialog.showModal();
       return;
     }
@@ -592,12 +529,9 @@
   }
 
   async function save() {
-    if (!state.fileHandle) {
-      if (hasLocalSource()) {
-        return saveOriginal();
-      }
-      return saveAs();
-    }
+    const effect = documentModel().saveEffect;
+    if (effect === 'original') return saveOriginal();
+    if (effect === 'saveAs') return saveAs();
     try {
       return await writeFile(state.fileHandle);
     } catch (error) {
@@ -619,7 +553,7 @@
   }
 
   function requestReturnToViewer() {
-    if (!isDirty()) {
+    if (documentModel().returnEffect === 'close') {
       returnToViewer();
       return;
     }
@@ -768,6 +702,11 @@
     sourceInput.addEventListener('input', event => {
       if (!state.composing && !event.isComposing) commitNativeInput(event);
     });
+    sourceInput.addEventListener('select', () => {
+      if (!state.renderer || state.composing) return;
+      const selection = textareaSelection();
+      state.renderer.setEditorSelection(selection.anchor, selection.focus);
+    });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     sourceInput.addEventListener('focus', syncSourceFocus);
     preview.addEventListener('scroll', handlePreviewScroll, { passive: true });
@@ -787,6 +726,7 @@
   async function initialize() {
     state.app = await globalThis.ZigViewerApp.load();
     globalThis.ZigMarkdownSanitizer.initialize(state.app);
+    state.sourceUrl = sourceInfo(initialUrl).sourceUrl;
     const settings = state.app.transition('settings', await storageGet(state.app.settings())).settings;
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;

@@ -44,6 +44,32 @@
       assert((await chrome.declarativeNetRequest.getDynamicRules()).length === 1, 'redirect was not restored');
       assert(document.querySelector('#zig-md-document span'), 'viewer was not restored');
     }
+    const popup = document.createElement('iframe');
+    popup.src = chrome.runtime.getURL('popup.html');
+    document.body.append(popup);
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if (popup.contentDocument?.querySelectorAll('.recent-item').length) break;
+      await wait();
+    }
+    const popupDocument = popup.contentDocument;
+    assert(popupDocument.querySelectorAll('.recent-item').length >= 10, 'popup did not initialize recent documents');
+    const size = popupDocument.getElementById('fontSize');
+    size.value = '18';
+    size.dispatchEvent(new popup.contentWindow.Event('input', { bubbles: true }));
+    for (let attempt = 0; (await chrome.storage.local.get('fontSize')).fontSize !== 18 && attempt < 200; attempt++) await wait();
+    assert((await chrome.storage.local.get('fontSize')).fontSize === 18, 'popup setting was not persisted');
+    assert(popupDocument.getElementById('fontSize-output').textContent === '18px', 'popup output did not use validated setting');
+    const search = popupDocument.getElementById('recent-search');
+    search.value = 'Concurrent 3';
+    search.dispatchEvent(new popup.contentWindow.Event('input', { bubbles: true }));
+    for (let attempt = 0; popupDocument.querySelectorAll('.recent-item').length !== 1 && attempt < 200; attempt++) await wait();
+    assert(popupDocument.querySelectorAll('.recent-item').length === 1, 'popup filtering failed');
+    assert(popupDocument.querySelector('.recent-item strong').textContent === 'Concurrent 3', 'popup selected wrong recent item');
+    popupDocument.getElementById('clear-recent').click();
+    for (let attempt = 0; !popupDocument.querySelector('#recent-list .empty') && attempt < 200; attempt++) await wait();
+    assert(popupDocument.querySelector('#recent-list .empty'), 'popup clear did not update');
+    assert((await chrome.storage.local.get('recentDocuments')).recentDocuments.length === 0, 'coordinated recent clear failed');
+    popup.remove();
     document.title = 'Shell viewer E2E PASS';
   } catch (error) {
     document.title = `Shell viewer E2E FAIL: ${error.message}`;

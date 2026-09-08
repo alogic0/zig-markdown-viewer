@@ -313,3 +313,17 @@ median including JSON/bridge work in Node, with 15,400,960 bytes retained Wasm l
 memory; this is not browser peak memory. Raw samples are in
 `ZIG_MIGRATION_POLICY_BENCHMARK.json`. Application Wasm is 135,228 bytes, a reviewed
 22,993-byte increase for validation. Renderer size is unchanged.
+
+### Portable actions and shared browser mechanisms (0.17.9)
+
+Zig owns editor save/open/return decisions, document and search status, search-seed
+limits, filename rules, picker descriptors, popup output formatting, and background
+message routing. Background listeners register synchronously and execute validated
+effects after core startup. Browser URL parsing, file verification and API errors
+remain at the IO boundary. Native visual selections are synchronized to Zig.
+
+`browser.js` now shares storage/messages, notifications, downloads, URL observations
+and settings application. Chromium source coverage opens the real popup, changes
+a persisted setting, filters recent files and clears them through the coordinator.
+Editor/source/math browser checks and all Node tests pass; fresh-instance tests
+exercise message routing without previous application state.

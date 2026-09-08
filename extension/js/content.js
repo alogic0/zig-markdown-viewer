@@ -15,7 +15,7 @@
     activeHeadingId: null,
     scrollFrame: null,
     tocOpen: true,
-    documentTitle: document.title || fileName(window.location.href),
+    documentTitle: document.title,
     exportStylesPromise: null,
     mathExportStylesPromise: null,
   };
@@ -29,22 +29,9 @@
     return view;
   }
 
-  function storageGet(keys) {
-    return new Promise(resolve => chrome.storage.local.get(keys, resolve));
-  }
+  const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
 
-  function storageSet(values) {
-    return new Promise(resolve => chrome.storage.local.set(values, resolve));
-  }
-
-  function fileName(url) {
-    try {
-      const name = new URL(url).pathname.split('/').filter(Boolean).pop();
-      return name ? decodeURIComponent(name) : 'Markdown document';
-    } catch {
-      return 'Markdown document';
-    }
-  }
+  function fileName(url) { return app.ui('file', { ...globalThis.ZigBrowser.url(url), fallback: 'Markdown document' }).sourceName; }
 
   function extractSource() {
     const pre = document.querySelector('body > pre') || document.querySelector('pre');
@@ -57,12 +44,7 @@
   }
 
   function fetchSource() {
-    return new Promise(resolve => {
-      chrome.runtime.sendMessage(
-        { action: 'fetchMarkdown', url: window.location.href },
-        result => resolve(chrome.runtime.lastError ? null : result)
-      );
-    });
+    return globalThis.ZigBrowser.send({ action: 'fetchMarkdown', url: window.location.href });
   }
 
   function setFavicon() {
@@ -155,13 +137,8 @@
   function applySettings() {
     const shell = document.querySelector('#zig-md-shell');
     if (!shell) return;
-    document.documentElement.dataset.zigMarkdownTheme = state.settings.theme;
-    shell.style.setProperty('--zig-md-width', `${state.settings.maxWidth}px`);
-    shell.style.setProperty('--zig-md-font-size', `${state.settings.fontSize}px`);
-    shell.style.setProperty('--zig-md-line-height', state.settings.lineHeight);
-    shell.classList.toggle('is-centered', state.settings.centered);
+    globalThis.ZigBrowser.applySettings(shell, state.settings);
     shell.classList.toggle('has-toc', state.tocOpen);
-    shell.classList.toggle('code-wrap', state.settings.codeWrap);
     startAutoRefresh();
   }
 
@@ -293,14 +270,7 @@
         tocHtml: standaloneTocHtml(content),
       });
       const name = globalThis.ZigMarkdownStandalone.downloadName(window.location.href);
-      const objectUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = name;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      globalThis.ZigBrowser.download(html, 'text/html;charset=utf-8', name);
       notify(`Downloaded ${name}`);
     } catch (error) {
       console.error('Unable to export standalone HTML:', error);
@@ -366,15 +336,6 @@
     });
   }
 
-  function notify(message, isError = false) {
-    document.querySelector('.zig-md-notification')?.remove();
-    const element = document.createElement('div');
-    element.className = `zig-md-notification${isError ? ' is-error' : ''}`;
-    element.textContent = message;
-    document.body.append(element);
-    requestAnimationFrame(() => element.classList.add('is-visible'));
-    setTimeout(() => element.remove(), 2400);
-  }
 
   async function saveRecent() {
     const current = {
@@ -425,6 +386,7 @@
     globalThis.ZigMarkdownStandalone.initialize(app);
     globalThis.ZigMarkdownSanitizer.initialize(app);
     DEFAULTS = app.settings();
+    state.documentTitle ||= fileName(location.href);
     const extractedSource = extractSource() || document.body?.innerText || '';
     const stored = await storageGet(DEFAULTS);
     transition('settings', stored);

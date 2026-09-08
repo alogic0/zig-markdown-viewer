@@ -33,7 +33,7 @@ test('source-file interception has an independent persisted setting', () => {
 
   assert.match(manifest, /declarativeNetRequestWithHostAccess/);
   assert.match(manifest, /"matches": \["file:\/\/\/\*"\]/);
-  assert.match(manifest, /"js": \["js\/app\.js", "js\/wasm\.js", "js\/source-languages\.js", "js\/source\.js"\]/);
+  assert.match(manifest, /"js": \["js\/app\.js", "js\/browser\.js", "js\/wasm\.js", "js\/source-languages\.js", "js\/source\.js"\]/);
   assert.match(popup, /id="sourceViewer"/);
   assert.match(popupScript, /app\.settings\(/);
   assert.match(sourceScript, /app\.settings\(/);

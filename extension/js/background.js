@@ -41,28 +41,32 @@
     return recentUpdate;
   }
 
+  let core;
+  function getCore() { return globalThis.ZigViewerApp.load().then(app => { core = app; return app; }); }
+  function routeMessage(app, message, sender) {
+    return app.message({ ...message, senderUrl: sender.url || '' });
+  }
+  function executeMessage(request, sender) {
+    if (!request) return Promise.resolve(null);
+    switch (request.effect) {
+      case 'recent': return updateRecent(request.current, false);
+      case 'clearRecent': return updateRecent(null, true);
+      case 'openEditor': return openEditor(request.url, sender.tab?.id);
+      case 'closeEditor': return closeEditor(sender.tab?.id, request.returnTabId);
+      case 'fetch': return fetchDocument(request.url, request.accept);
+      default: return Promise.reject(new Error('Unknown browser effect.'));
+    }
+  }
+  // Register synchronously even during Wasm startup; keep asynchronous response
+  // channels alive until the typed browser effect completes.
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message?.action === 'recentVisit' || message?.action === 'recentClear') {
-      updateRecent(message.current, message.action === 'recentClear').then(sendResponse)
-        .catch(error => sendResponse({ ok: false, error: String(error) }));
-      return true;
-    }
-    if (message?.action === 'openEditor') {
-      openEditor(message.url || '', sender.tab?.id)
-        .then(sendResponse)
-        .catch(error => sendResponse({ ok: false, error: String(error) }));
-      return true;
-    }
-    if (message?.action === 'closeEditor') {
-      closeEditor(sender.tab?.id, message.returnTabId)
-        .then(sendResponse)
-        .catch(error => sendResponse({ ok: false, error: String(error) }));
-      return true;
-    }
-    if (!['fetchMarkdown', 'fetchSource'].includes(message?.action)) return false;
-    fetchDocument(message.url || sender.url, message.action === 'fetchSource')
-      .then(sendResponse)
-      .catch(error => sendResponse({ ok: false, error: String(error) }));
+    try {
+      const request = core ? routeMessage(core, message, sender) : undefined;
+      if (request === null) return false;
+      const pending = core ? executeMessage(request, sender)
+        : getCore().then(app => executeMessage(routeMessage(app, message, sender), sender));
+      pending.then(sendResponse).catch(error => sendResponse({ ok: false, error: String(error) }));
+    } catch (error) { sendResponse({ ok: false, error: String(error) }); }
     return true;
   });
 
@@ -87,15 +91,13 @@
     return { ok: true };
   }
 
-  async function fetchDocument(url, sourceMode) {
+  async function fetchDocument(url, accept) {
     if (!url) return { ok: false, error: 'No document URL was provided.' };
     const response = await fetch(url, {
       cache: 'no-store',
       credentials: 'omit',
       headers: {
-        Accept: sourceMode
-          ? 'text/plain,text/*;q=0.9,*/*;q=0.1'
-          : 'text/markdown,text/plain;q=0.9,*/*;q=0.1',
+        Accept: accept,
       },
     });
     if (!response.ok) {

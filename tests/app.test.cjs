@@ -96,3 +96,28 @@ test('request tokens discard superseded fetches and saves for replaced documents
   assert.equal(app.current('save', save), false);
   assert.equal(app.current('refresh', second), false);
 });
+
+test('portable UI decisions validate filenames, saves and search seeds', async () => {
+  const app = await ready;
+  assert.equal(app.ui('file', { protocol: 'javascript:', href: 'javascript:x', name: 'a:/b.md', fallback: 'Untitled.md' }).sourceUrl, '');
+  assert.equal(app.ui('file', { name: 'a:/b.md', fallback: 'Untitled.md' }).fileName, 'a-b.md');
+  assert.equal(app.ui('editor', { local: true }).saveEffect, 'original');
+  assert.equal(app.ui('editor', { handle: true }).saveEffect, 'write');
+  assert.equal(app.ui('editor', { dirty: true }).openEffect, 'confirm');
+  assert.equal(app.ui('seed', { selection: '😀'.repeat(129) }), null);
+  assert.equal(app.ui('seed', { selection: 'one\ntwo' }), null);
+  assert.equal(app.ui('seed', { selection: 'word' }), 'word');
+  assert.equal(app.ui('output', { key: 'lineHeight', value: 1.6 }), '1.60');
+});
+
+test('message policy handles restart with fresh core state and rejects unknown actions', async () => {
+  const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
+  const fresh = new App(instance);
+  assert.equal(fresh.message({ action: 'unknown' }), null);
+  const request = fresh.message({ action: 'fetchSource', senderUrl: 'file:///tmp/a.zig' });
+  assert.equal(request.effect, 'fetch');
+  assert.equal(request.url, 'file:///tmp/a.zig');
+  assert.equal(request.accept, 'text/plain,text/*;q=0.9,*/*;q=0.1');
+  assert.equal(fresh.message({ action: 'openEditor', senderUrl: 'file:///tmp/a.md' }).url, '');
+  assert.equal(fresh.message({ action: 'closeEditor', returnTabId: -1 }).returnTabId, null);
+});

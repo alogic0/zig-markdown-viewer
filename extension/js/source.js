@@ -24,21 +24,10 @@
     return view;
   }
 
-  function storageGet(keys) {
-    return new Promise(resolve => chrome.storage.local.get(keys, resolve));
-  }
-
-  function storageSet(values) {
-    return new Promise(resolve => chrome.storage.local.set(values, resolve));
-  }
+  const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
 
   function fetchSource() {
-    return new Promise(resolve => {
-      chrome.runtime.sendMessage(
-        { action: 'fetchSource', url: state.url },
-        result => resolve(chrome.runtime.lastError ? null : result)
-      );
-    });
+    return globalThis.ZigBrowser.send({ action: 'fetchSource', url: state.url });
   }
 
   function extractSource() {
@@ -138,25 +127,11 @@
     return button;
   }
 
-  function notify(message, isError = false) {
-    document.querySelector('.zig-md-notification')?.remove();
-    const element = document.createElement('div');
-    element.className = `zig-md-notification${isError ? ' is-error' : ''}`;
-    element.textContent = message;
-    document.body.append(element);
-    requestAnimationFrame(() => element.classList.add('is-visible'));
-    setTimeout(() => element.remove(), 2400);
-  }
 
   function applySettings() {
     const shell = document.querySelector('#zig-md-shell');
     if (!shell) return;
-    document.documentElement.dataset.zigMarkdownTheme = state.settings.theme;
-    shell.style.setProperty('--zig-md-width', `${state.settings.maxWidth}px`);
-    shell.style.setProperty('--zig-md-font-size', `${state.settings.fontSize}px`);
-    shell.style.setProperty('--zig-md-line-height', state.settings.lineHeight);
-    shell.classList.toggle('is-centered', state.settings.centered);
-    shell.classList.toggle('code-wrap', state.settings.codeWrap);
+    globalThis.ZigBrowser.applySettings(shell, state.settings);
     startAutoRefresh();
   }
 
@@ -203,14 +178,8 @@
   }
 
   function downloadSource() {
-    const objectUrl = URL.createObjectURL(new Blob([state.source], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = globalThis.ZigSourceLanguages.fileName(state.url) || 'source.txt';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    globalThis.ZigBrowser.download(state.source, 'text/plain;charset=utf-8',
+      globalThis.ZigSourceLanguages.fileName(state.url) || 'source.txt');
   }
 
   function startAutoRefresh() {
