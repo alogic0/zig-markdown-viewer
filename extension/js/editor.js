@@ -786,6 +786,7 @@
 
   async function initialize() {
     state.app = await globalThis.ZigViewerApp.load();
+    globalThis.ZigMarkdownSanitizer.initialize(state.app);
     const settings = state.app.transition('settings', await storageGet(state.app.settings())).settings;
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;

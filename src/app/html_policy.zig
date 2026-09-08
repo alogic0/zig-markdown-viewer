@@ -1,0 +1,184 @@
+const std = @import("std");
+pub const math = @import("math_policy.zig");
+const eq = std.mem.eql;
+pub const Url = struct { valid: bool = false, protocol: []const u8 = "", href: []const u8 = "", crossOrigin: bool = false };
+pub const Node = struct {
+    parent: i32 = -1,
+    kind: u8 = 1,
+    name: []const u8 = "",
+    namespace: []const u8 = "",
+    attributes: []const math.Attribute = &.{},
+    text: []const u8 = "",
+    url: Url = .{},
+    inputType: []const u8 = "",
+    disabled: bool = false,
+    fn element(n: Node, root: bool) math.Element {
+        return .{ .name = n.name, .namespace = n.namespace, .attributes = n.attributes, .root = root };
+    }
+    fn has(n: Node, token: []const u8) bool {
+        var it = std.mem.tokenizeAny(u8, math.attr(n.attributes, "class"), " \t\r\n\x0c");
+        while (it.next()) |v| {
+            if (eq(u8, v, token)) return true;
+        }
+        return false;
+    }
+};
+const Info = struct {
+    first: ?usize = null,
+    last: ?usize = null,
+    next: ?usize = null,
+    count: usize = 0,
+    elements: usize = 0,
+    depth: u16 = 0,
+    math_desc: bool = true,
+    math_root: bool = false,
+    visual_desc: bool = false,
+    visual_root: bool = false,
+    composite: bool = false,
+    removed: bool = false,
+    in_composite: bool = false,
+};
+const Change = struct { name: []const u8, value: ?[]const u8 = null };
+const Mutation = struct { id: usize, remove: bool = false, attributes: []const Change = &.{} };
+pub const Input = struct { nodes: []const Node = &.{}, mode: enum { sanitize, math_tree, visual_tree } = .sanitize };
+fn in(value: []const u8, options: []const []const u8) bool {
+    for (options) |option| {
+        if (eq(u8, value, option)) return true;
+    }
+    return false;
+}
+fn textAlign(style: []const u8) bool {
+    var value = std.mem.trim(u8, style, " \t\r\n\x0c");
+    if (std.mem.endsWith(u8, value, ";")) value = std.mem.trimEnd(u8, value[0 .. value.len - 1], " \t\r\n\x0c");
+    const colon = std.mem.indexOfScalar(u8, value, ':') orelse return false;
+    if (!std.ascii.eqlIgnoreCase(std.mem.trim(u8, value[0..colon], " \t\r\n\x0c"), "text-align")) return false;
+    const alignment = std.mem.trim(u8, value[colon + 1 ..], " \t\r\n\x0c");
+    return std.ascii.eqlIgnoreCase(alignment, "left") or std.ascii.eqlIgnoreCase(alignment, "center") or std.ascii.eqlIgnoreCase(alignment, "right");
+}
+fn raster(raw: []const u8) bool {
+    const semicolon = std.mem.indexOfScalar(u8, raw, ';') orelse return false;
+    const prefix = raw[0..semicolon];
+    for ([_][]const u8{ "data:image/png", "data:image/gif", "data:image/jpg", "data:image/jpeg", "data:image/webp" }) |v| {
+        if (std.ascii.eqlIgnoreCase(prefix, v)) return true;
+    }
+    return false;
+}
+pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
+    const nodes = input.nodes;
+    if (nodes.len > 100000) return error.TooLarge;
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const infos = try a.alloc(Info, nodes.len);
+    @memset(infos, .{});
+    for (nodes, 0..) |node, i| {
+        if (node.attributes.len > 256 or node.parent < -1 or node.parent >= @as(i64, @intCast(i))) return error.InvalidTree;
+        if (node.parent >= 0) {
+            const parent: usize = @intCast(node.parent);
+            if (nodes[parent].kind != 1) return error.InvalidTree;
+            infos[i].depth = infos[parent].depth + 1;
+            if (infos[i].depth > 256) return error.TooDeep;
+            if (infos[parent].last) |last| infos[last].next = i else infos[parent].first = i;
+            infos[parent].last = i;
+            infos[parent].count += 1;
+            if (node.kind == 1) infos[parent].elements += 1;
+        }
+    }
+    var index = nodes.len;
+    while (index > 0) {
+        index -= 1;
+        const n = nodes[index];
+        const info = &infos[index];
+        if (n.kind != 1) continue;
+        var all_math = true;
+        var all_visual = true;
+        var children = info.first;
+        while (children) |child| : (children = infos[child].next) {
+            all_math = all_math and infos[child].math_desc;
+            all_visual = all_visual and nodes[child].kind == 1 and infos[child].visual_desc;
+        }
+        info.math_desc = all_math and math.mathElement(n.element(false));
+        info.math_root = all_math and math.mathElement(n.element(true));
+        var shape = all_visual;
+        if (n.has("zig-math-glyph")) {
+            shape = info.count > 0;
+            children = info.first;
+            while (children) |child| : (children = infos[child].next) shape = shape and nodes[child].kind == 3 and math.glyph(nodes[child].text);
+        }
+        if (n.has("zig-math-kern") or n.has("zig-math-rule") or n.has("zig-math-anchor")) shape = shape and info.count == 0;
+        if (n.has("zig-math-shift") or n.has("zig-math-position") or n.has("zig-math-hbox") or n.has("zig-math-scope")) shape = shape and info.elements == 1;
+        if (n.has("zig-math-hbox")) shape = shape and info.first != null and nodes[info.first.?].has("zig-math-hlist");
+        if (n.has("zig-math-hlist")) shape = shape and info.first != null and nodes[info.first.?].has("zig-math-anchor");
+        if (n.has("zig-math-baseline")) shape = shape and info.elements == 2 and info.first != null and nodes[info.first.?].has("zig-math-anchor");
+        info.visual_desc = shape and math.visualElement(n.element(false));
+        info.visual_root = shape and info.elements == 1 and math.visualElement(n.element(true));
+        if (eq(u8, n.name, "span") and eq(u8, n.namespace, math.html_ns) and n.attributes.len == 1 and eq(u8, math.attr(n.attributes, "class"), "zig-math-composite") and info.count == 2 and info.elements == 2) {
+            const visual = info.first.?;
+            const semantic = infos[visual].next.?;
+            info.composite = infos[visual].visual_root and infos[semantic].math_root and nodes[visual].has(if (eq(u8, math.attr(nodes[semantic].attributes, "display"), "block")) "zig-math-display" else "zig-math-inline");
+        }
+    }
+    if (input.mode != .sanitize) {
+        const valid = nodes.len != 0 and (if (input.mode == .math_tree) infos[0].math_root else infos[0].composite);
+        return std.json.Stringify.valueAlloc(allocator, valid, .{});
+    }
+    var mutations: std.ArrayList(Mutation) = .empty;
+    for (nodes, infos, 0..) |node, *info, i| {
+        if (node.parent >= 0) {
+            const parent = infos[@intCast(node.parent)];
+            if (parent.removed) {
+                info.removed = true;
+                continue;
+            }
+            info.in_composite = parent.in_composite or parent.composite;
+        }
+        if (node.kind != 1) continue;
+        if ((node.has("zig-math-composite") and !info.composite) or (eq(u8, node.name, "math") and !info.math_root) or
+            in(node.name, &.{ "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "meta", "link", "form", "svg", "audio", "video", "source", "track" }) or
+            (eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "input") and !(eq(u8, node.inputType, "checkbox") and node.disabled)))
+        {
+            info.removed = true;
+            try mutations.append(a, .{ .id = i, .remove = true });
+            continue;
+        }
+        var changes: std.ArrayList(Change) = .empty;
+        for (node.attributes) |pair| {
+            const name = pair[0];
+            // HTML parsing canonicalizes ordinary attribute names. Foreign names
+            // are compared case-insensitively for event-handler removal below.
+            const lower = try std.ascii.allocLowerString(a, name);
+            if (std.mem.startsWith(u8, lower, "on") or in(lower, &.{ "srcdoc", "formaction", "xlink:href", "srcset", "ping", "autofocus", "contenteditable" }) or
+                (eq(u8, lower, "style") and !(info.in_composite and math.visualElement(node.element(node.has("zig-math-html")))) and !textAlign(pair[1]))) try changes.append(a, .{ .name = name });
+        }
+        const link = eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "a");
+        const image = eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "img");
+        if (link or image) {
+            const name = if (link) "href" else "src";
+            const raw = math.attr(node.attributes, name);
+            if (raw.len != 0 and !(link and raw[0] == '#')) {
+                const safe = node.url.valid and (in(node.url.protocol, &.{ "http:", "https:", "file:" }) or (link and in(node.url.protocol, &.{ "mailto:", "tel:" })) or (image and raster(raw)));
+                if (!safe) try changes.append(a, .{ .name = name }) else {
+                    if (!std.mem.startsWith(u8, raw, "data:")) try changes.append(a, .{ .name = name, .value = node.url.href });
+                    if (link and node.url.crossOrigin) {
+                        try changes.append(a, .{ .name = "target", .value = "_blank" });
+                        try changes.append(a, .{ .name = "rel", .value = "noopener noreferrer" });
+                    }
+                }
+            }
+        }
+        if (changes.items.len != 0) try mutations.append(a, .{ .id = i, .attributes = changes.items });
+    }
+    return std.json.Stringify.valueAlloc(allocator, mutations.items, .{});
+}
+test "hostile trees are removed and dangerous links lose their URL" {
+    const result = try validate(std.testing.allocator, .{ .nodes = &.{
+        .{ .name = "script", .namespace = math.html_ns },
+        .{ .name = "a", .namespace = math.html_ns, .attributes = &.{ .{ "href", "javascript:x" }, .{ "onclick", "x" } }, .url = .{ .valid = true, .protocol = "javascript:" } },
+    } });
+    defer std.testing.allocator.free(result);
+    try std.testing.expect(std.mem.indexOf(u8, result, "\"remove\":true") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result, "\"name\":\"href\",\"value\":null") != null);
+}
+test "invalid parent references fail closed" {
+    try std.testing.expectError(error.InvalidTree, validate(std.testing.allocator, .{ .nodes = &.{.{ .parent = 0 }} }));
+}

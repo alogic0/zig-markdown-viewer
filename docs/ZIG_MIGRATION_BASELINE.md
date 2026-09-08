@@ -291,3 +291,25 @@ with browser-parsed raw HTML headings. Native exports consume metadata through t
 same Zig TOC builder; the HTML heading scan is removed. Native tests check duplicate
 slugs, ordering and Unicode spans; Chromium math/export passes. The combined render
 ABI owns HTML and metadata under one transient output lifetime.
+
+### Browser-parsed HTML and math policy (0.17.8)
+
+Zig now validates MathML vocabulary/attributes, visual math classes/styles/glyphs,
+composite shape, task inputs, removed elements/attributes and allowed URL schemes.
+JavaScript parses an inert template, snapshots nodes and browser-resolved URLs in
+one call, and applies returned mutations before insertion. No fragment is returned
+on core failure or size/depth violations. IDs are transient snapshot indexes;
+limits are 100,000 nodes, 256 levels/attributes and the ABI's 8 MiB JSON input.
+
+All 7,546 differential element/attribute cases agree with the previous JS policy.
+Actual Chromium DOM comparisons also agree for generated visual math, raw headings/
+code, hostile elements/attributes, relative/external/script URLs, raster/SVG data
+URLs, task inputs and malformed MathML/composites. Durable browser regressions
+include failure injection and oversized trees. All 79 Node tests and Chromium
+editor/visual math tests pass.
+
+The 10,000-node policy fixture (899,456 JSON bytes, five samples) takes 22.73 ms
+median including JSON/bridge work in Node, with 15,400,960 bytes retained Wasm linear
+memory; this is not browser peak memory. Raw samples are in
+`ZIG_MIGRATION_POLICY_BENCHMARK.json`. Application Wasm is 135,228 bytes, a reviewed
+22,993-byte increase for validation. Renderer size is unchanged.

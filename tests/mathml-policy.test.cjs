@@ -4,6 +4,12 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const policy = require('../extension/js/mathml-policy.js');
 
+test.before(async () => {
+  const { App } = require('../extension/js/app.js');
+  const { instance } = await WebAssembly.instantiate(require('node:fs').readFileSync(require('node:path').join(__dirname, '../zig-out/extension/app.wasm')), {});
+  policy.initialize(new App(instance));
+});
+
 const ns = policy.namespace;
 
 test('accepts only the generated MathML root contract', () => {

@@ -4,6 +4,7 @@ pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
 pub const state = @import("state.zig");
+pub const html_policy = @import("html_policy.zig");
 pub const standalone = @import("standalone.zig");
 pub const presentation = @import("presentation.zig");
 pub const requests = @import("requests.zig");
@@ -74,6 +75,17 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             defer allocator.free(name);
             break :blk std.json.Stringify.valueAlloc(allocator, name, .{});
         },
+        11 => blk: {
+            const parsed = try std.json.parseFromValue(html_policy.Input, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk html_policy.validate(allocator, parsed.value);
+        },
+        12, 13 => blk: {
+            const parsed = try std.json.parseFromValue(html_policy.math.Element, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk std.json.Stringify.valueAlloc(allocator, if (operation == 12) html_policy.math.mathElement(parsed.value) else html_policy.math.visualElement(parsed.value), .{});
+        },
+        14 => std.json.Stringify.valueAlloc(allocator, html_policy.math.glyph(string(value, "text")), .{}),
         else => error.UnknownOperation,
     };
 }

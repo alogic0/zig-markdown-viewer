@@ -93,6 +93,32 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       );
 
       const documentRoot = document.querySelector('#zig-md-document');
+      const sanitized = document.createElement('div');
+      sanitized.append(ZigMarkdownSanitizer.sanitize(
+        '<h2 id="raw">Raw heading</h2><pre data-language="zig"><code>x</code></pre>' +
+        '<a href="javascript:x" onclick="x">bad</a><a href="https://other.test/x">external</a>' +
+        '<img src="data:image/svg+xml;base64,x"><input type="checkbox" disabled><input type="text">' +
+        '<math class="zig-math" display="inline"><mi onclick="x">a</mi></math>',
+        'https://example.test/docs/file.md'));
+      invariant(sanitized.querySelector('#raw')?.textContent === 'Raw heading', 'raw heading lost');
+      invariant(sanitized.querySelector('pre > code')?.textContent === 'x', 'raw code lost');
+      invariant(!sanitized.querySelector('a').hasAttribute('href'), 'script URL survived');
+      invariant(!sanitized.querySelector('[onclick], math'), 'hostile MathML survived');
+      invariant(sanitized.querySelectorAll('input').length === 1, 'unsafe input survived');
+      invariant(!sanitized.querySelector('img').hasAttribute('src'), 'SVG data URL survived');
+      invariant(sanitized.querySelectorAll('a')[1].rel === 'noopener noreferrer', 'external link not secured');
+      const core = await ZigViewerApp.load();
+      ZigMarkdownSanitizer.initialize({ call() { throw new Error('simulated core failure'); } });
+      let closed = false;
+      try { ZigMarkdownSanitizer.sanitize('<p onclick="x">unsafe</p>', location.href); }
+      catch { closed = true; }
+      finally { ZigMarkdownSanitizer.initialize(core); }
+      invariant(closed, 'sanitizer exposed an unvalidated fragment after core failure');
+      closed = false;
+      try { ZigMarkdownSanitizer.sanitize('<div>'.repeat(258) + 'x' + '</div>'.repeat(258), location.href); }
+      catch { closed = true; }
+      invariant(closed, 'oversized tree did not fail closed');
+
       const composites = [...documentRoot.querySelectorAll('.zig-math-composite')];
       invariant(!document.querySelector('[data-language="markdown-viewer"]'), 'settings fence remained visible');
       invariant(!document.querySelector('#hostile-script'), 'script survived sanitization');
