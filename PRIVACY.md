@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective date: August 29, 2026
+Effective date: September 8, 2026
 
 Zig Markdown Viewer renders Markdown documents and supported source-code files
 in Chrome and Chromium-based browsers. Its single purpose is to turn developer
@@ -30,15 +30,21 @@ and bypasses the HTTP cache so optional auto-refresh can detect changes. Any
 request needed to load a linked image is performed by the browser directly
 under normal browser rules.
 
+HTML previews can load linked images, styles and fonts. JavaScript is disabled
+by default. If the user enables it for the current document, its inline and
+linked scripts run in an isolated preview without access to extension APIs or
+the editor. Linked resources are requested by the browser. Opening another
+document resets JavaScript to disabled; this choice is not stored.
+
 The extension does not send document content, URLs, settings, or usage data to
 the developer or to a developer-operated service.
 
 ## Collection, sharing, and sale
 
 The developer does not collect, transmit, sell, rent, or share user data. The
-extension contains no analytics, telemetry, advertising, tracking pixels, or
-remote executable code. Its Zig, WebAssembly, JavaScript, and CSS components
-are included in the installed extension package.
+extension contains no analytics, telemetry, advertising, or tracking pixels.
+All code implementing its features is included in the installed package.
+User-selected HTML document scripts are handled separately as described above.
 
 ## Data retention and control
 

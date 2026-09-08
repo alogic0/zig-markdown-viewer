@@ -4,6 +4,7 @@ const settings = @import("settings.zig");
 pub const State = struct {
     settings: settings.Settings = .{},
     previewVisible: bool = true,
+    previewScripts: bool = false,
     searchOpen: bool = false,
     replacementOpen: bool = false,
     rawMode: bool = false,
@@ -38,6 +39,9 @@ pub const State = struct {
         } else if (std.mem.eql(u8, event, "preview")) {
             if (value != .bool) return error.InvalidEvent;
             next.previewVisible = value.bool;
+        } else if (std.mem.eql(u8, event, "previewScripts")) {
+            if (value != .bool) return error.InvalidEvent;
+            next.previewScripts = value.bool;
         } else if (std.mem.eql(u8, event, "search")) {
             next.searchOpen = true;
             next.replacementOpen = value == .bool and value.bool;

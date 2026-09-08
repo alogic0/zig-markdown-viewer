@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- A JavaScript on/off button in the HTML preview header. Scripts start disabled
+  for each document, run in an isolated sandbox when enabled, and stop when disabled.
+
 - Edit local `.html` and `.htm` files from the browser context menu or extension
   popup, with Zig source highlighting, a sandboxed HTML preview with scripts
   disabled, and HTML-aware open/save pickers.

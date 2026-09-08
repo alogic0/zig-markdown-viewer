@@ -154,3 +154,17 @@ test('HTML entry points accept only local HTML files and offer matching picker t
   assert.equal(request.effect, 'openLocalHtmlEditor');
   assert.equal(request.returnTabId, 42);
 });
+
+test('preview scripts require an explicit state change and keep an opaque sandbox', async () => {
+  const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
+  const app = new App(instance);
+  assert.equal(app.transition('preview', true).previewScripts, false);
+  assert.equal(app.ui('htmlPreview').sandbox, '');
+  const view = app.transition('previewScripts', true);
+  const enabled = app.ui('htmlPreview', { scripts: view.previewScripts });
+  assert.equal(enabled.sandbox, 'allow-scripts');
+  assert.match(enabled.policy, /script-src 'unsafe-inline'/);
+  assert.throws(() => app.transition('previewScripts', 'true'), /failed/);
+  assert.equal(app.transition('previewScripts', false).previewScripts, false);
+  assert.doesNotMatch(app.ui('htmlPreview').policy, /unsafe-inline.*script-src/);
+});

@@ -107,7 +107,9 @@
     assert(ed.querySelector('#source-heading').textContent === 'HTML', 'editor remained in Markdown mode');
     assert(ed.querySelector('.language-html')?.textContent === source.value, 'HTML highlighting changed source');
     assert(ed.querySelector('#save-file').hidden, 'initial HTML Save button should be hidden');
-    const htmlPreview = ed.querySelector('#zig-html-preview');
+    let htmlPreview = ed.querySelector('#zig-html-preview');
+    const scriptToggle = ed.querySelector('#toggle-preview-js');
+    assert(!scriptToggle.hidden && scriptToggle.getAttribute('aria-pressed') === 'false', 'HTML preview scripts did not default off');
     assert(!htmlPreview.hidden && htmlPreview.getAttribute('sandbox') === '', 'HTML preview is not sandboxed');
     assert(htmlPreview.contentDocument === null, 'HTML preview shares the extension origin');
     assert(htmlPreview.srcdoc.includes('<title>Browser HTML Fixture</title>'), 'preview lost HTML document metadata');
@@ -120,9 +122,41 @@
     for (const [scope, text] of [['keyword', 'const'], ['string', '"hello"'], ['comment', '// JS comment']]) {
       assert([...highlighted.querySelectorAll(`.syntax-${scope}`)].some(token => token.textContent === text), `embedded JavaScript ${scope} missing`);
     }
-    for (let attempt = 0; !htmlPreview.srcdoc.includes('htmlPreviewEscaped') && attempt < 200; attempt++) await wait();
+    for (let attempt = 0; !ed.querySelector('#zig-html-preview').srcdoc.includes('htmlPreviewEscaped') && attempt < 200; attempt++) await wait();
+    htmlPreview = ed.querySelector('#zig-html-preview');
     assert(htmlPreview.srcdoc.includes('h1 { color: red; }'), 'live HTML preview lost styles');
     assert(!editor.contentWindow.htmlPreviewEscaped, 'preview script escaped its sandbox');
+    const reports = [];
+    const ticks = [];
+    editor.contentWindow.addEventListener('message', event => {
+      if (event.data?.kind === 'preview-execution-test') reports.push(event.data);
+      if (event.data?.kind === 'preview-timer-test') ticks.push(event.data);
+    });
+    source.value += '<script>\n' +
+      'let parentBlocked = false; try { parent.document.body; } catch { parentBlocked = true; }\n' +
+      'document.body.dataset.executed = "yes";\n' +
+      'parent.postMessage({kind:"preview-execution-test", parentBlocked, api:!!globalThis.chrome?.runtime?.id, dom:document.body.dataset.executed}, "*");\n' +
+      'setInterval(() => parent.postMessage({kind:"preview-timer-test"}, "*"), 20);\n' +
+      '</script>';
+    source.dispatchEvent(new editor.contentWindow.Event('input', { bubbles: true }));
+    for (let attempt = 0; !ed.querySelector('#zig-html-preview').srcdoc.includes('preview-execution-test') && attempt < 200; attempt++) await wait();
+    assert(reports.length === 0, 'preview JavaScript executed before enabling it');
+    const sourceBeforeToggle = source.value;
+    scriptToggle.click();
+    for (let attempt = 0; reports.length === 0 && attempt < 200; attempt++) await wait();
+    assert(reports.length > 0, 'enabling preview JavaScript did not execute inline scripts');
+    assert(reports[0].parentBlocked && !reports[0].api && reports[0].dom === 'yes', 'enabled scripts escaped isolation or could not update their own DOM');
+    assert(source.value === sourceBeforeToggle && scriptToggle.getAttribute('aria-pressed') === 'true', 'toggle changed source or did not show enabled state');
+    htmlPreview = ed.querySelector('#zig-html-preview');
+    assert(htmlPreview.contentDocument === null && htmlPreview.getAttribute('sandbox') === 'allow-scripts', 'enabled preview lost its opaque sandbox');
+    for (let attempt = 0; ticks.length < 2 && attempt < 200; attempt++) await wait();
+    assert(ticks.length >= 2, 'preview timer did not run');
+    scriptToggle.click();
+    await wait();
+    const stoppedAt = ticks.length;
+    for (let attempt = 0; attempt < 8; attempt++) await wait();
+    assert(ticks.length === stoppedAt && scriptToggle.getAttribute('aria-pressed') === 'false', 'disabling preview JavaScript left its timer running');
+    assert(ed.querySelector('#zig-html-preview').getAttribute('sandbox') === '', 'disabled preview retained script permission');
     let saved;
     editor.contentWindow.showSaveFilePicker = async options => {
       assert(options.suggestedName === 'sample.html', 'Save as lost the HTML filename');
@@ -133,10 +167,19 @@
     for (let attempt = 0; ed.querySelector('#save-file').hidden && attempt < 200; attempt++) await wait();
     assert(saved === source.value, 'HTML Save as changed raw source');
     assert(!ed.querySelector('#save-file').hidden, 'HTML Save did not appear after acquiring a handle');
+    scriptToggle.click();
+    editor.contentWindow.showOpenFilePicker = async () => [{ getFile: async () => ({ name: 'another.html', text: async () => '<h1>Another HTML file</h1>' }) }];
+    ed.querySelector('#open-file').click();
+    for (let attempt = 0; ed.querySelector('#zig-editor-name').textContent !== 'another.html' && attempt < 200; attempt++) await wait();
+    assert(ed.querySelector('#zig-editor-name').textContent === 'another.html', 'second HTML file did not open');
+    assert(!scriptToggle.hidden && scriptToggle.getAttribute('aria-pressed') === 'false', 'script permission carried over to another HTML file');
+    assert(ed.querySelector('#zig-html-preview').getAttribute('sandbox') === '', 'another HTML file retained script permission');
     editor.contentWindow.showOpenFilePicker = async () => [{ getFile: async () => ({ name: 'notes.md', text: async () => '# Markdown again\n' }) }];
     ed.querySelector('#open-file').click();
     for (let attempt = 0; ed.querySelector('#source-heading').textContent !== 'Markdown' && attempt < 200; attempt++) await wait();
-    assert(htmlPreview.hidden && !htmlPreview.hasAttribute('srcdoc'), 'opening Markdown left HTML preview active');
+    htmlPreview = ed.querySelector('#zig-html-preview');
+    assert(htmlPreview.hidden && !htmlPreview.hasAttribute('srcdoc') && !htmlPreview.hasAttribute('src'), 'opening Markdown left HTML preview active');
+    assert(scriptToggle.hidden && scriptToggle.getAttribute('aria-pressed') === 'false', 'opening another document retained preview script permission');
     assert(ed.querySelector('#zig-md-document h1')?.textContent.includes('Markdown again'), 'Markdown mode did not recover');
     editor.remove();
     await chrome.tabs.remove([editorTab.id, htmlTab.id]);

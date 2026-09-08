@@ -68,7 +68,10 @@
           </div>
         </section>
         <section id="editor-preview-pane" class="zig-editor-pane zig-editor-preview-pane" aria-labelledby="preview-heading">
-          <h1 id="preview-heading">Preview</h1>
+          <div class="zig-editor-pane-heading">
+            <h1 id="preview-heading">Preview</h1>
+            <button id="toggle-preview-js" type="button" aria-pressed="false" title="Enable JavaScript in preview" hidden>JavaScript: off</button>
+          </div>
           <div id="zig-md-document" aria-live="polite"></div>
           <iframe id="zig-html-preview" title="HTML preview (scripts disabled)" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
         </section>

@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.18.2`
+This document contains the canonical copy and disclosures for the `0.19.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -26,7 +26,9 @@ download, and one-click standalone Markdown HTML export.
 
 Local HTML and HTM files can be opened explicitly in the source editor from the
 browser context menu or extension popup. The editor includes syntax highlighting,
-search, local saving, and a sandboxed HTML preview with scripts disabled.
+search, local saving, and a sandboxed HTML preview with scripts disabled by
+default. A preview button enables scripts for the current document; opening
+another document resets this permission. Preview scripts have no extension APIs.
 
 Rendering, math typesetting, and syntax highlighting run locally in the
 bundled WebAssembly module. The extension includes no analytics, advertising,
@@ -71,8 +73,11 @@ interception remains restricted to local `file://` URLs.
 
 ## Remote code
 
-Select **No, I am not using remote code**. All JavaScript, CSS, and WebAssembly
-executed by the extension are contained in the submitted ZIP.
+All code implementing extension functionality is contained in the submitted ZIP.
+The HTML preview can run user-selected document scripts, including linked scripts,
+only after an explicit toggle and only in a manifest-declared sandbox without
+extension API access. This document-preview behavior is part of the remote-code
+disclosure for the store dashboard.
 
 ## Data-use disclosures
 

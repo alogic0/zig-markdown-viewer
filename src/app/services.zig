@@ -42,9 +42,18 @@ pub fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
 }
 pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const event = string(value, "event");
-    if (eq(event, "htmlPreview")) return std.json.Stringify.valueAlloc(allocator, .{
-        .policy = "default-src 'none'; img-src data: file: https: http:; style-src 'unsafe-inline' file: https: http:; font-src data: file: https: http:; form-action 'none'",
-    }, .{});
+    if (eq(event, "htmlPreview")) {
+        const scripts = boolean(value, "scripts");
+        const resources = "default-src 'none'; img-src data: file: https: http:; style-src 'unsafe-inline' file: https: http:; font-src data: file: https: http:; form-action 'none'";
+        return std.json.Stringify.valueAlloc(allocator, .{
+            .scripts = scripts,
+            .policy = if (scripts) resources ++ "; script-src 'unsafe-inline' file: https: http: data:" else resources,
+            .sandbox = if (scripts) "allow-scripts" else "",
+            .label = if (scripts) "JavaScript: on" else "JavaScript: off",
+            .action = if (scripts) "Disable JavaScript in preview" else "Enable JavaScript in preview",
+            .title = if (scripts) "HTML preview (scripts enabled)" else "HTML preview (scripts disabled)",
+        }, .{});
+    }
     if (eq(event, "htmlMenu")) {
         var patterns: std.ArrayList([]const u8) = .empty;
         defer {

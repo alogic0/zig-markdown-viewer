@@ -27,7 +27,14 @@ the extension popup. Zig owns the menu URL patterns, local-file eligibility,
 document language, preview resource policy, and picker types. Both entry points recheck the tab URL and
 preserve its ID for returning from the editor. HTML mode shares the Zig text,
 history, search and save engine and selects the HTML syntax backend. Its preview
-uses a sandboxed iframe without scripts or same-origin access; browser parsing
+uses a sandboxed iframe without same-origin access; scripts are off by default.
+The preview header can enable JavaScript for the current document through a
+manifest-declared sandbox page with its own CSP and no extension API access.
+The editor sends one HTML document to that page after loading it. The sandbox
+accepts only its parent's message, removes the receiver, and writes the preview
+document. Every render replaces the frame, so disabling scripts also discards
+running timers and handlers. Opening another document resets script permission.
+Zig owns the toggle state, labels, sandbox flags and resource policy. Browser parsing
 and serialization affect only the preview, never saved source. HTML preview
 scrolling is independent, and relative local assets remain subject to Chromium's
 file-origin restrictions. Opening HTML normally still leaves rendering to Chrome.
@@ -196,6 +203,7 @@ hostile-markup filtering, font loading, and standalone-export embedding.
 that Chromium keeps both original file URLs, leaves HTML to the browser, and
 displays native syntax highlighting for the Zig source. It also exercises popup
 HTML editing, raw-source saving, preview isolation, switching back to Markdown,
+script execution on/off and reset when opening another HTML document,
 and context-menu registration across a real service-worker restart.
 
 The repeatable equal-scale HTML/MathML screenshot procedure is documented in

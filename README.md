@@ -34,7 +34,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.18.2.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.19.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -139,7 +139,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
   (`$0`, `$1`, `$2`, …; `$$` inserts a literal dollar sign)
 - explicit editing of local `.html`/`.htm` files through **Edit with Zig Markdown
   Viewer** in the right-click menu or **Edit current HTML file** in the extension
-  popup; HTML previews use a separate sandbox with scripts disabled
+  popup; HTML previews use a separate sandbox with scripts disabled by default
+- a **JavaScript: off/on** button in the HTML preview header; enabling it runs
+  scripts in the isolated preview, and opening another document resets it to off
 
 Mermaid diagrams are not currently supported.
 

@@ -8,7 +8,8 @@
   const workspace = document.querySelector('.zig-editor-workspace');
   const previewPane = document.querySelector('#editor-preview-pane');
   const preview = document.querySelector('#zig-md-document');
-  const htmlPreview = document.querySelector('#zig-html-preview');
+  let htmlPreview = document.querySelector('#zig-html-preview');
+  const previewScriptToggle = document.querySelector('#toggle-preview-js');
   const previewToggle = document.querySelector('#toggle-preview');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
@@ -44,6 +45,7 @@
     searchActive: null,
     searchTruncated: false,
     previewVisible: true,
+    previewScripts: false,
     lineCount: 0,
     theme: 'auto',
     returnTabId: Number.isInteger(returnTabId) && returnTabId >= 0 ? returnTabId : null,
@@ -160,20 +162,39 @@
 
   function renderNow() {
     if (!state.renderer) return;
+    if (state.renderTimer) clearTimeout(state.renderTimer);
+    state.renderTimer = null;
     try {
       if (state.language === 'html') {
+        const model = state.app.ui('htmlPreview', { scripts: state.previewScripts });
         // Browser-owned inert parsing preserves HTML styles/layout in an opaque
         // sandbox. Source bytes remain in Zig and are never serialized for saving.
         const document = new DOMParser().parseFromString(state.renderer.editorSource(), 'text/html');
         const policy = document.createElement('meta');
         policy.httpEquiv = 'Content-Security-Policy';
-        policy.content = state.app.ui('htmlPreview').policy;
+        policy.content = model.policy;
         const base = document.querySelector('base') || document.createElement('base');
         try { base.href = new URL(base.getAttribute('href') || '', state.sourceUrl || location.href).href; }
         catch { base.href = state.sourceUrl || location.href; }
         document.head.prepend(policy, base);
-        htmlPreview.srcdoc = '<!doctype html>\n' + document.documentElement.outerHTML;
-        htmlPreview.hidden = false;
+        const html = '<!doctype html>\n' + document.documentElement.outerHTML;
+        // A fresh frame discards the previous document's timers and handlers.
+        const frame = htmlPreview.cloneNode(false);
+        frame.removeAttribute('src');
+        frame.removeAttribute('srcdoc');
+        frame.setAttribute('sandbox', model.sandbox);
+        frame.title = model.title;
+        frame.hidden = false;
+        if (model.scripts) {
+          frame.addEventListener('load', () => {
+            if (htmlPreview !== frame) return;
+            // The sandbox has an opaque origin, so targetOrigin must be '*'.
+            frame.contentWindow.postMessage({ type: 'render-html', html }, '*');
+          }, { once: true });
+          frame.src = chrome.runtime.getURL('preview.html');
+        } else frame.srcdoc = html;
+        htmlPreview.replaceWith(frame);
+        htmlPreview = frame;
         preview.hidden = true;
         return;
       }
@@ -191,6 +212,7 @@
       console.error('Unable to render editor preview:', error);
       htmlPreview.hidden = true;
       htmlPreview.removeAttribute('srcdoc');
+      htmlPreview.removeAttribute('src');
       preview.hidden = false;
       preview.classList.add('is-error');
       preview.textContent = 'Unable to render this document.';
@@ -428,6 +450,7 @@
 
   function setDocument(source, name, options = {}) {
     state.app.invalidate();
+    state.previewScripts = state.app.transition('previewScripts', false).previewScripts;
     state.renderer.documentAction(1, source);
     sourceInput.value = state.renderer.editorSource();
     renderLineNumbers();
@@ -452,7 +475,24 @@
     searchQuery.placeholder = `Find in ${label}`;
     preview.hidden = state.language === 'html';
     htmlPreview.hidden = state.language !== 'html';
-    if (htmlPreview.hidden) htmlPreview.removeAttribute('srcdoc');
+    if (htmlPreview.hidden) {
+      state.previewScripts = state.app.transition('previewScripts', false).previewScripts;
+      const empty = htmlPreview.cloneNode(false);
+      empty.removeAttribute('src');
+      empty.removeAttribute('srcdoc');
+      empty.setAttribute('sandbox', '');
+      htmlPreview.replaceWith(empty);
+      htmlPreview = empty;
+    }
+    updatePreviewScriptToggle();
+  }
+
+  function updatePreviewScriptToggle() {
+    const model = state.app.ui('htmlPreview', { scripts: state.previewScripts });
+    previewScriptToggle.hidden = state.language !== 'html';
+    previewScriptToggle.textContent = model.label;
+    previewScriptToggle.title = model.action;
+    previewScriptToggle.setAttribute('aria-pressed', String(model.scripts));
   }
 
   function documentPickerOptions() { return state.app.ui('picker', { language: state.language }); }
@@ -704,6 +744,11 @@
       chooseFileToOpen();
     });
     previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
+    previewScriptToggle.addEventListener('click', () => {
+      state.previewScripts = state.app.transition('previewScripts', !state.previewScripts).previewScripts;
+      updatePreviewScriptToggle();
+      renderNow();
+    });
     document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
     searchBar.addEventListener('submit', event => event.preventDefault());
     searchQuery.addEventListener('input', () => updateSearch());
