@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Zig migration benchmark</title>
+<script>globalThis.chrome = { runtime: { getURL: path => new URL(path, location.href).href } };</script>
+<script src="js/app.js"></script><script src="js/wasm.js"></script>
+<script src="js/mathml-policy.js"></script><script src="js/html-math-policy.js"></script><script src="js/sanitizer.js"></script>
+</head><body><script>
+(async () => {
+  try {
+    const started = performance.now();
+    const app = await ZigViewerApp.load();
+    const appLoaded = performance.now();
+    const renderer = await ZigMarkdownRenderer.load();
+    const rendererLoaded = performance.now();
+    ZigMarkdownSanitizer.initialize(app);
+    const fixtures = {
+      empty: '',
+      unicode: '# Привет 世界\n\nCafé 👩‍💻 Ελληνικά\n'.repeat(50),
+      crlf: '# Heading\r\n\r\nText and `code`.\r\n'.repeat(50),
+      math: '# Math\n\n$\\frac{a+b}{c}$ and $\\sqrt{x^2+y^2}$.\n'.repeat(100),
+      long_line: '# Long\n\n' + 'word '.repeat(10000),
+      large: '# Heading\n\nParagraph with **bold** and `code`.\n\n'.repeat(1000),
+    };
+    const result = { browser: navigator.userAgent, samples: 5,
+      cold_app_load_ms: appLoaded - started, cold_renderer_load_ms: rendererLoaded - appLoaded,
+      measurements: {}, note: 'First page-context file fetch/instantiate; OS cache may be warm. Pipeline includes renderer, inert DOM parse, snapshot, Zig validation and mutation. Excludes visible layout.' };
+    for (const [name, source] of Object.entries(fixtures)) {
+      const pipeline = [], search = [];
+      for (let i = 0; i < 5; i++) {
+        let start = performance.now();
+        const html = renderer.render(source);
+        ZigMarkdownSanitizer.sanitize(html, location.href);
+        pipeline.push(performance.now() - start);
+        renderer.setEditorSource(source, 0, 0);
+        start = performance.now();
+        renderer.searchEditor('word|Paragraph|Text|Math', { regex: true });
+        search.push(performance.now() - start);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      result.measurements[name] = { pipeline_ms: pipeline, search_ms: search,
+        app_memory_bytes: app.exports.memory.buffer.byteLength, renderer_memory_bytes: renderer.exports.memory.buffer.byteLength };
+      renderer.releaseEditor();
+      renderer.exports.releaseOutput();
+    }
+    document.title = 'Zig migration metrics: ' + btoa(JSON.stringify(result));
+  } catch (error) { document.title = 'Zig math E2E FAIL: ' + error.message; }
+})();
+</script></body></html>

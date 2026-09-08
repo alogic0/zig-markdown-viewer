@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.17.11";
+const release_version = "0.17.12";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -149,6 +149,14 @@ pub fn build(b: *std.Build) void {
         "Run the visual-math Wasm, sanitizer, font, geometry, and export test in Chromium",
     );
     chromium_math_e2e_step.dependOn(&run_chromium_math_e2e.step);
+
+    const run_browser_benchmark = b.addSystemCommand(&.{"sh"});
+    run_browser_benchmark.addFileArg(b.path("tools/run_chromium_migration_benchmark.sh"));
+    run_browser_benchmark.addDirectoryArg(extension_assets);
+    run_browser_benchmark.addFileArg(checked_renderer);
+    run_browser_benchmark.addFileArg(b.path("tests/browser/migration-benchmark.html"));
+    run_browser_benchmark.addArg("zig-out/migration-browser-benchmark.json");
+    b.step("chromium-migration-benchmark", "Measure application startup and validated render/search pipeline in Chromium").dependOn(&run_browser_benchmark.step);
 
     const run_chromium_source_e2e = b.addSystemCommand(&.{"sh"});
     run_chromium_source_e2e.addFileArg(b.path("tools/run_chromium_source_e2e.sh"));

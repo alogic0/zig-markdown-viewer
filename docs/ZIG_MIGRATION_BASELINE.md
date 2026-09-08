@@ -348,3 +348,17 @@ Chromium editor and all 81 Node tests pass. Source/popup qualification now close
 the real service-worker target, observes a new worker boot ID through a test-only
 listener, and verifies post-restart recent-file coordination. Renderer size is
 910,768 bytes; application Wasm is 144,157 bytes.
+
+### Dense long-line search and browser measurements (0.17.12)
+
+Browser qualification exposed repeated offset scans on one long line containing
+10,000 matches. The index now records sparse UTF-8/UTF-16 checkpoints every 128 bytes
+as well as line starts. Conversions scan at most 131 bytes from a checkpoint. Native
+coverage compares every byte/UTF-16 offset around multibyte checkpoint boundaries.
+The same Chromium dense-match fixture falls from 670.9 ms to 17.8 ms median.
+
+`./build.sh chromium-migration-benchmark` measures initial application/renderer
+loading, the renderer plus inert-DOM validation pipeline, regex search and retained
+Wasm memory on all six fixtures. It records Linux browser-process-family RSS and
+summed live-process high-water marks, explicitly not a simultaneous peak-RSS claim.
+Native and Chromium editor checks pass. Renderer is 911,131 bytes (+363 bytes).

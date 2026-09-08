@@ -923,3 +923,21 @@ test "guards substitution input and truncated replace-all operations" {
     try std.testing.expectEqual(@as(usize, 1), try state.substitute("", true));
     try std.testing.expectEqualStrings("", state.source);
 }
+
+test "sparse checkpoints preserve UTF-16 boundaries across long multibyte lines" {
+    var text: std.Io.Writer.Allocating = .init(std.testing.allocator);
+    defer text.deinit();
+    for (0..30) |_| {
+        try text.writer.splatByteAll('a', 127);
+        try text.writer.writeAll("😀世b");
+    }
+    const source = text.written();
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load(source);
+    try std.testing.expect(state.index.points.len > 20);
+    for (0..source.len + 2) |offset| {
+        try std.testing.expectEqual(utf16OffsetForByte(source, offset), state.index.utf16ForByte(source, offset));
+        try std.testing.expectEqual(byteOffsetForUtf16(source, offset), state.index.byteForUtf16(source, offset));
+    }
+}
