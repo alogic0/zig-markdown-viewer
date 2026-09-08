@@ -178,10 +178,7 @@
     content.replaceChildren();
 
     if (state.rawMode) {
-      const raw = document.createElement('pre');
-      raw.className = 'zig-md-raw';
-      raw.textContent = state.source;
-      content.append(raw);
+      content.innerHTML = app.presentation({ raw: state.source }).raw;
       document.querySelector('#zig-md-toc nav').replaceChildren();
       state.tocEntries = [];
       state.activeHeadingId = null;
@@ -195,51 +192,35 @@
   }
 
   function enhanceCodeBlocks(content) {
-    content.querySelectorAll('pre > code').forEach(code => {
+    const codes = [...content.querySelectorAll('pre > code')].filter(code =>
+      !code.parentElement.parentElement?.classList.contains('zig-md-code-block'));
+    const result = app.presentation({ languages: codes.map(code => code.parentElement.dataset.language || '') });
+    codes.forEach((code, index) => {
       const pre = code.parentElement;
-      if (pre.parentElement?.classList.contains('zig-md-code-block')) return;
-
-      const block = document.createElement('div');
-      block.className = 'zig-md-code-block';
+      const template = document.createElement('template');
+      template.innerHTML = result.blocks[index];
+      const block = template.content.firstElementChild;
       pre.before(block);
-      block.append(pre);
-
-      if (pre.dataset.language) {
-        const language = document.createElement('span');
-        language.className = 'zig-md-language';
-        language.textContent = pre.dataset.language;
-        block.append(language);
-      }
-
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'zig-md-copy';
-      button.textContent = 'Copy';
-      button.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(code.textContent || '');
-        button.textContent = 'Copied';
-        setTimeout(() => { button.textContent = 'Copy'; }, 1200);
-      });
-      block.append(button);
+      block.prepend(pre);
     });
+    content.onclick = async event => {
+      const button = event.target.closest('.zig-md-copy');
+      if (!button || !content.contains(button)) return;
+      await navigator.clipboard.writeText(button.parentElement.querySelector('code')?.textContent || '');
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
+    };
+  }
+
+  function headingSnapshot(content) {
+    return [...content.querySelectorAll('h1,h2,h3')].map(heading => ({
+      id: heading.id, level: Number(heading.tagName.slice(1)),
+      label: heading.textContent.replace(/^#/, '').trim(),
+    }));
   }
 
   function standaloneTocHtml(content) {
-    const nav = document.createElement('nav');
-    for (const heading of content.querySelectorAll('h1,h2,h3')) {
-      const link = document.createElement('a');
-      link.href = `#${encodeURIComponent(heading.id)}`;
-      link.className = `level-${heading.tagName.slice(1)}`;
-      link.textContent = heading.textContent.replace(/^#/, '').trim();
-      nav.append(link);
-    }
-    if (!nav.hasChildNodes()) {
-      const empty = document.createElement('p');
-      empty.className = 'zig-md-toc-empty';
-      empty.textContent = 'No headings';
-      nav.append(empty);
-    }
-    return nav.innerHTML;
+    return app.presentation({ headings: headingSnapshot(content) }).toc;
   }
 
   function closeMobileToc() {
@@ -331,22 +312,10 @@
     state.tocEntries = [];
     state.activeHeadingId = null;
     const headings = [...content.querySelectorAll('h1,h2,h3')];
-    if (headings.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'zig-md-toc-empty';
-      empty.textContent = 'No headings';
-      nav.append(empty);
-      return;
-    }
-    for (const heading of headings) {
-      const link = document.createElement('a');
-      link.href = `#${encodeURIComponent(heading.id)}`;
-      link.className = `level-${heading.tagName.slice(1)}`;
-      link.textContent = heading.textContent.replace(/^#/, '').trim();
-      link.addEventListener('click', closeMobileToc);
-      nav.append(link);
-      state.tocEntries.push({ heading, link });
-    }
+    nav.innerHTML = standaloneTocHtml(content);
+    nav.onclick = closeMobileToc;
+    const links = [...nav.querySelectorAll('a')];
+    state.tocEntries = headings.map((heading, index) => ({ heading, link: links[index] }));
     updateActiveTocLink();
   }
 

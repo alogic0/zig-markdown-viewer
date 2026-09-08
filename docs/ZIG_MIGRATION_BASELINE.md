@@ -264,3 +264,11 @@ source HTML. The browser no longer splits text nodes or scans overlapping ranges
 it only updates active-match classes and measures scrolling. Native coverage checks
 entity escaping, Unicode, and matches spanning syntax tokens. Native/Wasm tests and
 Chromium editor regressions pass. Renderer size is 904,725 bytes (+932 bytes).
+
+### Browser document presentation (0.17.5)
+
+TOC markup, escaped raw presentation, and code-control wrappers now come from the
+small Zig core. The browser supplies one heading/code snapshot, including headings
+and code originating in sanitized raw HTML, then moves existing DOM nodes into the
+returned wrappers and delegates clipboard events. Native policy tests and Chromium
+visual math/export checks pass. Renderer size is unchanged.

@@ -4,6 +4,7 @@ pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
 pub const state = @import("state.zig");
+pub const presentation = @import("presentation.zig");
 pub const requests = @import("requests.zig");
 var view: state.State = .{};
 var pending: requests.Requests = .{};
@@ -56,6 +57,11 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             const id = value.object.get("id") orelse return error.InvalidRequest;
             if (id != .integer or id.integer < 0 or id.integer > std.math.maxInt(u32)) return error.InvalidRequest;
             break :blk std.json.Stringify.valueAlloc(allocator, pending.current(scope, @intCast(id.integer)), .{});
+        },
+        8 => blk: {
+            const parsed = try std.json.parseFromValue(presentation.Input, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk presentation.build(allocator, parsed.value);
         },
         else => error.UnknownOperation,
     };

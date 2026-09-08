@@ -20,6 +20,7 @@
         )));
       } finally { this.exports.appRelease(); }
     }
+    presentation(value) { return this.call(8, value); }
     settings(value = {}) { return this.call(1, value); }
     command(input) { return this.call(5, input); }
     transition(event, value = null) { return this.call(6, { event, value }); }
