@@ -84,7 +84,8 @@
     directory.textContent = model.directoryPath;
     directory.title = model.directoryPath;
     document.querySelector('#save-file').hidden = !model.canSave;
-    status.classList.toggle('is-dirty', isDirty());
+    status.classList.toggle('is-dirty', model.status === 'Unsaved');
+    document.querySelector('#zig-editor-name').title = document.querySelector('#zig-editor-name').textContent;
     document.title = model.title;
   }
 
