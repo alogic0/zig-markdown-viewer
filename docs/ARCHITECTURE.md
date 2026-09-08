@@ -165,3 +165,10 @@ displays native syntax highlighting for the Zig source.
 The repeatable equal-scale HTML/MathML screenshot procedure is documented in
 [`MATH_VISUAL_COMPARISON.md`](MATH_VISUAL_COMPARISON.md). Use it instead of
 comparing interactive browser tabs whose page zoom levels may differ.
+
+## Zig application migration
+
+The [migration plan](ZIG_FIRST_MIGRATION_PLAN.md) moves application policies, state,
+commands, document presentation and validation into shared native/Wasm Zig modules.
+See the [baseline inventory](ZIG_MIGRATION_BASELINE.md) for current ownership and
+measurement limits. Browser objects and native input remain in JavaScript adapters.

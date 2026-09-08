@@ -1,0 +1,217 @@
+{
+  "runtime": "v20.20.0",
+  "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+  "platform": "linux 7.0.0-30-generic",
+  "samples": 5,
+  "wasm_bytes": 894081,
+  "js_bytes": 101449,
+  "instantiate_ms": [
+    1.6536919999999995,
+    1.3527439999999995,
+    1.1403490000000005,
+    1.0013969999999972,
+    0.9049179999999986
+  ],
+  "measurements": {
+    "empty": {
+      "input_bytes": 0,
+      "render_ms": [
+        1.2864250000000013,
+        0.0259999999999998,
+        0.005331000000001751,
+        0.00489899999999821,
+        0.003907999999999134
+      ],
+      "search_ms": [
+        1.4824079999999995,
+        0.2159620000000011,
+        0.1598620000000004,
+        0.1689310000000006,
+        0.10854199999999992
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1
+      },
+      "wasm_memory_bytes": 1703936
+    },
+    "unicode": {
+      "input_bytes": 2950,
+      "render_ms": [
+        0.8963819999999991,
+        0.30889299999999764,
+        0.32430300000000045,
+        0.35363100000000003,
+        0.3615969999999997
+      ],
+      "search_ms": [
+        0.514174999999998,
+        0.4849679999999985,
+        0.46644099999999966,
+        0.4900480000000016,
+        0.520507000000002
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1,
+        "releaseEditor": 0
+      },
+      "wasm_memory_bytes": 2162688
+    },
+    "crlf": {
+      "input_bytes": 1550,
+      "render_ms": [
+        0.3250150000000005,
+        0.2732039999999998,
+        0.27010800000000046,
+        0.2656390000000002,
+        0.19810700000000026
+      ],
+      "search_ms": [
+        1.9706209999999977,
+        1.9034099999999974,
+        1.910494,
+        1.9097429999999989,
+        1.431086999999998
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1,
+        "releaseEditor": 0,
+        "editorSearchMatchStart": 50,
+        "editorSearchMatchEnd": 50
+      },
+      "wasm_memory_bytes": 2162688
+    },
+    "math": {
+      "input_bytes": 4600,
+      "render_ms": [
+        1.994928999999999,
+        1.1130059999999986,
+        1.2159869999999984,
+        1.210135000000001,
+        1.0926550000000006
+      ],
+      "search_ms": [
+        0.725949,
+        0.7697939999999974,
+        0.7983400000000032,
+        0.7700650000000024,
+        0.6985749999999982
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1,
+        "releaseEditor": 0,
+        "editorSearchMatchStart": 0,
+        "editorSearchMatchEnd": 0
+      },
+      "wasm_memory_bytes": 2228224
+    },
+    "long_line": {
+      "input_bytes": 50008,
+      "render_ms": [
+        1.7539480000000012,
+        1.5897669999999948,
+        1.8971479999999872,
+        1.4159279999999939,
+        1.4654239999999987
+      ],
+      "search_ms": [
+        6.098659999999995,
+        5.911774000000001,
+        6.106235000000012,
+        6.214986999999994,
+        6.328389000000001
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1,
+        "releaseEditor": 0,
+        "editorSearchMatchStart": 0,
+        "editorSearchMatchEnd": 0
+      },
+      "wasm_memory_bytes": 3670016
+    },
+    "large": {
+      "input_bytes": 48000,
+      "render_ms": [
+        4.415008999999998,
+        3.936234000000013,
+        3.932847000000038,
+        4.229616999999962,
+        3.948887999999897
+      ],
+      "search_ms": [
+        562.238346,
+        581.199335,
+        564.668355,
+        563.997363,
+        565.2716839999998
+      ],
+      "calls_per_sample": {
+        "allocateSource": 3,
+        "renderMarkdown": 1,
+        "renderedLength": 1,
+        "releaseSource": 3,
+        "editorSetSource": 1,
+        "editorSearch": 1,
+        "editorSearchMatchCount": 1,
+        "editorSearchActiveIndex": 1,
+        "editorSearchTruncated": 1,
+        "editorSelectionStart": 1,
+        "editorSelectionEnd": 1,
+        "releaseEditor": 0,
+        "editorSearchMatchStart": 1000,
+        "editorSearchMatchEnd": 1000
+      },
+      "wasm_memory_bytes": 4456448
+    }
+  },
+  "memory_note": "Observed retained linear memory after each fixture; not process peak RSS. Instantiation includes engine cache effects."
+}

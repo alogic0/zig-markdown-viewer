@@ -22,6 +22,14 @@ matched it to a command that takes ownership of the browser's default action.
   for moving focus between the editor and browser chrome, and every editor command
   also has a visible or discoverable UI route where practical.
 
+## Migration ownership
+
+[Zig-first migration](ZIG_FIRST_MIGRATION_PLAN.md) governs implementation ownership.
+Zig owns command metadata, binding resolution, context precedence, customization
+validation, and UI state transitions. JavaScript supplies browser facts and executes
+typed effects, including browser-only commands. Native input and layout remain
+browser mechanisms. This supersedes older JS dispatch ownership wording below.
+
 ## Design principles
 
 1. **The editor owns mapped keys while its source has focus.** Browser defaults

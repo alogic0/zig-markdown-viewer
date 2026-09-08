@@ -1,0 +1,242 @@
+# Zig migration baseline and ownership inventory
+
+Captured 2026-09-08 at version 0.16.1 (baseline commit `03b2619`).
+
+## Reproduction and budgets
+
+`./build.sh test` then `node tools/benchmark_wasm.cjs` reproduces the Wasm measurements. Raw samples and machine information are in [ZIG_MIGRATION_BASELINE.json](ZIG_MIGRATION_BASELINE.json). Node measurements exclude DOM layout and are not browser latency or process peak RSS. All three Chromium E2E steps passed before migration.
+
+Renderer: 894,081 bytes. Packaged JavaScript: 101,449 bytes.
+
+| Fixture | Bytes | Median render ms | Median search ms | Retained Wasm bytes |
+| --- | ---: | ---: | ---: | ---: |
+| empty | 0 | 0.005 | 0.169 | 1703936 |
+| unicode | 2950 | 0.354 | 0.490 | 2162688 |
+| crlf | 1550 | 0.270 | 1.910 | 2162688 |
+| math | 4600 | 1.210 | 0.770 | 2228224 |
+| long_line | 50008 | 1.590 | 6.106 | 3670016 |
+| large | 48000 | 3.949 | 564.668 | 4456448 |
+
+Provisional regression gates: investigate a median latency increase above 20% and 1 ms on the same machine; investigate linear-memory growth above 25%; review every renderer size change. Small-context policy Wasm should stay below 64 KiB initially. These are review thresholds, not claims about UI responsiveness. Real IME, international keyboards, and assistive technology require manual qualification before native editing is replaced.
+
+## Behavior contract
+
+- Settings retain defaults and independent viewer switches. Invalid persisted values fall back to validated defaults.
+- Recent files contain metadata only, newest first, deduplicated by URL and bounded to 20. Cross-tab read/modify/write currently races; serialize updates in the policy slice.
+- Local supported sources retain their URL; shell files use the dedicated page; HTML and remote source stay excluded.
+- Browser Markdown retains sanitized raw HTML and resolved links. Native exports escape raw HTML.
+- Native textarea typing, composition, directed selection and visual navigation stay available. Programmatic substitution currently lacks unified undo.
+- Original-file save verifies name and saved contents before overwrite; cancellation leaves state intact.
+- Standalone output remains offline with theme, TOC, copy and scroll controls.
+
+## Function ownership
+
+B = browser mechanism, D = deterministic logic, M = mixed controller requiring extraction, S = small standalone runtime exception. Anonymous callbacks inherit their enclosing operation. Wasm transport stays in JS.
+
+### `background.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `configureShellRedirect` | M | Zig application/document/policy module |
+| `openEditor` | B | Browser IO, layout or Wasm transport |
+| `closeEditor` | B | Browser IO, layout or Wasm transport |
+| `fetchDocument` | B | Browser IO, layout or Wasm transport |
+
+### `content.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `storageGet` | B | Browser IO, layout or Wasm transport |
+| `storageSet` | B | Browser IO, layout or Wasm transport |
+| `fileName` | D | Zig application/document/policy module |
+| `extractSource` | B | Browser IO, layout or Wasm transport |
+| `fetchSource` | B | Browser IO, layout or Wasm transport |
+| `setFavicon` | B | Browser IO, layout or Wasm transport |
+| `sanitize` | M | Zig application/document/policy module |
+| `buildShell` | M | Zig application/document/policy module |
+| `openEditor` | B | Browser IO, layout or Wasm transport |
+| `applySettings` | M | Zig application/document/policy module |
+| `cycleTheme` | M | Zig application/document/policy module |
+| `renderCurrent` | M | Zig application/document/policy module |
+| `enhanceCodeBlocks` | M | Zig application/document/policy module |
+| `standaloneTocHtml` | M | Zig application/document/policy module |
+| `closeMobileToc` | M | Zig application/document/policy module |
+| `exportStyles` | B | Browser IO, layout or Wasm transport |
+| `downloadStandalone` | M | Zig application/document/policy module |
+| `buildToc` | M | Zig application/document/policy module |
+| `updateScrollButton` | M | Zig application/document/policy module |
+| `updateActiveTocLink` | M | Zig application/document/policy module |
+| `updateScrollState` | M | Zig application/document/policy module |
+| `notify` | B | Browser IO, layout or Wasm transport |
+| `saveRecent` | M | Zig application/document/policy module |
+| `startAutoRefresh` | M | Zig application/document/policy module |
+| `refreshSource` | M | Zig application/document/policy module |
+| `restoreRawDocument` | M | Zig application/document/policy module |
+| `initialize` | M | Zig application/document/policy module |
+
+### `editor.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `safeSourceUrl` | M | Zig application/document/policy module |
+| `sourceFileName` | D | Zig application/document/policy module |
+| `fileName` | D | Zig application/document/policy module |
+| `storageGet` | B | Browser IO, layout or Wasm transport |
+| `storageSet` | B | Browser IO, layout or Wasm transport |
+| `fetchSource` | B | Browser IO, layout or Wasm transport |
+| `notify` | B | Browser IO, layout or Wasm transport |
+| `isDirty` | D | Zig application/document/policy module |
+| `hasLocalSource` | D | Zig application/document/policy module |
+| `updateDocumentState` | M | Zig application/document/policy module |
+| `setPreviewVisible` | M | Zig application/document/policy module |
+| `textareaSelection` | B | Browser IO, layout or Wasm transport |
+| `revealSourceOffset` | B | Browser IO, layout or Wasm transport |
+| `revealActiveSearchMatch` | B | Browser IO, layout or Wasm transport |
+| `selectSourceRange` | B | Browser IO, layout or Wasm transport |
+| `renderNow` | M | Zig application/document/policy module |
+| `syncSourceScroll` | B | Browser IO, layout or Wasm transport |
+| `syncSourceFocus` | B | Browser IO, layout or Wasm transport |
+| `renderLineNumbers` | D | Zig application/document/policy module |
+| `syncPairedScroll` | B | Browser IO, layout or Wasm transport |
+| `handleSourceScroll` | B | Browser IO, layout or Wasm transport |
+| `handlePreviewScroll` | B | Browser IO, layout or Wasm transport |
+| `decorateSearchMatches` | M | Zig application/document/policy module |
+| `updateActiveSearchHighlights` | M | Zig application/document/policy module |
+| `searchOptions` | M | Zig application/document/policy module |
+| `updateSearchStatus` | M | Zig application/document/policy module |
+| `resetSearchState` | M | Zig application/document/policy module |
+| `updateSearch` | M | Zig application/document/policy module |
+| `moveSearch` | M | Zig application/document/policy module |
+| `substitute` | M | Zig application/document/policy module |
+| `setReplacementOpen` | M | Zig application/document/policy module |
+| `openSearch` | M | Zig application/document/policy module |
+| `closeSearch` | M | Zig application/document/policy module |
+| `renderSourceHighlight` | M | Zig application/document/policy module |
+| `scheduleRender` | M | Zig application/document/policy module |
+| `setDocument` | M | Zig application/document/policy module |
+| `markdownPickerOptions` | M | Zig application/document/policy module |
+| `chooseFileToOpen` | B | Browser IO, layout or Wasm transport |
+| `requestOpenFile` | M | Zig application/document/policy module |
+| `writeFile` | B | Browser IO, layout or Wasm transport |
+| `saveAs` | B | Browser IO, layout or Wasm transport |
+| `saveOriginal` | B | Browser IO, layout or Wasm transport |
+| `save` | M | Zig application/document/policy module |
+| `returnToViewer` | M | Zig application/document/policy module |
+| `requestReturnToViewer` | M | Zig application/document/policy module |
+| `handleGlobalKeydown` | M | Zig application/document/policy module |
+| `handleSearchKeydown` | M | Zig application/document/policy module |
+| `handleReplaceKeydown` | M | Zig application/document/policy module |
+| `handleKeydown` | M | Zig application/document/policy module |
+| `cycleTheme` | M | Zig application/document/policy module |
+| `bindActions` | M | Zig application/document/policy module |
+| `initialize` | M | Zig application/document/policy module |
+
+### `html-math-policy.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `parseClasses` | D | Zig application/document/policy module |
+| `parseStyle` | D | Zig application/document/policy module |
+| `sameKeys` | D | Zig application/document/policy module |
+| `allowsElement` | D | Zig application/document/policy module |
+| `allowsGlyphText` | D | Zig application/document/policy module |
+| `allowsVisualTree` | M | Zig application/document/policy module |
+| `allowsTree` | M | Zig application/document/policy module |
+| `allowsStyle` | M | Zig application/document/policy module |
+
+### `mathml-policy.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `allowsColumnLines` | D | Zig application/document/policy module |
+| `allowsElement` | D | Zig application/document/policy module |
+| `allowsTree` | M | Zig application/document/policy module |
+
+### `popup.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `storageGet` | B | Browser IO, layout or Wasm transport |
+| `storageSet` | B | Browser IO, layout or Wasm transport |
+| `setupTabs` | M | Zig application/document/policy module |
+| `setupSettings` | M | Zig application/document/policy module |
+| `updateOutput` | M | Zig application/document/policy module |
+| `renderRecent` | M | Zig application/document/policy module |
+| `initialize` | M | Zig application/document/policy module |
+
+### `sanitizer.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `sanitize` | M | Zig application/document/policy module |
+| `secureUrl` | M | Zig application/document/policy module |
+
+### `source-languages.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `fileName` | D | Zig application/document/policy module |
+| `languageForUrl` | D | Zig application/document/policy module |
+| `shellRedirectRule` | M | Zig application/document/policy module |
+
+### `source.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `storageGet` | B | Browser IO, layout or Wasm transport |
+| `storageSet` | B | Browser IO, layout or Wasm transport |
+| `fetchSource` | B | Browser IO, layout or Wasm transport |
+| `extractSource` | B | Browser IO, layout or Wasm transport |
+| `installAssets` | B | Browser IO, layout or Wasm transport |
+| `buildShell` | M | Zig application/document/policy module |
+| `sourceButton` | M | Zig application/document/policy module |
+| `notify` | B | Browser IO, layout or Wasm transport |
+| `applySettings` | M | Zig application/document/policy module |
+| `render` | M | Zig application/document/policy module |
+| `showError` | M | Zig application/document/policy module |
+| `cycleTheme` | M | Zig application/document/policy module |
+| `toggleWrap` | M | Zig application/document/policy module |
+| `copySource` | B | Browser IO, layout or Wasm transport |
+| `downloadSource` | B | Browser IO, layout or Wasm transport |
+| `startAutoRefresh` | M | Zig application/document/policy module |
+| `refreshSource` | M | Zig application/document/policy module |
+| `saveRecent` | M | Zig application/document/policy module |
+| `bindActions` | M | Zig application/document/policy module |
+| `restoreRawDocument` | M | Zig application/document/policy module |
+| `initialize` | M | Zig application/document/policy module |
+
+### `standalone.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `updateTocToggle` | S | Shared standalone runtime |
+| `closeMobileToc` | S | Shared standalone runtime |
+| `updateThemeToggle` | S | Shared standalone runtime |
+| `copyText` | S | Shared standalone runtime |
+| `updateScrollState` | S | Shared standalone runtime |
+| `escapeHtml` | D | Zig application/document/policy module |
+| `finiteNumber` | D | Zig application/document/policy module |
+| `buildHtml` | D | Zig application/document/policy module |
+| `downloadName` | D | Zig application/document/policy module |
+
+### `wasm.js`
+
+| Function | Class | Destination |
+| --- | --- | --- |
+| `constructor` | B | Browser IO, layout or Wasm transport |
+| `render` | B | Browser IO, layout or Wasm transport |
+| `renderSource` | B | Browser IO, layout or Wasm transport |
+| `setEditorSource` | B | Browser IO, layout or Wasm transport |
+| `setEditorSelection` | B | Browser IO, layout or Wasm transport |
+| `moveEditor` | B | Browser IO, layout or Wasm transport |
+| `searchEditor` | B | Browser IO, layout or Wasm transport |
+| `moveEditorSearch` | B | Browser IO, layout or Wasm transport |
+| `clearEditorSearch` | B | Browser IO, layout or Wasm transport |
+| `substituteEditor` | B | Browser IO, layout or Wasm transport |
+| `editorSearchState` | B | Browser IO, layout or Wasm transport |
+| `releaseEditor` | B | Browser IO, layout or Wasm transport |
+| `withInput` | B | Browser IO, layout or Wasm transport |
+| `renderBytes` | B | Browser IO, layout or Wasm transport |
+| `throwLastError` | B | Browser IO, layout or Wasm transport |
+| `load` | B | Browser IO, layout or Wasm transport |
+
