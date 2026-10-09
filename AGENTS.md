@@ -21,6 +21,14 @@ Before committing a fix or feature:
 Remove any temporary file when it is no longer needed using plain `rm path_to_temp_file`,
 without additional flags.
 
+## Git Repository per Folder
+
+Each project and modular component library folder must be initialized as its own independent Git repository (`git init`). Do not nest Git repositories or combine separate sibling libraries into a single monolithic repository.
+
+## Slice Commits
+
+Implement work in reviewable, verified slices. After each slice passes its focused checks and tests, create a commit for that slice before beginning the next one. Keep unrelated changes and multiple slices out of the same commit.
+
 ## Zig Version
 
 Use `./build.sh` for normal local build and test commands. It selects the Zig version declared
