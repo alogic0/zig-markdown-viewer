@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-viewer_zig_version="0.17.0-dev.1756+613c03321"
+viewer_zig_version="0.17.0"
 viewer_zig_exe="${ZIG_EXE:-${HOME}/.zig/${viewer_zig_version}/files/zig}"
 
 if [ ! -x "${viewer_zig_exe}" ]; then
