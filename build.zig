@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.19.2";
+const release_version = "0.20.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -444,6 +444,10 @@ fn addWasmRenderer(
         .target = target,
         .optimize = optimize,
     }).module("math_typesetter");
+    const mermaid_viewer = b.dependency("mermaid_viewer", .{
+        .target = target,
+        .optimize = optimize,
+    }).module("mermaid_viewer");
     const native_syntax = nativeSyntaxDependency(b, target, optimize, syntax_inclusions, syntax_exclusions);
     const renderer_module = b.createModule(.{
         .root_source_file = b.path("src/renderer.zig"),
@@ -451,7 +455,7 @@ fn addWasmRenderer(
         .optimize = optimize,
         .single_threaded = true,
         .strip = optimize != .debug,
-        .imports = rendererImports(b, markdown, math_typesetter, native_syntax),
+        .imports = rendererImports(b, markdown, math_typesetter, mermaid_viewer, native_syntax),
     });
     renderer_module.export_symbol_names = &.{
         "allocateSource",
@@ -519,6 +523,10 @@ fn rendererCoreModule(
                 .target = target,
                 .optimize = optimize,
             }).module("math_typesetter"),
+            b.dependency("mermaid_viewer", .{
+                .target = target,
+                .optimize = optimize,
+            }).module("mermaid_viewer"),
             nativeSyntaxDependency(b, target, optimize, syntax_inclusions, syntax_exclusions),
         ),
     });
@@ -551,11 +559,13 @@ fn rendererImports(
     b: *std.Build,
     markdown: *std.Build.Module,
     math_typesetter: *std.Build.Module,
+    mermaid_viewer: *std.Build.Module,
     native_syntax: *std.Build.Dependency,
 ) []const std.Build.Module.Import {
     return b.allocator.dupe(std.Build.Module.Import, &.{
         .{ .name = "markdown", .module = markdown },
         .{ .name = "math_typesetter", .module = math_typesetter },
+        .{ .name = "mermaid_viewer", .module = mermaid_viewer },
         .{ .name = "native_syntax", .module = native_syntax.module("native_syntax") },
         .{ .name = "native_syntax_registry", .module = native_syntax.module("native_syntax_registry") },
     }) catch @panic("out of memory");

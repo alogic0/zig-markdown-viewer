@@ -2,6 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const markdown = @import("markdown");
 const math = @import("math_typesetter");
+const mermaid = @import("mermaid_viewer");
 const editor = @import("editor.zig");
 const highlight = @import("highlight.zig");
 const unicode_slug = @import("unicode_slug.zig");
@@ -958,6 +959,11 @@ fn renderNode(
                 std.mem.eql(u8, language, "math-macros")) return;
             if (renderer.context.hide_document_settings and
                 std.mem.eql(u8, language, "markdown-viewer")) return;
+            if (std.mem.eql(u8, language, "mermaid")) {
+                if (renderMermaidDiagram(renderer.context, content, writer)) {
+                    return;
+                } else |_| {}
+            }
             if (language.len == 0) {
                 try writer.writeAll("<pre><code>");
             } else {
@@ -1025,6 +1031,22 @@ fn renderNode(
         },
         else => try renderer.renderDefault(document, node, writer),
     }
+}
+
+fn renderMermaidDiagram(
+    context: *const RenderContext,
+    source: []const u8,
+    writer: *std.Io.Writer,
+) !void {
+    const svg_out = mermaid.renderDiagramToSvg(context.allocator, source) catch |err| switch (err) {
+        error.OutOfMemory => return error.OutOfMemory,
+        else => return error.RenderFailed,
+    };
+    defer context.allocator.free(svg_out);
+
+    try writer.writeAll("<div class=\"zig-diagram-container\">\n");
+    try writer.writeAll(svg_out);
+    try writer.writeAll("</div>\n");
 }
 
 fn renderMath(
@@ -2447,4 +2469,50 @@ test "ordered heading metadata contains duplicate IDs and UTF-8 source spans" {
     try std.testing.expectEqualStrings("hello-2", items[1].object.get("id").?.string);
     try std.testing.expectEqual(@as(i64, 9), items[1].object.get("start").?.integer);
     try std.testing.expectEqualStrings("世", items[2].object.get("label").?.string);
+}
+
+test "mermaid sequence and flowchart rendering" {
+    const markdown_doc =
+        \\# Architecture
+        \\
+        \\```mermaid
+        \\sequenceDiagram
+        \\  Client->>Server: Request Data
+        \\  Server-->>Client: Return JSON
+        \\```
+        \\
+        \\```mermaid
+        \\graph TD
+        \\  Input[Read Input] --> Process{Validate}
+        \\  Process -->|Pass| Output([Success])
+        \\```
+    ;
+
+    const html = try renderAlloc(std.testing.allocator, markdown_doc);
+    defer std.testing.allocator.free(html);
+
+    // Sequence diagram rendered
+    try std.testing.expect(std.mem.indexOf(u8, html, "<div class=\"zig-diagram-container\">") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "Request Data") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "Return JSON") != null);
+
+    // Flowchart rendered
+    try std.testing.expect(std.mem.indexOf(u8, html, "Read Input") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "Validate") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "Success") != null);
+}
+
+test "invalid mermaid falls back to syntax-highlighted code block" {
+    const invalid_mermaid =
+        \\```mermaid
+        \\this is completely invalid mermaid syntax 12345
+        \\```
+    ;
+
+    const html = try renderAlloc(std.testing.allocator, invalid_mermaid);
+    defer std.testing.allocator.free(html);
+
+    // Should fall back to pre/code block without throwing an error
+    try std.testing.expect(std.mem.indexOf(u8, html, "<pre data-language=\"mermaid\">") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "this is completely invalid mermaid syntax 12345") != null);
 }

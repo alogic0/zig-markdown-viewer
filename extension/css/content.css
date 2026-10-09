@@ -618,4 +618,120 @@ body.zig-md-page {
   #zig-md-shell.has-toc #zig-md-main { margin-left: 0; }
   #zig-md-document { max-width: none !important; padding: 0; }
   #zig-md-document .zig-math[display="block"] { break-inside: avoid; }
+  .zig-diagram-container { break-inside: avoid; }
 }
+
+/* Native Mermaid Diagram Styles */
+.zig-diagram-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 1.5rem 0;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+.zig-diagram-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--zig-md-sans, system-ui, sans-serif);
+}
+
+.zig-diagram-node-box {
+  fill: var(--zig-md-surface, #f6f8fa);
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-label {
+  fill: var(--zig-md-text, #24292f);
+  font-size: 14px;
+  font-weight: 500;
+  dominant-baseline: middle;
+}
+
+.zig-diagram-edge-line {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+  fill: none;
+}
+
+.zig-diagram-edge-dotted {
+  stroke-dasharray: 4,4;
+}
+
+.zig-diagram-edge-thick {
+  stroke-width: 2.5px;
+}
+
+.zig-diagram-edge-label {
+  fill: var(--zig-md-muted, #656d76);
+  font-size: 12px;
+}
+
+.zig-diagram-arrow {
+  fill: var(--zig-md-muted, #656d76);
+}
+
+.zig-diagram-arrow-open {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-cross {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-lifeline {
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1px;
+}
+
+.zig-diagram-activation {
+  fill: var(--zig-md-accent-soft, #ddf4ff);
+  stroke: var(--zig-md-accent, #0969da);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-note-box {
+  fill: #fffbe6;
+  stroke: #ffe58f;
+  stroke-width: 1px;
+}
+
+:root[data-zig-markdown-theme='dark'] .zig-diagram-note-box {
+  fill: #2b2611;
+  stroke: #594e1d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-zig-markdown-theme='auto'] .zig-diagram-note-box {
+    fill: #2b2611;
+    stroke: #594e1d;
+  }
+}
+
+.zig-diagram-note-text {
+  fill: var(--zig-md-text, #24292f);
+  font-size: 12px;
+  dominant-baseline: middle;
+}
+
+.zig-diagram-subgraph-box {
+  fill: var(--zig-md-surface-raised, #ffffff);
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1px;
+  stroke-dasharray: 4,4;
+}
+
+.zig-diagram-subgraph-label {
+  fill: var(--zig-md-muted, #656d76);
+  font-size: 13px;
+  font-weight: 600;
+}
+

@@ -1,5 +1,6 @@
 const std = @import("std");
 pub const math = @import("math_policy.zig");
+pub const diagram = @import("diagram_policy.zig");
 const eq = std.mem.eql;
 pub const Url = struct { valid: bool = false, protocol: []const u8 = "", href: []const u8 = "", crossOrigin: bool = false };
 pub const Node = struct {
@@ -13,6 +14,9 @@ pub const Node = struct {
     inputType: []const u8 = "",
     disabled: bool = false,
     fn element(n: Node, root: bool) math.Element {
+        return .{ .name = n.name, .namespace = n.namespace, .attributes = n.attributes, .root = root };
+    }
+    fn diagramElement(n: Node, root: bool) diagram.Element {
         return .{ .name = n.name, .namespace = n.namespace, .attributes = n.attributes, .root = root };
     }
     fn has(n: Node, token: []const u8) bool {
@@ -35,8 +39,11 @@ const Info = struct {
     visual_desc: bool = false,
     visual_root: bool = false,
     composite: bool = false,
+    diagram_desc: bool = true,
+    diagram_root: bool = false,
     removed: bool = false,
     in_composite: bool = false,
+    in_diagram: bool = false,
 };
 const Change = struct { name: []const u8, value: ?[]const u8 = null };
 const Mutation = struct { id: usize, remove: bool = false, attributes: []const Change = &.{} };
@@ -92,13 +99,17 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
         if (n.kind != 1) continue;
         var all_math = true;
         var all_visual = true;
+        var all_diagram = true;
         var children = info.first;
         while (children) |child| : (children = infos[child].next) {
             all_math = all_math and infos[child].math_desc;
             all_visual = all_visual and nodes[child].kind == 1 and infos[child].visual_desc;
+            all_diagram = all_diagram and (infos[child].diagram_desc or nodes[child].kind == 3);
         }
         info.math_desc = all_math and math.mathElement(n.element(false));
         info.math_root = all_math and math.mathElement(n.element(true));
+        info.diagram_desc = all_diagram and diagram.svgElement(n.diagramElement(false));
+        info.diagram_root = all_diagram and diagram.svgElement(n.diagramElement(true));
         var shape = all_visual;
         if (n.has("zig-math-glyph")) {
             shape = info.count > 0;
@@ -131,10 +142,13 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
                 continue;
             }
             info.in_composite = parent.in_composite or parent.composite;
+            info.in_diagram = parent.in_diagram or parent.diagram_root;
         }
         if (node.kind != 1) continue;
         if ((node.has("zig-math-composite") and !info.composite) or (eq(u8, node.name, "math") and !info.math_root) or
-            in(node.name, &.{ "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "meta", "link", "form", "svg", "audio", "video", "source", "track" }) or
+            (!info.in_diagram and !info.diagram_root and in(node.name, &.{ "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "meta", "link", "form", "svg", "audio", "video", "source", "track" })) or
+            (info.in_diagram and !diagram.svgElement(node.diagramElement(false))) or
+            (eq(u8, node.name, "svg") and !info.diagram_root and !info.in_diagram) or
             (eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "input") and !(eq(u8, node.inputType, "checkbox") and node.disabled)))
         {
             info.removed = true;
@@ -142,13 +156,15 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
             continue;
         }
         var changes: std.ArrayList(Change) = .empty;
-        for (node.attributes) |pair| {
-            const name = pair[0];
-            // HTML parsing canonicalizes ordinary attribute names. Foreign names
-            // are compared case-insensitively for event-handler removal below.
-            const lower = try std.ascii.allocLowerString(a, name);
-            if (std.mem.startsWith(u8, lower, "on") or in(lower, &.{ "srcdoc", "formaction", "xlink:href", "srcset", "ping", "autofocus", "contenteditable" }) or
-                (eq(u8, lower, "style") and !(info.in_composite and math.visualElement(node.element(node.has("zig-math-html")))) and !textAlign(pair[1]))) try changes.append(a, .{ .name = name });
+        if (!info.in_diagram and !info.diagram_root) {
+            for (node.attributes) |pair| {
+                const name = pair[0];
+                // HTML parsing canonicalizes ordinary attribute names. Foreign names
+                // are compared case-insensitively for event-handler removal below.
+                const lower = try std.ascii.allocLowerString(a, name);
+                if (std.mem.startsWith(u8, lower, "on") or in(lower, &.{ "srcdoc", "formaction", "xlink:href", "srcset", "ping", "autofocus", "contenteditable" }) or
+                    (eq(u8, lower, "style") and !(info.in_composite and math.visualElement(node.element(node.has("zig-math-html")))) and !textAlign(pair[1]))) try changes.append(a, .{ .name = name });
+            }
         }
         const link = eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "a");
         const image = eq(u8, node.namespace, math.html_ns) and eq(u8, node.name, "img");
