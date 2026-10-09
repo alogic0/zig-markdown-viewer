@@ -25,6 +25,21 @@ without additional flags.
 
 Each project and modular component library folder must be initialized as its own independent Git repository (`git init`). Do not nest Git repositories or combine separate sibling libraries into a single monolithic repository.
 
+## Diagram and Component Sub-Libraries
+
+Mermaid diagram rendering is provided by the sibling repository `zig-mermaid-viewer` (dependency `.mermaid_viewer`).
+Its planned modular libraries from `PLAN.md` are implemented in `../zig-mermaid-viewer/src/` and exported as named submodules:
+- **`graph`**: `src/graph.zig` (Directed graphs, FAS cycle breaking, topological sort)
+- **`font_metrics`**: `src/font_metrics.zig` (Headless text dimensions and multiline wrapping)
+- **`svg`**: `src/svg.zig` (Deterministic type-safe SVG generator)
+- **`flowchart_parser`**: `src/flowchart_parser.zig` (Mermaid flowchart AST and parser)
+- **`sequence_parser`**: `src/sequence_parser.zig` (Mermaid sequence diagram AST and parser)
+- **`sequence_layout`**: `src/sequence_layout.zig` (1D linear timeline solver)
+- **`sugiyama_layout`**: `src/sugiyama_layout.zig` (Sugiyama layered layout engine)
+- **`mermaid` / `mermaid_viewer`**: `src/root.zig` (Top-level facade)
+
+Diagram SVG sanitization policy is enforced in `src/app/diagram_policy.zig` during document sanitization.
+
 ## Slice Commits
 
 Implement work in reviewable, verified slices. After each slice passes its focused checks and tests, create a commit for that slice before beginning the next one. Keep unrelated changes and multiple slices out of the same commit.
