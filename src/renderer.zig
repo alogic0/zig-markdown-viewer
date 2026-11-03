@@ -2,7 +2,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const markdown = @import("markdown");
 const math = @import("math_typesetter");
-const mermaid = @import("mermaid_viewer");
+const diagrams = @import("diagram_rendering.zig");
 const editor = @import("editor.zig");
 const highlight = @import("highlight.zig");
 const unicode_slug = @import("unicode_slug.zig");
@@ -48,6 +48,7 @@ pub const RenderOptions = struct {
 };
 
 const RenderContext = struct {
+    diagram_count: *usize,
     allocator: std.mem.Allocator,
     headings: *const HeadingIndex,
     options: RenderOptions,
@@ -568,7 +569,9 @@ fn renderAllocWithMathSession(
     var headings = HeadingIndex.init(gpa, document) catch return error.OutOfMemory;
     defer headings.deinit();
 
+    var diagram_count: usize = 0;
     const context: RenderContext = .{
+        .diagram_count = &diagram_count,
         .allocator = gpa,
         .headings = &headings,
         .options = options,
@@ -962,7 +965,9 @@ fn renderNode(
             if (std.mem.eql(u8, language, "mermaid")) {
                 if (renderMermaidDiagram(renderer.context, content, writer)) {
                     return;
-                } else |_| {}
+                } else |err| {
+                    if (err == error.WriteFailed) return error.WriteFailed;
+                }
             }
             if (language.len == 0) {
                 try writer.writeAll("<pre><code>");
@@ -1038,15 +1043,14 @@ fn renderMermaidDiagram(
     source: []const u8,
     writer: *std.Io.Writer,
 ) !void {
-    const svg_out = mermaid.renderDiagramToSvg(context.allocator, source) catch |err| switch (err) {
-        error.OutOfMemory => return error.OutOfMemory,
-        else => return error.RenderFailed,
-    };
+    const ordinal = std.math.add(usize, context.diagram_count.*, 1) catch return error.RenderFailed;
+    const svg_out = try diagrams.render(.{ .allocator = context.allocator, .source = source, .ordinal = ordinal });
     defer context.allocator.free(svg_out);
 
     try writer.writeAll("<div class=\"zig-diagram-container\">\n");
     try writer.writeAll(svg_out);
     try writer.writeAll("</div>\n");
+    context.diagram_count.* = ordinal;
 }
 
 fn renderMath(
@@ -2515,4 +2519,8 @@ test "invalid mermaid falls back to syntax-highlighted code block" {
     // Should fall back to pre/code block without throwing an error
     try std.testing.expect(std.mem.indexOf(u8, html, "<pre data-language=\"mermaid\">") != null);
     try std.testing.expect(std.mem.indexOf(u8, html, "this is completely invalid mermaid syntax 12345") != null);
+}
+
+test {
+    _ = diagrams;
 }

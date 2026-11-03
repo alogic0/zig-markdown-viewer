@@ -1,5 +1,7 @@
 :root {
   color-scheme: light dark;
+  scrollbar-color: var(--zig-md-border) var(--zig-md-bg);
+  scrollbar-width: auto;
   --zig-md-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif;
   --zig-md-bg: #ffffff;
   --zig-md-surface: #f6f8fa;
@@ -623,9 +625,7 @@ body.zig-md-page {
 
 /* Native Mermaid Diagram Styles */
 .zig-diagram-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
   margin: 1.5rem 0;
   width: 100%;
   max-width: 100vw;
@@ -636,9 +636,11 @@ body.zig-md-page {
 
 .zig-diagram-svg {
   display: block;
-  max-width: 100%;
+  max-width: none;
   height: auto;
+  margin-inline: auto;
   font-family: var(--zig-md-sans, system-ui, sans-serif);
+  font-size: 14px;
 }
 
 .zig-diagram-node-box {
@@ -650,8 +652,7 @@ body.zig-md-page {
 .zig-diagram-label {
   fill: var(--zig-md-text, #24292f);
   font-size: 14px;
-  font-weight: 500;
-  dominant-baseline: middle;
+  font-weight: 400;
 }
 
 .zig-diagram-edge-line {
@@ -670,7 +671,7 @@ body.zig-md-page {
 
 .zig-diagram-edge-label {
   fill: var(--zig-md-muted, #656d76);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .zig-diagram-arrow {
@@ -718,8 +719,7 @@ body.zig-md-page {
 
 .zig-diagram-note-text {
   fill: var(--zig-md-text, #24292f);
-  font-size: 12px;
-  dominant-baseline: middle;
+  font-size: 14px;
 }
 
 .zig-diagram-subgraph-box {
@@ -735,3 +735,13 @@ body.zig-md-page {
   font-weight: 600;
 }
 
+
+.zig-diagram-title { fill: var(--zig-md-text, #24292f); font-size: 14px; }
+@media print { .zig-diagram-container { overflow: visible; } .zig-diagram-svg { max-width: 100%; } }
+@media (forced-colors: active) {
+  :root { scrollbar-color: auto; }
+  .zig-diagram-node-box, .zig-diagram-note-box, .zig-diagram-activation, .zig-diagram-subgraph-box { fill: Canvas; stroke: CanvasText; }
+  .zig-diagram-label, .zig-diagram-edge-label, .zig-diagram-note-text, .zig-diagram-title { fill: CanvasText; }
+  .zig-diagram-edge-line, .zig-diagram-lifeline, .zig-diagram-arrow-open, .zig-diagram-cross { stroke: CanvasText; }
+  .zig-diagram-arrow { fill: CanvasText; }
+}

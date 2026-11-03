@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.20.2";
+const release_version = "0.21.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -181,6 +181,15 @@ pub fn build(b: *std.Build) void {
         "Verify editor scrolling, search, and substitution in Chromium",
     );
     chromium_editor_e2e_step.dependOn(&run_chromium_editor_e2e.step);
+
+    const run_diagrams = b.addSystemCommand(&.{ "node", "--experimental-websocket" });
+    run_diagrams.addFileArg(b.path("tools/run_chromium_diagrams.mjs"));
+    run_diagrams.addDirectoryArg(extension_assets);
+    run_diagrams.addFileArg(checked_renderer);
+    run_diagrams.addFileArg(b.path("tests/browser/diagrams-e2e.html"));
+    run_diagrams.addFileArg(b.path("tests/fixtures/diagrams.md"));
+    run_diagrams.has_side_effects = true;
+    b.step("chromium-diagrams-e2e", "Verify diagrams through WASM, SVG policy, browser geometry and standalone export").dependOn(&run_diagrams.step);
 
     const size_checker = b.addExecutable(.{
         .name = "check-wasm-size",

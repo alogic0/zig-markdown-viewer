@@ -3,10 +3,9 @@
 The editor imports the public `regex` module from the independent `zig-regex`
 package. The initial provider is version 0.1.0 at commit `1b94735`; its package
 hash is `regex-0.1.0-ez7ct-uADgAyWSXkodZUq5EL21QUMR80PBe4CWwZkUrs`.
-The manifest deliberately uses the local sibling path `../zig-regex` for this
-first adoption. The recorded revision/hash describes verification evidence;
-a path dependency does not pin future working-tree changes. Publishing the
-provider and selecting a remote pin are separate release work.
+The manifest uses a checked-in source archive under `vendor/` with that package
+hash. Normal builds do not read the provider working tree. See
+[`vendor/README.md`](../vendor/README.md) for snapshot identities and notices.
 
 ## Boundary
 
@@ -41,26 +40,29 @@ are run separately because a dependency's unit tests do not become viewer tests.
 | --- | --- |
 | `./build.sh test-editor --summary all` | 18/18 tests, Debug |
 | `./build.sh test-editor -Dnative-test-optimize=safe --summary all` | 18/18 tests, ReleaseSafe |
-| `./build.sh test -Dcheck-wasm-size=false -j2 --summary all` | 29/29 steps; 103 executed tests passed, other suites cached |
+| `./build.sh test test-editor -j2 --summary all` | 34/34 steps; 124 executed tests passed, other suites cached; default size gate passed |
 | `./build.sh --release=small -j2 --summary all` | 14/14 steps; actual renderer/app Wasm and native HTML executable built |
 | `./build.sh chromium-editor-e2e -j2 --summary all` | Scrolling, search, substitution and original-file save passed |
+| `./build.sh chromium-diagrams-e2e -j2 --summary all` | Desktop/mobile sanitization, diagram fallback, marker ownership, themes, scrolling and standalone export passed |
 | Provider `zig build test check example` in Debug and ReleaseSafe | 114/114 tests and 9/9 steps per profile; updated Wasm export also compiled/executed in both profiles |
 | Actual Zig package archive, independent `tests/package` caller | 1/1 test in each profile; no sibling checkouts required |
 
 The browser harness cleanup uses `rm -r --` to follow the owner's no-force
 deletion rule. No product browser or authenticated application session is used.
 
-## Size and release limits
+## Integration and size acceptance
 
 The size gate was already failing before extraction: actual renderer 961,524
 bytes versus the recorded 956,826. The shared-package build is 963,823 bytes,
 an additional 2,299 bytes (about 0.24%) after the ownership fixes/module change.
-`./build.sh check-wasm-size` therefore still fails at +6,997 bytes versus the
-recorded baseline. The baseline was not updated or disabled by default. Review
-that change under the normal release-size process before accepting a new value.
+After combining the diagram work, the renderer is 971,746 bytes: 7,923 bytes
+above the regex-only build and 14,920 bytes above the old recorded baseline.
+`./build.sh wasm-size-report -Dsize-report-backends=php,objc` was reviewed before
+`./build.sh update-wasm-size-baseline` accepted 971,746. The default size gate
+remains enabled and passes at exactly that size; no syntax backend was removed.
 
-This migration is isolated on `refactor/shared-regex` so concurrent diagram work
-in the original checkout remains intact. The 0.20.1 to 0.20.2 version change uses
-the repository's synchronized patch-version workflow. No upload, remote pin
-refresh, push or merge into that working branch is included. Other inventoried
-regex copies remain separate consumer migrations, especially the 0.15.2 CLI.
+The isolated extraction commit was fast-forwarded onto `feature/editor-prototype`
+with the concurrent diagram edits preserved. The combined feature uses the
+repository's synchronized minor version 0.21.0. No upload or push is included.
+Other inventoried regex copies remain separate consumer migrations, especially
+the Zig 0.15.2 CLI.

@@ -10,8 +10,9 @@ Chrome extension ZIP generated from that exact commit.
   every version location with `./build.sh version set MAJOR.MINOR.PATCH`. Choose a
   patch/minor increment and preserve the major component; only the user changes it.
 - Move the release notes from `Unreleased` into the dated changelog section.
-- Confirm every Zig package dependency uses an immutable remote revision and
-  package hash.
+- Confirm every Zig package dependency uses an immutable revision/archive and
+  package hash. For checked-in archives, verify the revision and SHA-256 in
+  `vendor/README.md` and retain the upstream license files.
 - Confirm `PRIVACY.md` and `docs/CHROME_WEB_STORE.md` still describe the actual
   permissions, storage, requests, and data flow.
 
@@ -33,6 +34,7 @@ zig fmt --check build.zig src tools
 ./build.sh chromium-math-e2e
 ./build.sh chromium-source-e2e
 ./build.sh chromium-editor-e2e
+./build.sh chromium-diagrams-e2e
 ./build.sh chromium-migration-benchmark
 node --test tests/app.test.cjs tests/editor.test.cjs
 node --test tests/wasm.test.mjs
@@ -56,8 +58,8 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.20.2.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.20.2.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.21.0.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.21.0.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.

@@ -41,6 +41,10 @@ const Info = struct {
     composite: bool = false,
     diagram_desc: bool = true,
     diagram_root: bool = false,
+    diagram_prefix: ?[]const u8 = null,
+    diagram_ids: u8 = 0,
+    diagram_refs: u8 = 0,
+    diagram_scope: bool = true,
     removed: bool = false,
     in_composite: bool = false,
     in_diagram: bool = false,
@@ -105,11 +109,32 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
             all_math = all_math and infos[child].math_desc;
             all_visual = all_visual and nodes[child].kind == 1 and infos[child].visual_desc;
             all_diagram = all_diagram and (infos[child].diagram_desc or nodes[child].kind == 3);
+            const c = infos[child];
+            info.diagram_scope = info.diagram_scope and c.diagram_scope and (info.diagram_ids & c.diagram_ids) == 0;
+            if (c.diagram_prefix) |prefix| {
+                if (info.diagram_prefix) |previous| {
+                    if (!eq(u8, prefix, previous)) info.diagram_scope = false;
+                } else info.diagram_prefix = prefix;
+            }
+            info.diagram_ids |= c.diagram_ids;
+            info.diagram_refs |= c.diagram_refs;
         }
         info.math_desc = all_math and math.mathElement(n.element(false));
         info.math_root = all_math and math.mathElement(n.element(true));
-        info.diagram_desc = all_diagram and diagram.svgElement(n.diagramElement(false));
-        info.diagram_root = all_diagram and diagram.svgElement(n.diagramElement(true));
+        const id = diagram.marker(diagram.attr(n.attributes, "id"));
+        const ref = diagram.reference(diagram.attr(n.attributes, "marker-end"));
+        for ([_]?diagram.Marker{ id, ref }, 0..) |candidate, kind| if (candidate) |value| {
+            if (info.diagram_prefix) |prefix| {
+                if (!eq(u8, prefix, value.prefix)) info.diagram_scope = false;
+            } else info.diagram_prefix = value.prefix;
+            if (kind == 0) {
+                if ((info.diagram_ids & value.mask) != 0) info.diagram_scope = false;
+                info.diagram_ids |= value.mask;
+            } else info.diagram_refs |= value.mask;
+        };
+        const metadata_text = !in(n.name, &.{ "title", "desc" }) or info.elements == 0;
+        info.diagram_desc = all_diagram and info.diagram_scope and metadata_text and diagram.svgElement(n.diagramElement(false));
+        info.diagram_root = all_diagram and info.diagram_scope and metadata_text and (info.diagram_refs & ~info.diagram_ids) == 0 and diagram.svgElement(n.diagramElement(true));
         var shape = all_visual;
         if (n.has("zig-math-glyph")) {
             shape = info.count > 0;
@@ -162,7 +187,7 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
                 // HTML parsing canonicalizes ordinary attribute names. Foreign names
                 // are compared case-insensitively for event-handler removal below.
                 const lower = try std.ascii.allocLowerString(a, name);
-                if (std.mem.startsWith(u8, lower, "on") or in(lower, &.{ "srcdoc", "formaction", "xlink:href", "srcset", "ping", "autofocus", "contenteditable" }) or
+                if ((eq(u8, lower, "id") and std.mem.startsWith(u8, pair[1], diagram.id_prefix)) or std.mem.startsWith(u8, lower, "on") or in(lower, &.{ "srcdoc", "formaction", "xlink:href", "srcset", "ping", "autofocus", "contenteditable" }) or
                     (eq(u8, lower, "style") and !(info.in_composite and math.visualElement(node.element(node.has("zig-math-html")))) and !textAlign(pair[1]))) try changes.append(a, .{ .name = name });
             }
         }

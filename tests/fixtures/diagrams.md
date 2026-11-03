@@ -1,0 +1,54 @@
+# Diagram qualification
+
+## Arrow
+
+A flowchart with wrapped labels, parallel links, a cycle and a self-link.
+
+```mermaid
+flowchart LR
+  A[Read a detailed source document with enough words to wrap into several readable lines] --> B[Review the requested changes]
+  A -->|second review| B
+  B -->|revise| A
+  A -->|again| A
+```
+
+A sequence with measured notes, activation and a self-message.
+
+```mermaid
+sequenceDiagram
+  title A detailed request and response
+  autonumber
+  participant Client as Customer support team
+  participant Server as Document processing service
+  Client->>+Server: Read the supplied document and prepare a complete response
+  Note right of Server: Keep enough room for this detailed processing note
+  Server->>Server: Check the prepared result
+  Server-->>-Client: Return the completed response
+```
+
+A self-link can stand on its own.
+
+```mermaid
+flowchart TD
+  Retry[Try again] --> Retry
+```
+
+Unsupported syntax remains code.
+
+```mermaid
+classDiagram
+  Example <|-- Other
+```
+
+Malformed syntax remains code.
+
+```mermaid
+sequenceDiagram
+  A->>
+```
+
+An empty diagram remains code.
+
+```mermaid
+flowchart TD
+```

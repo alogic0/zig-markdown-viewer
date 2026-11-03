@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Qualify Mermaid flowcharts and sequence diagrams through browser sanitization,
+  with document-local marker IDs, accessible source metadata, themed scrolling
+  and literal fallback for unsupported, malformed or over-limit input.
+
 - A JavaScript on/off button in the HTML preview header. Scripts start disabled
   for each document, run in an isolated sandbox when enabled, and stop when disabled.
 
@@ -43,6 +47,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 - Consume the independent `zig-regex` package for editor search, removing the
   private regex subtree. Add `test-editor` for focused native integration checks.
+- Pin regex and Mermaid as checked-in source archives, and accept the combined
+  971,746-byte renderer baseline after reviewing the Wasm size report.
 
 ### Fixed
 

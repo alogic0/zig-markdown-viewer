@@ -34,7 +34,7 @@ jobs:
       - name: Set up pinned Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0-dev.1756+613c03321
+          version: 0.17.0
           cache-key: ${{ hashFiles('build.zig', 'build.zig.zon') }}
 
       - name: Set up Node.js
@@ -51,6 +51,15 @@ jobs:
 
       - name: Run Wasm integration tests
         run: node --test tests/wasm.test.mjs
+
+      - name: Run editor native ReleaseSafe tests
+        shell: bash
+        run: ./build.sh test-editor -Dnative-test-optimize=safe
+
+      - name: Run Chromium editor and diagram integration tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: ./build.sh chromium-editor-e2e chromium-diagrams-e2e
 
       - name: Run Chromium visual-math integration test
         if: runner.os == 'Linux'
@@ -99,7 +108,7 @@ jobs:
       - name: Set up pinned Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0-dev.1756+613c03321
+          version: 0.17.0
           cache-key: ${{ hashFiles('build.zig', 'build.zig.zon') }}
 
       - name: Read package version
