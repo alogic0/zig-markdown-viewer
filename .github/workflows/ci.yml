@@ -92,6 +92,7 @@ jobs:
           node --check extension/js/source.js
           node --check extension/js/standalone.js
           node --check extension/js/wasm.js
+          node --check tools/run_chromium_diagrams.mjs
 
       - name: Run source-viewer mapping tests
         run: node --test tests/source-languages.test.cjs

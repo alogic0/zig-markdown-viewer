@@ -35,6 +35,37 @@
     }
     check(svg.getBoundingClientRect().width > 0, 'SVG has no browser geometry');
   }
+  const attacks = [
+    svg => svg.setAttribute('onload', 'globalThis.diagramExploit=true'),
+    svg => svg.querySelector('path').setAttribute('fill', 'url(https://invalid.test/paint)'),
+    svg => svg.querySelector('[marker-end]').setAttribute('marker-end', 'url(https://invalid.test/arrow)'),
+    svg => svg.querySelector('[marker-end]').setAttribute('marker-end', 'url(#zig-md-diagram:2-arrow)'),
+    svg => svg.setAttribute('width', 'NaN'),
+    svg => svg.setAttribute('style', 'background:url(https://invalid.test/image)'),
+    svg => svg.setAttribute('class', 'not-zig-diagram-svg'),
+    svg => svg.querySelector('defs').append(svg.querySelector('marker').cloneNode(true)),
+    svg => svg.querySelector('marker[id$="-arrow"]').remove(),
+    svg => {
+      const foreign = document.createElementNS(svg.namespaceURI, 'foreignObject');
+      foreign.append(document.createElement('p')); svg.append(foreign);
+    },
+    svg => svg.append(document.createElementNS(svg.namespaceURI, 'script')),
+    svg => svg.append(svg.cloneNode(true)),
+    svg => svg.querySelector('title').append(document.createElementNS(svg.namespaceURI, 'rect')),
+  ];
+  for (const [index, mutate] of attacks.entries()) {
+    const candidate = diagrams[0].cloneNode(true);
+    mutate(candidate);
+    check(!ZigMarkdownSanitizer.sanitize(candidate.outerHTML, location.href).querySelector('svg'), `hostile SVG ${index} was retained`);
+  }
+  const duplicate = diagrams[0].outerHTML.repeat(2);
+  check(!ZigMarkdownSanitizer.sanitize(duplicate, location.href).querySelector('svg'), 'separate SVG roots can reuse a marker namespace');
+  const reserved = ZigMarkdownSanitizer.sanitize('<p id="zig-md-diagram:1-arrow">Keep this text</p>', location.href);
+  check(reserved.querySelector('p')?.textContent === 'Keep this text' && !reserved.querySelector('[id]'), 'raw HTML can claim a reserved marker ID');
+  const escapedSource = 'flowchart TD\n A["<script>globalThis.diagramExploit=true<\/script> & <img src=x onerror=x>"] --> A';
+  const escaped = ZigMarkdownSanitizer.sanitize(renderer.render('```mermaid\n' + escapedSource + '\n```'), location.href);
+  check(escaped.querySelectorAll('svg').length === 1 && !escaped.querySelector('script, img, foreignObject'), 'diagram labels created active markup');
+  check(escaped.querySelector('desc').textContent.trim() === escapedSource && !globalThis.diagramExploit, 'diagram source metadata was not escaped');
   const flow = diagrams[0], node = flow.querySelector('.zig-diagram-node-box'), box = node.getBBox();
   const labels = [...flow.querySelectorAll('.zig-diagram-label')].filter(text => text.x.baseVal[0].value >= box.x && text.x.baseVal[0].value <= box.x + box.width);
   check(labels.length > 1, 'long flow label did not wrap');
@@ -61,6 +92,6 @@
   for (const svg of frame.contentDocument.querySelectorAll('.zig-diagram-svg')) check(svg.getBoundingClientRect().width > 0, 'standalone SVG is not painted');
   frame.remove();
   check(document.documentElement.scrollWidth <= innerWidth, 'document overflows narrow viewport');
-  window.diagramResult = { passed:true, diagrams:diagrams.length, fallbackBlocks:3, rendererBytes:rendererBytes.byteLength, appBytes:appBytes.byteLength, initialRendererMemoryBytes:initialMemory, observedRendererMemoryBytes:rendererInstance.instance.exports.memory.buffer.byteLength, renderedHtmlBytes:new TextEncoder().encode(html).length };
+  window.diagramResult = { passed:true, diagrams:diagrams.length, fallbackBlocks:3, rejectedSvgCases:attacks.length+1, rendererBytes:rendererBytes.byteLength, appBytes:appBytes.byteLength, initialRendererMemoryBytes:initialMemory, observedRendererMemoryBytes:rendererInstance.instance.exports.memory.buffer.byteLength, renderedHtmlBytes:new TextEncoder().encode(html).length };
 })().catch(error => { window.diagramResult={passed:false,error:String(error),stack:error.stack}; });
 </script></body></html>

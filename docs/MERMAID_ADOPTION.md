@@ -73,3 +73,26 @@ Two final ZIP builds match:
 `85b9f3cac597c2ea211b60e15c2c9b47005d4804163e1a53ca6380409f7a0f8e`.
 The ZIP's two Wasm files are byte-identical to those qualified in 0.21.0, and
 the size baseline remains 971,746 bytes.
+
+## Follow-up qualification (0.21.2)
+
+The real-browser suite now rejects 14 hostile/colliding SVG cases per viewport,
+including active content, external paints/markers, duplicate/missing markers,
+mixed namespaces and malformed metadata. Separate SVG roots cannot reuse a
+marker namespace; all colliding roots are removed. Ordinary HTML cannot claim
+the reserved marker IDs. Labels and descriptions preserve literal escaped
+markup. The narrow viewport also exercises native keyboard scrolling, and both
+viewports check print overflow and system forced colors. Screenshots and JSON
+measurements are written to `zig-out/diagrams-*` and `zig-out/diagram-e2e.json`.
+
+The Wasm suite checks source/node/edge limit fallback, recovery and repeated
+72-node rendering. This exposed Zig 0.17's BrkAllocator accepting a shrink from
+a page allocation into a small slot. The renderer's allocator adapter refuses
+that transition so normal copy/free preserves its size classes. The workaround
+adds 76 bytes: the reviewed renderer baseline is now 971,822 bytes. The browser
+fixture still observes 6,225,920 bytes of renderer memory. These are workload
+measurements, not a universal memory bound.
+
+The native gate passes 31/31 steps, all 86 Node tests pass, and both Chromium
+viewports pass. The shared stylesheet now supplies visible global scrollbar
+tokens and forced-colors behavior; `DESIGN.md` records existing visual ownership.

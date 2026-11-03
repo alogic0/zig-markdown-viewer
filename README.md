@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.2.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -156,7 +156,14 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - a **JavaScript: off/on** button in the HTML preview header; enabling it runs
   scripts in the isolated preview, and opening another document resets it to off
 
-Mermaid diagrams are not currently supported.
+Fenced `mermaid` blocks support the engine's flowchart (`graph`/`flowchart`) and
+`sequenceDiagram` subset, including wrapped labels, cycles, self/parallel links,
+notes and activations. Diagrams render locally as themed, sanitized SVG in the
+viewer, editor preview and standalone export. Unsupported, malformed, empty or
+over-limit blocks remain code. Admission limits are 32 KiB of source, 128 nodes,
+256 links/events and 2 MiB of scratch memory per diagram. This is a bounded
+subset rather than full Mermaid compatibility; see
+[the adoption record](docs/MERMAID_ADOPTION.md) for verification and ownership.
 
 ### Math macros
 
@@ -238,6 +245,7 @@ node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh chromium-source-e2e
 ./build.sh chromium-editor-e2e
+./build.sh chromium-diagrams-e2e
 ```
 
 The normal test step rebuilds the release-small renderer used by the Node test
@@ -295,6 +303,10 @@ The `chromium-editor-e2e` step loads the extension editor with a long Markdown
 document and verifies scrolling, bottom visibility, the custom `Ctrl+F` search
 UI, line-number alignment, Zig/Wasm regex matching, result highlighting,
 navigation, literal and numbered-group substitution, and diagnostics.
+
+The `chromium-diagrams-e2e` step checks actual Wasm rendering and SVG sanitization,
+marker ownership, literal fallback, label geometry, themes, narrow scrolling and
+standalone export. It writes screenshots and a measurement report to `zig-out`.
 
 ## Provenance
 

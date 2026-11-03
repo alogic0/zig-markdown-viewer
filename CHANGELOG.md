@@ -52,6 +52,15 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Reject separate SVG roots that reuse a diagram marker namespace, including
+  forged raw markup; cover external resources, active content and missing/local
+  marker ownership through the production browser sanitizer.
+- Keep repeated large diagram renders from growing Wasm memory across the
+  pinned compiler allocator's 32 KiB resize boundary. The renderer workaround
+  adds 76 bytes and is covered by a repeated 72-node workload.
+- Document the supported Mermaid subset and make wide diagrams scrollable with
+  the shared light/dark/forced-colors presentation and visible scrollbars.
+
 - Honor inline regex case modes when editor search starts in case-sensitive mode.
 
 - Keep the source folder below the filename after saving and show Saved/Unsaved

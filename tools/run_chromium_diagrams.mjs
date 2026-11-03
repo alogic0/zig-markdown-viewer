@@ -49,9 +49,13 @@ try {
   await new Promise((done, reject) => { socket.addEventListener('open', done, { once: true }); socket.addEventListener('error', reject, { once: true }); });
   let sequence = 0;
   const pending = new Map();
+  const browserErrors = [];
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
-    if (!reply.id) return;
+    if (!reply.id) {
+      if (reply.method === 'Runtime.exceptionThrown') browserErrors.push(reply.params.exceptionDetails);
+      return;
+    }
     const waiter = pending.get(reply.id);
     if (!waiter) return;
     clearTimeout(waiter.timeout); pending.delete(reply.id);
@@ -68,22 +72,57 @@ try {
     return result.result.value;
   };
   await command('Page.enable');
+  await command('Runtime.enable');
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   const reports = [];
   for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
+    browserErrors.length = 0;
     await command('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: false });
-    await command('Page.navigate', { url: origin + '/diagrams-e2e.html' });
+    const url = `${origin}/diagrams-e2e.html?viewport=${viewport.name}`;
+    await command('Page.navigate', { url });
     let result;
     const deadline = Date.now() + 60000;
     while (Date.now() < deadline) {
-      result = await evaluate('globalThis.diagramResult || null');
+      result = await evaluate(`location.href === ${JSON.stringify(url)} ? globalThis.diagramResult || null : null`);
       if (result) break;
+      if (browserErrors.length) throw Error(JSON.stringify(browserErrors));
       await delay(50);
     }
-    if (!result?.passed) throw Error(`${viewport.name}: ${JSON.stringify(result)}`);
+    if (!result?.passed) throw Error(`${viewport.name}: ${JSON.stringify({ result, browserErrors })}`);
+    if (viewport.name === 'mobile') {
+      const focused = await evaluate(`(() => {
+        const container = [...document.querySelectorAll('.zig-diagram-container')].find(node => node.scrollWidth > node.clientWidth);
+        if (!container) return false;
+        container.scrollLeft = 0; container.focus();
+        return document.activeElement === container;
+      })()`);
+      if (!focused) throw Error('wide diagram cannot receive native keyboard focus');
+      await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+      await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+      await delay(200);
+      const scrolled = await evaluate(`(() => { const node = document.activeElement; const moved = node.scrollLeft > 0; node.scrollLeft = 0; node.blur(); window.scrollTo(0,0); return moved; })()`);
+      if (!scrolled) throw Error('wide diagram cannot scroll with the keyboard');
+      result.keyboardScroll = true;
+    }
+    const scrollbar = await evaluate("getComputedStyle(document.documentElement).scrollbarColor");
+    if (scrollbar === 'auto') throw Error('global scrollbar theme is missing');
+    await command('Emulation.setEmulatedMedia', { media: 'print' });
+    if (!await evaluate("getComputedStyle(document.querySelector('.zig-diagram-container')).overflowX === 'visible'")) throw Error('print clips diagram overflow');
+    await command('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    if (!await evaluate(`(() => {
+      const probe = document.createElement('span'); probe.style.color = 'CanvasText'; document.body.append(probe);
+      const ink = getComputedStyle(probe).color; probe.remove();
+      return getComputedStyle(document.querySelector('.zig-diagram-label')).fill === ink && getComputedStyle(document.documentElement).scrollbarColor === 'auto';
+    })()`)) throw Error('forced colors lost system ink or scrollbar behavior');
+    await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    result.printAndForcedColors = true;
     reports.push({ viewport, ...result });
     const shot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     await mkdir(resolve(reportArg, '..'), { recursive: true });
     await writeFile(resolve(reportArg, '..', `diagrams-${viewport.name}.png`), Buffer.from(shot.data, 'base64'));
+    await evaluate("document.documentElement.dataset.zigMarkdownTheme = 'dark'");
+    const darkShot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    await writeFile(resolve(reportArg, '..', `diagrams-${viewport.name}-dark.png`), Buffer.from(darkShot.data, 'base64'));
   }
   const version = await command('Browser.getVersion');
   await writeFile(reportArg, JSON.stringify({ browser: version.product, engine: '0.9.0', reports }, null, 2) + '\n');
@@ -97,5 +136,5 @@ try {
     if (browser.exitCode === null) { browser.kill('SIGKILL'); await exited; }
   }
   await new Promise(done => server.close(done));
-  await rm(temporary, { recursive: true });
+  await rm(temporary, { recursive: true, maxRetries: 20, retryDelay: 100 });
 }

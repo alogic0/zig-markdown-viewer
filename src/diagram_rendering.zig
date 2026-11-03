@@ -93,3 +93,14 @@ test "diagram admission rejects empty unsupported over-limit and oversized graph
     for (0..129) |i| try source.writer.print("N{d}[Node]\n", .{i});
     try std.testing.expectError(error.LimitExceeded, render(.{ .allocator = a, .source = source.written(), .ordinal = 1 }));
 }
+
+test "large diagram releases serialization and scratch allocations" {
+    const a = std.testing.allocator;
+    var source: std.Io.Writer.Allocating = .init(a);
+    defer source.deinit();
+    try source.writer.writeAll("flowchart TD\n");
+    for (0..71) |i| try source.writer.print("N{d}[Node {d}] --> N{d}[Node {d}]\n", .{ i, i, i + 1, i + 1 });
+    const svg = try render(.{ .allocator = a, .source = source.written(), .ordinal = 1 });
+    defer a.free(svg);
+    try std.testing.expect(std.mem.indexOf(u8, svg, ">Node 71</text>") != null);
+}

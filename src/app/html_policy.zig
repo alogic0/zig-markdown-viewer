@@ -158,6 +158,20 @@ pub fn validate(allocator: std.mem.Allocator, input: Input) ![]u8 {
         const valid = nodes.len != 0 and (if (input.mode == .math_tree) infos[0].math_root else infos[0].composite);
         return std.json.Stringify.valueAlloc(allocator, valid, .{});
     }
+    // Local fragment references use the document's ID table even inside an
+    // SVG. Reject every root in a collision so source order cannot let forged
+    // raw markup capture another diagram's markers.
+    var namespaces: std.StringHashMapUnmanaged(usize) = .empty;
+    for (infos, 0..) |*info, i| {
+        if (!info.diagram_root) continue;
+        if (info.diagram_prefix) |prefix| {
+            const entry = try namespaces.getOrPut(a, prefix);
+            if (entry.found_existing) {
+                infos[entry.value_ptr.*].diagram_root = false;
+                info.diagram_root = false;
+            } else entry.value_ptr.* = i;
+        }
+    }
     var mutations: std.ArrayList(Mutation) = .empty;
     for (nodes, infos, 0..) |node, *info, i| {
         if (node.parent >= 0) {
@@ -222,4 +236,30 @@ test "hostile trees are removed and dangerous links lose their URL" {
 }
 test "invalid parent references fail closed" {
     try std.testing.expectError(error.InvalidTree, validate(std.testing.allocator, .{ .nodes = &.{.{ .parent = 0 }} }));
+}
+
+test "separate SVG roots cannot share a document marker namespace" {
+    const a = std.testing.allocator;
+    const result = try validate(a, .{ .nodes = &.{
+        .{ .name = "svg", .namespace = diagram.svg_ns, .attributes = &.{.{ "class", "zig-diagram-svg" }} },
+        .{ .parent = 0, .name = "defs", .namespace = diagram.svg_ns },
+        .{ .parent = 1, .name = "marker", .namespace = diagram.svg_ns, .attributes = &.{.{ "id", "zig-md-diagram:1-arrow" }} },
+        .{ .name = "svg", .namespace = diagram.svg_ns, .attributes = &.{.{ "class", "zig-diagram-svg" }} },
+        .{ .parent = 3, .name = "defs", .namespace = diagram.svg_ns },
+        .{ .parent = 4, .name = "marker", .namespace = diagram.svg_ns, .attributes = &.{.{ "id", "zig-md-diagram:1-arrow" }} },
+        .{ .name = "svg", .namespace = diagram.svg_ns, .attributes = &.{.{ "class", "zig-diagram-svg" }} },
+        .{ .parent = 6, .name = "defs", .namespace = diagram.svg_ns },
+        .{ .parent = 7, .name = "marker", .namespace = diagram.svg_ns, .attributes = &.{.{ "id", "zig-md-diagram:1-arrow" }} },
+        .{ .name = "svg", .namespace = diagram.svg_ns, .attributes = &.{.{ "class", "zig-diagram-svg" }} },
+        .{ .parent = 9, .name = "defs", .namespace = diagram.svg_ns },
+        .{ .parent = 10, .name = "marker", .namespace = diagram.svg_ns, .attributes = &.{.{ "id", "zig-md-diagram:2-arrow" }} },
+    } });
+    defer a.free(result);
+    const changes = try std.json.parseFromSlice([]const Mutation, a, result, .{});
+    defer changes.deinit();
+    try std.testing.expectEqual(@as(usize, 3), changes.value.len);
+    for (changes.value, [_]usize{ 0, 3, 6 }) |change, id| {
+        try std.testing.expectEqual(id, change.id);
+        try std.testing.expect(change.remove);
+    }
 }

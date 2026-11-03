@@ -8,7 +8,7 @@ const highlight = @import("highlight.zig");
 const unicode_slug = @import("unicode_slug.zig");
 
 const allocator = if (builtin.target.cpu.arch.isWasm())
-    std.heap.wasm_allocator
+    @import("wasm_allocator.zig").allocator
 else
     std.heap.page_allocator;
 const Renderer = markdown.Renderer(*const RenderContext);

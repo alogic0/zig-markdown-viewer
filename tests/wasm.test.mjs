@@ -15,6 +15,35 @@ const browserRenderer = new Renderer(instance);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
+  const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
+  const html = browserRenderer.render(fixture);
+  assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 3);
+  assert.equal((html.match(/<pre data-language="mermaid">/g) || []).length, 3);
+  assert.equal(new Set([...html.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1])).size, 12);
+  const fence = source => '```mermaid\n' + source + '\n```';
+  const chain = 'flowchart TD\n' + Array.from({ length: 71 }, (_, i) => `N${i}[Node ${i}] --> N${i+1}[Node ${i+1}]`).join('\n');
+  const oversizedGraph = 'flowchart TD\n' + Array.from({ length: 129 }, (_, i) => `N${i}[Node]`).join('\n');
+  const tooManyEdges = 'flowchart TD\n' + 'A --> B\n'.repeat(257);
+  for (const source of [oversizedGraph, tooManyEdges, 'flowchart TD\n' + ' '.repeat(32 * 1024)]) {
+    const fallback = browserRenderer.render(fence(source));
+    assert.match(fallback, /<pre data-language="mermaid">/);
+    assert.doesNotMatch(fallback, /class="zig-diagram-svg"/);
+  }
+  let warmMemory;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 10; i++) {
+      const large = browserRenderer.render(fence(chain));
+      assert.match(large, /class="zig-diagram-svg"/);
+      assert.equal((large.match(/class="zig-diagram-node-box"/g) || []).length, 72);
+      assert.match(browserRenderer.render('# Recovered'), /<h1/);
+    }
+    if (round === 0) warmMemory = wasm.memory.buffer.byteLength;
+    else assert.equal(wasm.memory.buffer.byteLength, warmMemory, 'repeated diagram rendering keeps growing linear memory');
+  }
+  t.diagnostic(`72-node diagram renders stabilize at ${warmMemory} bytes of linear memory`);
+});
+
 test('document ABI preserves CRLF, directed selection, saved status and bounded undo', () => {
   browserRenderer.documentAction(1, 'hello 世界\r\nnext\r\n');
   assert.equal(browserRenderer.editorSource(), 'hello 世界\nnext\n');
