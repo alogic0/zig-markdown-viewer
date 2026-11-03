@@ -52,6 +52,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Pin Mermaid engine 0.9.1 after browser geometry checks caught horizontal
+  edge labels obscured by node boxes; reserve measured label width in the
+  shared layout and verify the rendered labels clear the nodes.
+
 - Reject separate SVG roots that reuse a diagram marker namespace, including
   forged raw markup; cover external resources, active content and missing/local
   marker ownership through the production browser sanitizer.

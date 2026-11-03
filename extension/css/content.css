@@ -758,6 +758,7 @@ body.zig-md-page {
   *::-webkit-scrollbar-track { background: Canvas; }
   *::-webkit-scrollbar-thumb { background: CanvasText; border-color: Canvas; }
   .zig-diagram-node-box, .zig-diagram-note-box, .zig-diagram-activation, .zig-diagram-subgraph-box { fill: Canvas; stroke: CanvasText; }
+  :root[data-zig-markdown-theme] .zig-diagram-note-box { fill: Canvas; stroke: CanvasText; }
   .zig-diagram-label, .zig-diagram-edge-label, .zig-diagram-note-text, .zig-diagram-title { fill: CanvasText; }
   .zig-diagram-edge-line, .zig-diagram-lifeline, .zig-diagram-arrow-open, .zig-diagram-cross { stroke: CanvasText; }
   .zig-diagram-arrow { fill: CanvasText; }

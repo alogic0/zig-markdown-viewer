@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.2",
+    .version = "0.21.3",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
@@ -17,8 +17,8 @@
             .hash = "zig_native_syntax-0.1.0-rNAusbE2FwALiaGP3FqhXxJIpXqTu5hpAPySbSBnes0I",
         },
         .mermaid_viewer = .{
-            .url = "file:vendor/zig-mermaid-viewer-37b4d4960ad85b4455fb03cc45f58164fd48bb46.tar.gz",
-            .hash = "zig_mermaid-0.9.0-sAKmooI7AwBHs_LFk2ug-dEkyO9REgc7waJv1wbVxagb",
+            .url = "file:vendor/zig-mermaid-viewer-d6851d8cbc4cb18a7745d4bb0ab7e582ab9db5f0.tar.gz",
+            .hash = "zig_mermaid-0.9.1-sAKmotxBAwDlIkNi_rHf8XvPxMQonu4gD6PGaNQskpbG",
         },
         .regex = .{
             .url = "file:vendor/zig-regex-b9cff7ce90e17449ce388dca67dfaf177a88e23f.tar.gz",

@@ -8,6 +8,9 @@ import { resolve, join, extname, sep } from 'node:path';
 const [assetsArg, wasmArg, harnessArg, sourceArg, reportArg = 'zig-out/diagram-e2e.json'] = process.argv.slice(2);
 if (!sourceArg) throw Error('usage: node run_chromium_diagrams.mjs EXTENSION_DIR RENDERER_WASM HARNESS_HTML SOURCE_MD [REPORT]');
 const assets = resolve(assetsArg);
+const manifest = await readFile(new URL('../build.zig.zon', import.meta.url), 'utf8');
+const enginePackage = manifest.match(/\.mermaid_viewer\s*=\s*\.\{[\s\S]*?\.hash\s*=\s*"([^"]+)"/)?.[1];
+if (!enginePackage) throw Error('diagram package pin is missing from build.zig.zon');
 const special = new Map([['/renderer.wasm', resolve(wasmArg)], ['/diagrams-e2e.html', resolve(harnessArg)], ['/fixture.md', resolve(sourceArg)]]);
 const mime = { '.wasm': 'application/wasm', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.md': 'text/plain', '.woff2': 'font/woff2' };
 const server = createServer(async (request, response) => {
@@ -111,8 +114,15 @@ try {
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     if (!await evaluate(`(() => {
       const probe = document.createElement('span'); probe.style.color = 'CanvasText'; document.body.append(probe);
-      const ink = getComputedStyle(probe).color; probe.remove();
-      return getComputedStyle(document.querySelector('.zig-diagram-label')).fill === ink && getComputedStyle(document.documentElement).scrollbarColor === 'auto';
+      const ink = getComputedStyle(probe).color; probe.style.color = 'Canvas'; const paper = getComputedStyle(probe).color; probe.remove();
+      const root = document.documentElement, previous = root.dataset.zigMarkdownTheme;
+      let valid = true;
+      for (const theme of ['light', 'dark']) {
+        root.dataset.zigMarkdownTheme = theme;
+        const note = getComputedStyle(document.querySelector('.zig-diagram-note-box'));
+        valid = valid && getComputedStyle(document.querySelector('.zig-diagram-label')).fill === ink && note.fill === paper && note.stroke === ink && getComputedStyle(root).scrollbarColor === 'auto';
+      }
+      root.dataset.zigMarkdownTheme = previous; return valid;
     })()`)) throw Error('forced colors lost system ink or scrollbar behavior');
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     result.printAndForcedColors = true;
@@ -125,7 +135,7 @@ try {
     await writeFile(resolve(reportArg, '..', `diagrams-${viewport.name}-dark.png`), Buffer.from(darkShot.data, 'base64'));
   }
   const version = await command('Browser.getVersion');
-  await writeFile(reportArg, JSON.stringify({ browser: version.product, engine: '0.9.0', reports }, null, 2) + '\n');
+  await writeFile(reportArg, JSON.stringify({ browser: version.product, enginePackage, reports }, null, 2) + '\n');
   process.stdout.write(`Chromium diagram qualification: ${reports.length} viewports passed\n`);
 } finally {
   socket?.close();

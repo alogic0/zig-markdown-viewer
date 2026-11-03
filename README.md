@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.2.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.3.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -309,6 +309,9 @@ marker ownership, literal fallback, label geometry, themes, narrow scrolling and
 standalone export. It writes screenshots and a measurement report to `zig-out`.
 
 ## Provenance
+
+The independent `zig-mermaid-viewer` engine is MIT licensed; its notice ships in
+`extension/licenses/zig-mermaid-viewer.txt` and in the pinned source archive.
 
 The extension is an independent implementation inspired by the local [Markview](https://github.com/markview-app/markview)
 extension's user experience. `zig-markdown-parser`, [Zine](https://zine-ssg.io), [SuperHTML](https://github.com/kristoff-it/superhtml), and

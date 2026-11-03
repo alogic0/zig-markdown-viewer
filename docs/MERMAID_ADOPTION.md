@@ -1,7 +1,8 @@
 # Shared Mermaid engine adoption
 
-Status: integrated locally in viewer 0.21.0, with the final regex distribution
-pin in 0.21.1. Viewer baseline: `3ed583e`, version 0.20.1. Reviewed engine:
+Status: qualified locally in viewer 0.21.3. Current reviewed engine:
+`d6851d8cbc4cb18a7745d4bb0ab7e582ab9db5f0`, version 0.9.1.
+Viewer baseline: `3ed583e`, version 0.20.1; initial engine adoption:
 `37b4d4960ad85b4455fb03cc45f58164fd48bb46`, version 0.9.0.
 
 ## Contract and ownership
@@ -96,3 +97,35 @@ measurements, not a universal memory bound.
 The native gate passes 31/31 steps, all 86 Node tests pass, and both Chromium
 viewports pass. The shared stylesheet now supplies visible global scrollbar
 tokens and forced-colors behavior; `DESIGN.md` records existing visual ownership.
+
+## Final engine pin and package (0.21.3)
+
+Screenshot review exposed a horizontal cycle/parallel-link label painted behind
+its node boxes. Engine 0.9.1 now expands horizontal rank gaps to the measured
+edge-label width with padding. Its LR/RL regression and all 32 engine tests pass
+in Debug and ReleaseSafe. The browser now checks actual edge-text boxes against
+node boxes; this regression fails on 0.9.0 and passes with the pinned 0.9.1.
+The complete engine revision, archive SHA-256 and package hash are recorded in
+`vendor/README.md` and `build.zig.zon`; its MIT notice also ships unchanged in
+`extension/licenses/zig-mermaid-viewer.txt`.
+
+Final renderer size is 971,960 bytes, an additional 138 bytes for the spacing
+fix. The size report was reviewed and the normal gate remains enabled. The
+application core is 156,941 bytes. The repeated 72-node Wasm workload stabilizes
+at 7,077,888 bytes of linear memory. The browser fixture remains at 6,225,920
+bytes; neither workload is a universal memory bound.
+
+Verification includes all 86 Node tests, the editor's ReleaseSafe native tests,
+and all five Chromium suites (18/18 build steps). Diagrams are checked at
+1280×900 and 390×844, including keyboard scrolling, reduced motion, standalone
+export, print and both light/dark themes under forced colors. The native CLI
+also produces three diagrams and three literal fallback blocks from the same
+fixture. Zig formatting, JavaScript syntax, DESIGN.md lint and the strict static
+UI audit pass.
+
+A copied source checkout with no engine sibling and an initially empty global
+cache passes 37/37 native/size/package steps and 144/144 tests. The final ZIP is
+also rebuilt in a separate copied checkout and compared byte for byte. It has
+35 entries, both qualified Wasm modules, version 0.21.3 and the engine notice.
+Its SHA-256 is
+`0c9d6e37d183071a114c173b616c056c0889c19fa020b88095bce11149073b4e`.

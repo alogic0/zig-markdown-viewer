@@ -73,6 +73,13 @@
     const b = label.getBBox();
     check(b.x >= box.x - 2 && b.x+b.width <= box.x+box.width+2 && b.y >= box.y-2 && b.y+b.height <= box.y+box.height+2, 'wrapped label escapes node');
   }
+  for (const label of flow.querySelectorAll('.zig-diagram-edge-label')) {
+    const text = label.getBBox();
+    for (const node of flow.querySelectorAll('.zig-diagram-node-box')) {
+      const shape = node.getBBox();
+      check(text.x + text.width <= shape.x || text.x >= shape.x + shape.width || text.y + text.height <= shape.y || text.y >= shape.y + shape.height, 'flow edge label is obscured by a node');
+    }
+  }
   for (const svg of diagrams) {
     const container = svg.closest('.zig-diagram-container');
     check(container.scrollWidth >= svg.getBoundingClientRect().width - 1, 'wide diagram left side is unreachable');
