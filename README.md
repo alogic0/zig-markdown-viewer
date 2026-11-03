@@ -19,6 +19,10 @@ benchmarks and verification limits.
 
 ## Build and load
 
+Use Zig 0.17.0 with sibling `zig-regex` and `zig-mermaid-viewer` checkouts.
+`zig-regex` supplies the public regex package used by editor search; see
+[shared regex adoption](docs/SHARED_REGEX.md) for the contract and checks.
+
 ```sh
 ./build.sh --release=small
 ```
@@ -34,7 +38,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.20.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.20.2.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -51,6 +55,13 @@ and reports one short error for every tracked file whose version differs.
 
 No npm install, remote script, or CDN is required. Zig package dependencies used
 by optional highlighting backends are pinned by `zig-native-syntax`.
+
+Run the focused native editor checks without building the renderer:
+
+```sh
+./build.sh test-editor
+./build.sh test-editor -Dnative-test-optimize=safe
+```
 
 Regenerate the SVG logo from the default `$M^{\,z}$` formula with:
 

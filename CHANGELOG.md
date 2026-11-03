@@ -29,7 +29,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   engine to the native browser textarea and file APIs.
 - Custom `Ctrl/Command+F` editor search with case-sensitive, Unicode whole-word,
   and regular-expression modes, highlighted results, counts, diagnostics, and
-  wrapping next/previous navigation backed by a vendored MIT-licensed Zig
+  wrapping next/previous navigation backed by the shared MIT-licensed Zig
   regex parser and NFA/VM engine.
 - A responsive editor line-number gutter that remains aligned while the source
   scrolls and expands for documents with larger line counts.
@@ -39,7 +39,14 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   literal Unicode replacements, numbered regex capture references (`$0`, `$1`,
   `$2`, …), live result updates, and a `Ctrl/Command+H` shortcut.
 
+### Changed
+
+- Consume the independent `zig-regex` package for editor search, removing the
+  private regex subtree. Add `test-editor` for focused native integration checks.
+
 ### Fixed
+
+- Honor inline regex case modes when editor search starts in case-sensitive mode.
 
 - Keep the source folder below the filename after saving and show Saved/Unsaved
   beside the filename instead of replacing the folder with save status.

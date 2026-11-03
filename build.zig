@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.20.1";
+const release_version = "0.20.2";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -329,6 +329,22 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = rendererCoreModule(b, b.graph.host, .debug, syntax_inclusions, syntax_exclusions) });
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+    const native_test_optimize = b.option(
+        std.builtin.OptimizeMode,
+        "native-test-optimize",
+        "Optimization mode for focused native editor tests",
+    ) orelse .debug;
+    const editor_tests = b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("src/editor.zig"),
+        .target = b.graph.host,
+        .optimize = native_test_optimize,
+        .imports = &.{.{ .name = "regex", .module = b.dependency("regex", .{
+            .target = b.graph.host,
+            .optimize = native_test_optimize,
+        }).module("regex") }},
+    }) });
+    b.step("test-editor", "Run native editor and shared regex integration tests")
+        .dependOn(&b.addRunArtifact(editor_tests).step);
     test_step.dependOn(&b.addInstallFile(app_binary, "extension/app.wasm").step);
     const app_tests = b.addTest(.{ .root_module = app_core });
     test_step.dependOn(&b.addRunArtifact(app_tests).step);
@@ -449,13 +465,17 @@ fn addWasmRenderer(
         .optimize = optimize,
     }).module("mermaid_viewer");
     const native_syntax = nativeSyntaxDependency(b, target, optimize, syntax_inclusions, syntax_exclusions);
+    const regex = b.dependency("regex", .{
+        .target = target,
+        .optimize = optimize,
+    }).module("regex");
     const renderer_module = b.createModule(.{
         .root_source_file = b.path("src/renderer.zig"),
         .target = target,
         .optimize = optimize,
         .single_threaded = true,
         .strip = optimize != .debug,
-        .imports = rendererImports(b, markdown, math_typesetter, mermaid_viewer, native_syntax),
+        .imports = rendererImports(b, markdown, math_typesetter, mermaid_viewer, native_syntax, regex),
     });
     renderer_module.export_symbol_names = &.{
         "allocateSource",
@@ -528,6 +548,10 @@ fn rendererCoreModule(
                 .optimize = optimize,
             }).module("mermaid_viewer"),
             nativeSyntaxDependency(b, target, optimize, syntax_inclusions, syntax_exclusions),
+            b.dependency("regex", .{
+                .target = target,
+                .optimize = optimize,
+            }).module("regex"),
         ),
     });
 }
@@ -561,6 +585,7 @@ fn rendererImports(
     math_typesetter: *std.Build.Module,
     mermaid_viewer: *std.Build.Module,
     native_syntax: *std.Build.Dependency,
+    regex: *std.Build.Module,
 ) []const std.Build.Module.Import {
     return b.allocator.dupe(std.Build.Module.Import, &.{
         .{ .name = "markdown", .module = markdown },
@@ -568,5 +593,6 @@ fn rendererImports(
         .{ .name = "mermaid_viewer", .module = mermaid_viewer },
         .{ .name = "native_syntax", .module = native_syntax.module("native_syntax") },
         .{ .name = "native_syntax_registry", .module = native_syntax.module("native_syntax_registry") },
+        .{ .name = "regex", .module = regex },
     }) catch @panic("out of memory");
 }

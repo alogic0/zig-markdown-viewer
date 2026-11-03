@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.20.1",
+    .version = "0.20.2",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
@@ -18,6 +18,9 @@
         },
         .mermaid_viewer = .{
             .path = "../zig-mermaid-viewer",
+        },
+        .regex = .{
+            .path = "../zig-regex",
         },
     },
     .paths = .{

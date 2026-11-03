@@ -52,8 +52,11 @@ deltas; composition and unsupported input reconcile as one committed snapshot. I
 searches,
 applies Unicode case and whole-word options, returns bounded UTF-16 match
 ranges, and substitutes literal UTF-8 replacement text through the Wasm ABI.
-The regex parser, HIR, NFA, and VM are vendored under `src/zigrep_regex` with
-their original MIT license. JavaScript is the browser adapter: it intercepts
+The regex parser, HIR, NFA, and VM come from the independent `zig-regex`
+package through its public `regex` module. The package retains the original
+MIT and Unicode data notices; this application owns search limits, match
+iteration, UTF-16 projection and replacement syntax. JavaScript is the browser
+adapter: it intercepts
 `Ctrl/Command+F` and `Ctrl/Command+H`, presents accessible controls, inserts syntax/search markup composed in Zig,
 synchronizes the native textarea's
 selection, preserves IME behavior, renders the Markdown preview through the shared

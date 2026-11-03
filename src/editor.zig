@@ -1,6 +1,6 @@
 const std = @import("std");
 const unicode_slug = @import("unicode_slug.zig");
-const regex = @import("zigrep_regex/regex/root.zig");
+const regex = @import("regex");
 const Index = @import("editor_index.zig").Index;
 const endings = @import("editor_endings.zig");
 const History = @import("editor_history.zig").History;
@@ -859,6 +859,17 @@ test "reports invalid and oversized search patterns" {
         error.PatternTooComplex,
         state.search("a{5000}", .{ .case_sensitive = true, .regex = true }),
     );
+}
+
+test "regex inline case modes override the editor default" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+
+    try state.setSourceUtf16("CATDog CATDOG catDog", 0, 0);
+    try state.search("(?i)cat(?-i:Dog)", .{ .case_sensitive = true, .regex = true });
+    try std.testing.expectEqual(@as(usize, 2), state.search_matches.len);
+    try std.testing.expectEqual(@as(usize, 0), state.search_matches[0].start_byte);
+    try std.testing.expectEqual(@as(usize, 14), state.search_matches[1].start_byte);
 }
 
 test "substitutes the active match and then all remaining matches" {
