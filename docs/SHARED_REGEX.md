@@ -1,8 +1,9 @@
 # Shared regex adoption
 
 The editor imports the public `regex` module from the independent `zig-regex`
-package. The initial provider is version 0.1.0 at commit `1b94735`; its package
-hash is `regex-0.1.0-ez7ct-uADgAyWSXkodZUq5EL21QUMR80PBe4CWwZkUrs`.
+package. The pinned release is version 0.1.0, tag `v0.1.0` at commit
+`b9cff7ce90e17449ce388dca67dfaf177a88e23f`; its package
+hash is `regex-0.1.0-ez7ct3GiDgDs4FXspHuL00_WQJjgTuxRJZJdKAZfwR94`.
 The manifest uses a checked-in source archive under `vendor/` with that package
 hash. Normal builds do not read the provider working tree. See
 [`vendor/README.md`](../vendor/README.md) for snapshot identities and notices.
@@ -66,3 +67,15 @@ with the concurrent diagram edits preserved. The combined feature uses the
 repository's synchronized minor version 0.21.0. No upload or push is included.
 Other inventoried regex copies remain separate consumer migrations, especially
 the Zig 0.15.2 CLI.
+
+The final shared-distribution pin replaces the initial `1b94735` archive with
+the tagged 0.1.0 release. Matching source is identical; packaging docs, CI and the
+explicit Wasm runtime check change the package hash. This packaging refresh uses
+the synchronized patch version 0.21.1. The provider release remains local.
+
+With that final pin, `./build.sh test test-editor chromium-editor-e2e
+chromium-diagrams-e2e package-extension --release=small -j2 --summary all` passes
+43/43 steps and 139 executed tests (other suites cached). The focused
+ReleaseSafe editor check also passes 18/18 tests. Both Wasm files in the final
+0.21.1 ZIP are byte-identical to the qualified 0.21.0 ZIP, so the package-only
+refresh preserves the earlier neighboring math/source browser evidence.

@@ -1,7 +1,7 @@
 # Shared Mermaid engine adoption
 
-Status: integrated locally in viewer 0.21.0. Viewer baseline: `3ed583e`, version
-0.20.1. Reviewed engine:
+Status: integrated locally in viewer 0.21.0, with the final regex distribution
+pin in 0.21.1. Viewer baseline: `3ed583e`, version 0.20.1. Reviewed engine:
 `37b4d4960ad85b4455fb03cc45f58164fd48bb46`, version 0.9.0.
 
 ## Contract and ownership
@@ -32,6 +32,8 @@ are in [`vendor/README.md`](../vendor/README.md).
 - [x] Pin the reviewed source with a package hash and archive checksum.
 - [x] Build the editor and renderer size gate from a copied checkout with no
   sibling libraries and an initially empty global package cache.
+- [x] Check source-integrity admission: changed, missing and unexpected files
+  under `src/`, and an outside symlink, all differ from the pinned package hash.
 - [x] Correct support/maintenance documentation and add native/WASM/browser CI.
 - [x] Run native/Wasm/browser checks, record measurements and create a reproducible
   local extension package. Publishing is outside this task.
@@ -64,3 +66,10 @@ the same 34-entry extension ZIP with both Wasm files and version 0.21.0:
 `0a67e158c4cbae961346b5d2d2889f58e391133488f3c3ad6e038a66f008b1c9`.
 No store upload, push, real IME/accessibility qualification or cross-platform
 browser run was performed; the CI changes are prepared locally.
+
+The final 0.21.1 package with the tagged regex distribution also passes 43/43
+combined native/browser/size/package steps and the ReleaseSafe editor check.
+Two final ZIP builds match:
+`85b9f3cac597c2ea211b60e15c2c9b47005d4804163e1a53ca6380409f7a0f8e`.
+The ZIP's two Wasm files are byte-identical to those qualified in 0.21.0, and
+the size baseline remains 971,746 bytes.
