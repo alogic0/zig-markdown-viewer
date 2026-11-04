@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.21.3";
+const release_version = "0.21.4";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -403,10 +403,16 @@ pub fn build(b: *std.Build) void {
         .root_module = b.createModule(.{
             .root_source_file = b.path("tools/package_version.zig"),
             .target = b.graph.host,
-            .optimize = .debug,
+            .optimize = native_test_optimize,
         }),
     });
-    test_step.dependOn(&b.addRunArtifact(package_version_tests).step);
+    const version_integrity = b.addSystemCommand(&.{ "sha256sum", "--check", "--quiet", "tools/vendor/package_version.SHA256SUMS" });
+    version_integrity.setCwd(b.path("."));
+    const run_version_tests = b.addRunArtifact(package_version_tests);
+    run_version_tests.setCwd(b.path("."));
+    run_version_tests.step.dependOn(&version_integrity.step);
+    b.step("test-package-version", "Verify shared version source and configured release fields").dependOn(&run_version_tests.step);
+    test_step.dependOn(&run_version_tests.step);
 
     const render_html_tests_root = b.createModule(.{
         .root_source_file = b.path("tools/render_html.zig"),

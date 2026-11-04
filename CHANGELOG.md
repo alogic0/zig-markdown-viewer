@@ -45,6 +45,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Changed
 
+- Share the package-version synchronization engine while retaining viewer-specific
+  metadata locations; preserve original file permissions on updates and rollback.
+
 - Consume the independent `zig-regex` package for editor search, removing the
   private regex subtree. Add `test-editor` for focused native integration checks.
 - Pin regex and Mermaid as checked-in source archives, and accept the combined

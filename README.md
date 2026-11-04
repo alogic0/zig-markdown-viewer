@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.3.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.4.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -54,6 +54,10 @@ Read the package version or update every viewer-version location with:
 setter accepts a canonical numeric `MAJOR.MINOR.PATCH` compatible with the Zig
 package and Chrome manifest. The reader treats `build.zig.zon` as authoritative
 and reports one short error for every tracked file whose version differs.
+The engine comes from the independent `zig-package-version` snapshot in
+[tools/vendor](tools/vendor/README.md); this project retains the exact file list
+and bump policy. `./build.sh test-package-version` checks its source digests and
+configured fields; add `-Dnative-test-optimize=ReleaseSafe` for native Safe checks.
 
 No npm install, remote script, or CDN is required. Zig package dependencies used
 by optional highlighting backends are pinned by `zig-native-syntax`.
