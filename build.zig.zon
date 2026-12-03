@@ -1,20 +1,20 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.7",
+    .version = "0.21.8",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .markdown_parser = .{
-            .url = "git+https://github.com/alogic0/zig-markdown-parser.git#f1c34b5348d080a577d4e3317afcce95a97b805d",
-            .hash = "zig_markdown_parser-0.2.0-Hjn7-EaYAgAspbYQFbOgofwSB1ECRmqFj2E5hn3PHXEQ",
+            .url = "git+https://github.com/alogic0/zig-markdown-parser.git#e23a17c0491424be216089086b80475049b5aed0",
+            .hash = "zig_markdown_parser-0.2.0-Hjn7-EqZAgDqmxLt94BSDPOcupJKnRABYwfn5dxGq3ib",
         },
         .math_typesetter = .{
-            .url = "git+https://github.com/alogic0/zig-math-typesetter.git#d0f0f1b4be23008c21e0606211535a225a109c19",
-            .hash = "zig_math_typesetter-0.4.0-sPTkik4xGgAOiNaQyhDbOhlueHrJXgZ6u-vLijgNVaVV",
+            .url = "git+https://github.com/alogic0/zig-math-typesetter.git#3153fba36f08cb4f290a22c0188f3aa6bb5e0746",
+            .hash = "zig_math_typesetter-0.4.0-sPTkiukwGgAC1WuODaXBoSgchGc-LhaJzkzJwDHStDqq",
         },
         .native_syntax = .{
-            .url = "git+https://github.com/alogic0/zig-native-syntax.git#611aa9522aa16e86b27ce19f1c90feae0c1844f9",
-            .hash = "zig_native_syntax-0.1.0-rNAusbE2FwALiaGP3FqhXxJIpXqTu5hpAPySbSBnes0I",
+            .url = "git+https://github.com/alogic0/zig-native-syntax.git#136a0a967c8d5d72538ba95c52c3fab1bfc7a955",
+            .hash = "zig_native_syntax-0.2.0-rNAusZs7FwCLB0SKgqQoJ9Cy6m9mRZLxNJhJNYsWtVSB",
         },
         .mermaid_viewer = .{
             .url = "file:vendor/zig-mermaid-viewer-e0fd059787e40ba03e262e92332d2e1a5bd6e634.tar.gz",
