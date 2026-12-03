@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.6",
+    .version = "0.21.7",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -17,12 +17,12 @@
             .hash = "zig_native_syntax-0.1.0-rNAusbE2FwALiaGP3FqhXxJIpXqTu5hpAPySbSBnes0I",
         },
         .mermaid_viewer = .{
-            .url = "file:vendor/zig-mermaid-viewer-d6851d8cbc4cb18a7745d4bb0ab7e582ab9db5f0.tar.gz",
-            .hash = "zig_mermaid-0.9.1-sAKmotxBAwDlIkNi_rHf8XvPxMQonu4gD6PGaNQskpbG",
+            .url = "file:vendor/zig-mermaid-viewer-e0fd059787e40ba03e262e92332d2e1a5bd6e634.tar.gz",
+            .hash = "zig_mermaid-0.9.5-sAKmolcrAwDKTwFlpHyUb__n7Fga225tqMvv82EpiKbu",
         },
         .regex = .{
-            .url = "file:vendor/zig-regex-b9cff7ce90e17449ce388dca67dfaf177a88e23f.tar.gz",
-            .hash = "regex-0.1.0-ez7ct3GiDgDs4FXspHuL00_WQJjgTuxRJZJdKAZfwR94",
+            .url = "file:vendor/zig-regex-e69cf9f03a79bc1c6fb31ee84594d769f011fa72.tar.gz",
+            .hash = "regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A",
         },
     },
     .paths = .{

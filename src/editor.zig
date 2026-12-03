@@ -872,6 +872,15 @@ test "regex inline case modes override the editor default" {
     try std.testing.expectEqual(@as(usize, 14), state.search_matches[1].start_byte);
 }
 
+test "editor search replaces literal punctuation in regex character classes" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.setSourceUtf16("a.b+c", 0, 0);
+    try state.search("[.+]", .{ .regex = true });
+    try std.testing.expectEqual(@as(usize, 2), try state.substitute("-", true));
+    try std.testing.expectEqualStrings("a-b-c", state.source);
+}
+
 test "substitutes the active match and then all remaining matches" {
     var state = State.init(std.testing.allocator);
     defer state.deinit();

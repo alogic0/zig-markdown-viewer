@@ -1,7 +1,7 @@
 # Shared Mermaid engine adoption
 
-Status: qualified locally in viewer 0.21.3. Current reviewed engine:
-`d6851d8cbc4cb18a7745d4bb0ab7e582ab9db5f0`, version 0.9.1.
+The viewer pins engine 0.9.5 at commit
+`e0fd059787e40ba03e262e92332d2e1a5bd6e634`.
 Viewer baseline: `3ed583e`, version 0.20.1; initial engine adoption:
 `37b4d4960ad85b4455fb03cc45f58164fd48bb46`, version 0.9.0.
 

@@ -1,9 +1,9 @@
 # Shared regex adoption
 
 The editor imports the public `regex` module from the independent `zig-regex`
-package. The pinned release is version 0.1.0, tag `v0.1.0` at commit
-`b9cff7ce90e17449ce388dca67dfaf177a88e23f`; its package
-hash is `regex-0.1.0-ez7ct3GiDgDs4FXspHuL00_WQJjgTuxRJZJdKAZfwR94`.
+package. The viewer pins version 0.2.4 at commit
+`e69cf9f03a79bc1c6fb31ee84594d769f011fa72`. Its package hash is
+`regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A`.
 The manifest uses a checked-in source archive under `vendor/` with that package
 hash. Normal builds do not read the provider working tree. See
 [`vendor/README.md`](../vendor/README.md) for snapshot identities and notices.
