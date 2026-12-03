@@ -47,7 +47,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 - Build the viewer with Zig 0.17.1. Update editor search to zig-regex 0.2.4,
   Mermaid rendering to 0.9.5, and syntax highlighting to zig-native-syntax
-  0.2.1 with Ziggy 0.3.0 and the standalone zig-html-tokenizer 0.2.0 for
+  0.2.2 with bundled Ziggy 0.3.0 parser sources and zig-html-tokenizer 0.2.0 for
   HTML, XML, CSS and SuperHTML templates. Editor regex searches now accept
   literal punctuation in character classes such as `[.+]`.
 

@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.9.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.10.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -320,6 +320,10 @@ The independent `zig-mermaid-viewer` engine is MIT licensed; its notice ships in
 HTML, XML, CSS and SuperHTML template highlighting use `zig-html-tokenizer`.
 The extension includes its MIT license and named character reference matcher
 notice in `extension/licenses/zig-html-tokenizer.txt`.
+
+Ziggy document and schema highlighting use the Ziggy 0.3.0 tokenizers and
+schema parser bundled in `zig-native-syntax`. Their MIT license ships in
+`extension/licenses/ziggy.txt`.
 
 The extension is an independent implementation inspired by the local [Markview](https://github.com/markview-app/markview)
 extension's user experience. `zig-markdown-parser`, [Zine](https://zine-ssg.io), [SuperHTML](https://github.com/kristoff-it/superhtml), and
