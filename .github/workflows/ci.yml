@@ -34,7 +34,7 @@ jobs:
       - name: Set up pinned Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.17.1
           cache-key: ${{ hashFiles('build.zig', 'build.zig.zon') }}
 
       - name: Set up Node.js
@@ -109,7 +109,7 @@ jobs:
       - name: Set up pinned Zig
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.17.1
           cache-key: ${{ hashFiles('build.zig', 'build.zig.zon') }}
 
       - name: Read package version

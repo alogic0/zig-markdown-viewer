@@ -1,8 +1,8 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.4",
+    .version = "0.21.5",
     .fingerprint = 0xf144d88b71f63db,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .markdown_parser = .{
             .url = "git+https://github.com/alogic0/zig-markdown-parser.git#f1c34b5348d080a577d4e3317afcce95a97b805d",
