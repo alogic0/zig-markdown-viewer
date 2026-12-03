@@ -1,58 +1,101 @@
 # zig-package-version
 
-A Zig 0.17.0 library and CLI for synchronizing marked release versions. It owns
-version validation, marker extraction/replacement, preflight and per-file atomic
-writes with reverse rollback. Projects own their file lists and bump policy.
+A small Zig program that updates a package version everywhere you list it.
+Put the files and exact version markers in `versions.zon`, then set the version
+once. Requires **Zig 0.17.1**, pinned in [.zigversion](.zigversion).
 
-```sh
-zig build install
-zig-out/bin/zig-package-version --config versions.json
-zig-out/bin/zig-package-version --config versions.json set 1.2.4
-```
+## Configuration
 
-An example versions.json (paths are relative to the working directory):
-
-```json
-{"files":[
-  {"path":"build.zig.zon","patterns":[{"prefix":"    .version = \"","suffix":"\","}]},
-  {"path":"src/version.zig","patterns":[{"prefix":"pub const version = \"","suffix":"\";"}]}
-]}
-```
-
-The first file is authoritative. Default/get checks synchronization and prints
-the version. Set accepts canonical numeric MAJOR.MINOR.PATCH (0..65535 per part),
-repairs differing valid versions and prepares every update before writing.
-Status is 0 for success, 1 for usage, configuration or version/file errors.
-No automatic bump, file discovery, Git operation or publication occurs.
-
-For a typed standalone wrapper, import the public src/root.zig snapshot:
+Create `versions.zon` as a list of file entries in the project you want to update:
 
 ```zig
-pub fn main(init: std.process.Init) !void {
-    const status = try package_version.run(init, .{ .files = &files });
-    if (status != 0) std.process.exit(status);
+.{
+    .{
+        .path = "build.zig.zon",
+        .patterns = .{
+            .{ .prefix = "    .version = \"", .suffix = "\"," },
+        },
+    },
+    .{
+        .path = "src/version.zig",
+        .patterns = .{
+            .{ .prefix = "pub const version = \"", .suffix = "\";" },
+        },
+    },
+    .{
+        .path = "docs/release.md",
+        .patterns = .{
+            .{ .prefix = "**Version:** `", .suffix = "`" },
+        },
+    },
 }
 ```
 
-The package exports module `package_version`. Wire it with b.dependency and
-root_module.addImport as shown in tests/package. Pure APIs include
-validateVersion(text), extractVersion(contents, pattern), and
-replaceVersion(allocator, Replacement); extraction borrows and replacement owns.
-See DESIGN.md for exact matching, ownership, limits and rollback guarantees.
+Add an entry for each file that contains the version. Each pattern identifies the
+text immediately before and after it. The first file supplies the current version
+and must have one pattern; other files can have several. Paths are relative to
+the working directory. ZON comments and trailing commas are supported.
+
+The Markdown entry matches a line like this in `docs/release.md`:
+
+```markdown
+**Version:** `1.2.3`
+```
+
+File extensions do not affect matching. Each prefix must occur once in its file;
+the updater changes only the version between that prefix and its suffix.
+
+## Run
+
+From the directory containing `versions.zon`, run the updater's source file:
+
+```sh
+zig run /path/to/zig-package-version/src/main.zig -- get
+zig run /path/to/zig-package-version/src/main.zig -- set 1.2.4
+```
+
+Use `src/main.zig` directly if you are in this repository. Omitting `get` also
+checks that all listed versions agree and prints the current version. `set`
+updates every listed location, including versions that currently differ.
+
+To choose another configuration:
+
+```sh
+zig run /path/to/zig-package-version/src/main.zig -- --config config/releases.zon set 1.2.4
+```
+
+You can also build with `zig build -Doptimize=ReleaseSafe` and use
+`zig-out/bin/zig-package-version` with the same arguments. `--help` shows usage.
+The program exits with status `0` on success or `1` on failure.
+
+Versions must be canonical `MAJOR.MINOR.PATCH`, with each component in
+`0..65535`. Leading zeros, prerelease labels and build metadata are rejected.
+The project chooses which files to update and what the next version should be.
+
+## Update behavior
+
+All files and markers are checked and all replacements prepared before writing.
+Updates preserve other bytes and ordinary file permissions. Each file is replaced
+atomically; a later write failure triggers rollback of earlier files in reverse
+order. Rollback failures are reported. This is not a crash-safe multi-file
+transaction. Use a trusted configuration and a stable source tree.
+
+See [DESIGN.md](DESIGN.md) for ownership, limits and filesystem details. The same
+engine is available as module `package_version`; [tests/package](tests/package)
+shows a complete caller. Extraction borrows source storage; replacement returns
+a buffer that the caller frees with the same allocator.
+
+## Development
+
+Tests use Zig and synthetic files in disposable directories. Current verification
+covers Linux x86_64; run as an ordinary user to exercise permission failures.
 
 ```sh
 zig fmt --check build.zig build.zig.zon src tests
 zig build test check --summary all
 zig build test check -Doptimize=ReleaseSafe --summary all
-cd tests/package
-zig build test --summary all
-zig build test -Doptimize=ReleaseSafe --summary all
+(cd tests/package && zig build test --summary all)
+(cd tests/package && zig build test -Doptimize=ReleaseSafe --summary all)
 ```
 
-Source distributions include the MIT license and extraction provenance. Verify
-SHA256SUMS, copy the archive to vendor/, run `zig fetch vendor/ARCHIVE.tar.gz`,
-compare the printed hash with PACKAGE_INFO.json and pin that hash plus the
-relative `file:vendor/ARCHIVE.tar.gz` URL in build.zig.zon. Test the actual
-consumer from an empty global cache. Direct fetch uses a filesystem path.
-The public source also carries the complete MIT notice so consumers that take
-the source file alone retain its license. See RELEASING.md for preparation.
+[MIT license](LICENSE). [NOTICE](NOTICE) records the original engine's provenance.

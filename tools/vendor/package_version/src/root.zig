@@ -24,19 +24,25 @@
 const std = @import("std");
 
 const max_file_size = 1024 * 1024;
+/// Inclusive upper bound for each canonical MAJOR.MINOR.PATCH component.
 pub const max_component = 65535;
 
+/// Exact nonempty delimiters. The prefix must occur once in the source; the
+/// first suffix after it ends the value. Matching is byte-based, not syntax-aware.
 pub const Pattern = struct {
     prefix: []const u8,
     suffix: []const u8,
 };
 
+/// A canonical relative path and its markers, borrowed for the duration of run.
+/// The first FileSpec is authoritative and must have exactly one marker.
 pub const FileSpec = struct {
     path: []const u8,
     patterns: []const Pattern,
 };
 
 pub const Options = struct {
+    /// Consumer-owned configuration; paths resolve from the working directory.
     files: []const FileSpec,
     /// Omit to use process arguments after argv[0].
     args: ?[]const []const u8 = null,
@@ -47,6 +53,12 @@ const LoadedFile = struct {
     contents: []u8,
 };
 
+/// Check (no args or "get") or set ("set", version) the configured files.
+/// Returns 0 on success or 1 after an ordinary usage/configuration/file diagnostic;
+/// unexpected allocation or output errors propagate. Does not exit the process.
+/// Loaded and prepared buffers are freed before returning. Set preflights all
+/// replacements, then writes atomically per file with reverse rollback on failure.
+/// This is not a crash-safe multi-file transaction; use a stable, trusted tree.
 pub fn run(init: std.process.Init, options: Options) !u8 {
     const args = options.args orelse blk: {
         const argv = try init.minimal.args.toSlice(init.arena.allocator());
@@ -195,6 +207,9 @@ fn firstMismatch(
     return null;
 }
 
+/// Borrow the nonempty text between unique-prefix markers from contents.
+/// The returned slice shares contents' lifetime. Version syntax is not checked;
+/// call validateVersion separately when using extraction on its own.
 pub fn extractVersion(contents: []const u8, pattern: Pattern) ![]const u8 {
     if (pattern.prefix.len == 0 or pattern.suffix.len == 0) return error.InvalidVersionMarker;
     const prefix_index = std.mem.indexOf(u8, contents, pattern.prefix) orelse
@@ -209,6 +224,8 @@ pub fn extractVersion(contents: []const u8, pattern: Pattern) ![]const u8 {
     return value;
 }
 
+/// Accept canonical numeric MAJOR.MINOR.PATCH with each part <= max_component.
+/// Leading zeros, prerelease/build metadata and all other forms are rejected.
 pub fn validateVersion(text: []const u8) !void {
     const parsed = std.SemanticVersion.parse(text) catch return error.InvalidVersion;
     if (parsed.pre != null or parsed.build != null or
@@ -224,6 +241,7 @@ pub fn validateVersion(text: []const u8) !void {
     if (!std.mem.eql(u8, canonical, text)) return error.InvalidVersion;
 }
 
+/// Borrowed inputs used only for the duration of replaceVersion.
 pub const Replacement = struct {
     contents: []const u8,
     pattern: Pattern,
@@ -231,6 +249,9 @@ pub const Replacement = struct {
     replacement: []const u8,
 };
 
+/// Validate expected/replacement versions, require the marked value to match
+/// expected, and return an independent allocator-owned buffer. The caller must
+/// free the result with allocator. The source buffer is never modified.
 pub fn replaceVersion(allocator: std.mem.Allocator, request: Replacement) ![]u8 {
     const contents = request.contents;
     const pattern = request.pattern;
@@ -280,6 +301,9 @@ fn rollback(init: std.process.Init, written: []const LoadedFile) !void {
     }
 }
 
+/// Check configuration shape without IO: 1..256 unique canonical relative paths,
+/// one primary marker, and 1..256 nonempty marker pairs per file. This does not
+/// resolve symlinks, inspect files or establish a filesystem security boundary.
 pub fn validateFiles(files: []const FileSpec) !void {
     if (files.len == 0 or files.len > 256) return error.InvalidFileCount;
     if (files[0].patterns.len != 1) return error.AmbiguousVersionFile;
