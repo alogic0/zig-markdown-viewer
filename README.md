@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.12.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.13.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -136,7 +136,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
   `markdown-viewer` settings fence
 - a curated set of quality-verified `zig-native-syntax` backends, with escaped
   plain-text fallback for experimental, unsupported, or unknown fence languages
-- local and remote Markdown URLs
+- local and remote `.md`, `.markdown`, `.mkd`, and `.mdx` files served as
+  Markdown or plain text. When one of these URLs serves an HTML page, the
+  browser displays the original page with its own styles and scripts
 - supported local non-HTML source-code files, enhanced without replacing the
   original `file:` URL (local `.sh` files open in an extension viewer page to
   prevent Chrome from downloading them); the source viewer provides theme, wrapping, copy,

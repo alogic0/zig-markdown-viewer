@@ -30,6 +30,10 @@ and bypasses the HTTP cache so optional auto-refresh can detect changes. Any
 request needed to load a linked image is performed by the browser directly
 under normal browser rules.
 
+During auto-refresh, the extension can hold the current URL in session memory
+until the tab closes or polling receives Markdown again. This prevents repeated
+reloads when a site serves a login page to the anonymous request.
+
 HTML previews can load linked images, styles and fonts. JavaScript is disabled
 by default. If the user enables it for the current document, its inline and
 linked scripts run in an isolated preview without access to extension APIs or

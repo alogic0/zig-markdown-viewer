@@ -52,6 +52,7 @@
     configureHtmlMenu().catch(error => console.error('Unable to configure HTML edit menu:', error));
   });
   chrome.runtime.onStartup.addListener(configureShellRedirect);
+  chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(`markdownHtmlReload:${id}`));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && (changes.enabled || changes.sourceViewer)) configureShellRedirect();
   });
@@ -82,6 +83,7 @@
       case 'openLocalHtmlEditor': return openLocalHtmlEditor(request.returnTabId ?? sender.tab?.id);
       case 'closeEditor': return closeEditor(sender.tab?.id, request.returnTabId);
       case 'fetch': return fetchDocument(request.url, request.accept);
+      case 'refreshMarkdown': return refreshMarkdown(request, sender.tab.id);
       default: return Promise.reject(new Error('Unknown browser effect.'));
     }
   }
@@ -128,14 +130,34 @@
         Accept: accept,
       },
     });
-    if (!response.ok) {
-      return { ok: false, error: `HTTP ${response.status}: ${response.statusText}` };
-    }
-    return {
-      ok: true,
-      source: await response.text(),
+    const metadata = {
+      ok: response.ok,
       url: response.url || url,
+      contentType: response.headers.get('Content-Type') || '',
     };
+    if (!response.ok) return { ...metadata, error: `HTTP ${response.status}: ${response.statusText}` };
+    return { ...metadata, source: await response.text() };
+  }
+
+  async function refreshMarkdown(request, tabId) {
+    const response = await fetchDocument(request.url, request.accept);
+    const url = globalThis.ZigBrowser.url(response.url);
+    const kind = core.ui('markdownDocument', {
+      pathname: url.pathname,
+      contentType: response.contentType || (url.protocol === 'file:' ? request.contentType : ''),
+      sourceStart: response.source?.slice(0, 1024),
+    });
+    const key = `markdownHtmlReload:${tabId}`;
+    if (kind === 'html') {
+      // A normal navigation may still receive Markdown when an anonymous poll
+      // sees a login page. Hand off once until polling sees Markdown again.
+      if ((await chrome.storage.session.get(key))[key] === request.url) return {};
+      await chrome.storage.session.set({ [key]: request.url });
+      return { reload: true };
+    }
+    if (kind !== 'markdown' || !response.ok) return {};
+    await chrome.storage.session.remove(key);
+    return { source: response.source };
   }
   configureShellRedirect();
 })();

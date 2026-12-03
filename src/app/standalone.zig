@@ -56,13 +56,7 @@ pub fn build(allocator: std.mem.Allocator, options: Options) ![]u8 {
 }
 
 pub fn downloadName(allocator: std.mem.Allocator, input: []const u8) ![]u8 {
-    var name = input;
-    for ([_][]const u8{ ".md", ".markdown", ".mkd", ".mdx" }) |extension| {
-        if (std.ascii.endsWithIgnoreCase(name, extension)) {
-            name = name[0 .. name.len - extension.len];
-            break;
-        }
-    }
+    const name = if (@import("files.zig").markdownExtension(input)) |ext| input[0 .. input.len - ext.len] else input;
     const cleaned = try @import("services.zig").cleanName(allocator, name);
     defer allocator.free(cleaned);
     return std.fmt.allocPrint(allocator, "{s}.html", .{if (cleaned.len == 0) "markdown-document" else cleaned});

@@ -127,6 +127,38 @@ pub const fileNames = [_]Entry{
     .{ .name = "git-rebase-todo", .language = "git-rebase" },
 };
 
+pub fn markdownExtension(path: []const u8) ?[]const u8 {
+    for ([_][]const u8{ ".md", ".markdown", ".mkd", ".mdx" }) |extension| {
+        if (std.ascii.endsWithIgnoreCase(path, extension)) return extension;
+    }
+    return null;
+}
+
+pub fn markdownDocument(path: []const u8, content_type: []const u8, source_start: []const u8) enum { markdown, html, other } {
+    const separator = std.mem.indexOfScalar(u8, content_type, ';') orelse content_type.len;
+    const mime = std.mem.trim(u8, content_type[0..separator], " \t");
+    if (std.ascii.eqlIgnoreCase(mime, "text/html") or std.ascii.eqlIgnoreCase(mime, "application/xhtml+xml")) return .html;
+    if (markdownExtension(path) == null) return .other;
+    if (std.ascii.eqlIgnoreCase(mime, "text/plain")) {
+        // Some servers send a whole HTML document as plain text. Preserve indented
+        // Markdown code blocks and ordinary inline HTML such as <details>.
+        const without_bom = if (std.mem.startsWith(u8, source_start, "\xef\xbb\xbf")) source_start[3..] else source_start;
+        const start = std.mem.trimStart(u8, without_bom, "\r\n");
+        const tag = std.mem.trimStart(u8, start, " ");
+        if (start.len - tag.len <= 3) {
+            for ([_][]const u8{ "<!doctype html", "<html" }) |prefix| {
+                if (std.ascii.startsWithIgnoreCase(tag, prefix) and tag.len > prefix.len and
+                    (tag[prefix.len] == '>' or std.ascii.isWhitespace(tag[prefix.len]))) return .html;
+            }
+        }
+        return .markdown;
+    }
+    for ([_][]const u8{ "text/markdown", "text/x-markdown", "text/mdx", "application/markdown", "application/x-markdown", "application/mdx" }) |supported| {
+        if (std.ascii.eqlIgnoreCase(mime, supported)) return .markdown;
+    }
+    return .other;
+}
+
 pub fn language(protocol: []const u8, name: []const u8) ?[]const u8 {
     if (!std.mem.eql(u8, protocol, "file:")) return null;
     for (fileNames) |entry| if (std.ascii.eqlIgnoreCase(entry.name, name)) return entry.language;
@@ -152,4 +184,22 @@ test "file classification preserves local-only eligibility" {
     try std.testing.expect(language("https:", "main.zig") == null);
     try std.testing.expect(language("file:", "report.html") == null);
     try std.testing.expect(language("file:", "build.sh.zip") == null);
+}
+
+test "Markdown navigation uses the pathname and the response media type" {
+    try std.testing.expect(markdownDocument("/README.MD", "Text/Plain; charset=utf-8", "# Title") == .markdown);
+    try std.testing.expect(markdownDocument("/README.markdown", "text/x-markdown", "<em>inline</em>") == .markdown);
+    try std.testing.expect(markdownDocument("/readme.mdx", "text/mdx", "") == .markdown);
+    try std.testing.expect(markdownDocument("/article", "text/markdown", "# Heading") == .other);
+    for ([_][]const u8{ "text/html; charset=utf-8", "application/xhtml+xml" }) |mime|
+        try std.testing.expect(markdownDocument("/view.mkd", mime, "<pre># Heading</pre>") == .html);
+    for ([_][]const u8{ "", "application/json", "application/xml", "image/svg+xml", "text/css" }) |mime|
+        try std.testing.expect(markdownDocument("/view.md", mime, "") == .other);
+}
+
+test "plain-text Markdown can contain HTML examples" {
+    for ([_][]const u8{ "\xef\xbb\xbf\n<!DOCTYPE html>", "   <HTML lang=en>" }) |source|
+        try std.testing.expect(markdownDocument("/view.md", "text/plain", source) == .html);
+    for ([_][]const u8{ "    <!DOCTYPE html>", "\t<html>", "```html\n<html>", "<details>Notes</details>", "<html-example>" }) |source|
+        try std.testing.expect(markdownDocument("/view.md", "text/plain", source) == .markdown);
 }

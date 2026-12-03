@@ -63,6 +63,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Let the browser render HTML responses at Markdown URLs, including redirects
+  and error pages. Viewer styles and recent history apply only to accepted documents.
+
 - Pin Mermaid engine 0.9.1 after browser geometry checks caught horizontal
   edge labels obscured by node boxes; reserve measured label width in the
   shared layout and verify the rendered labels clear the nodes.

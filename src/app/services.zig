@@ -42,6 +42,10 @@ pub fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
 }
 pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const event = string(value, "event");
+    if (eq(event, "markdownDocument")) {
+        const kind = @import("files.zig").markdownDocument(string(value, "pathname"), string(value, "contentType"), string(value, "sourceStart"));
+        return std.json.Stringify.valueAlloc(allocator, @tagName(kind), .{});
+    }
     if (eq(event, "htmlPreview")) {
         const scripts = boolean(value, "scripts");
         const resources = "default-src 'none'; img-src data: file: https: http:; style-src 'unsafe-inline' file: https: http:; font-src data: file: https: http:; form-action 'none'";
@@ -157,15 +161,16 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
 }
 pub fn message(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const action = string(value, "action");
-    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "openLocalHtmlEditor")) "openLocalHtmlEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
+    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "openLocalHtmlEditor")) "openLocalHtmlEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "refreshMarkdown")) "refreshMarkdown" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
     const supplied_url = string(value, "url");
-    const url = if (eq(effect, "fetch") and supplied_url.len == 0) string(value, "senderUrl") else supplied_url;
+    const url = if (eq(effect, "refreshMarkdown") or (eq(effect, "fetch") and supplied_url.len == 0)) string(value, "senderUrl") else supplied_url;
     if (url.len > 65536) return error.InvalidRequest;
     const tab = if (value == .object) value.object.get("returnTabId") orelse .null else .null;
     const return_tab: ?i64 = if (tab == .integer and tab.integer >= 0 and tab.integer <= std.math.maxInt(i32)) tab.integer else null;
     return std.json.Stringify.valueAlloc(allocator, .{
         .effect = effect,
         .url = url,
+        .contentType = string(value, "contentType"),
         .returnTabId = return_tab,
         .current = if (value == .object) value.object.get("current") orelse .null else .null,
         .accept = if (eq(action, "fetchSource")) "text/plain,text/*;q=0.9,*/*;q=0.1" else "text/markdown,text/plain;q=0.9,*/*;q=0.1",

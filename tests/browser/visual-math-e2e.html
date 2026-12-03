@@ -4,8 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visual math end-to-end test</title>
-  <link rel="stylesheet" href="css/content.css">
-  <link rel="stylesheet" href="css/math.css">
   <script>
     'use strict';
 
@@ -47,7 +45,7 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
         lastError: null,
         getURL(path) { return new URL(path, document.URL).href; },
         sendMessage(_message, callback) {
-          callback({ ok: true, source: globalThis.visualMathTestSource });
+          callback({ ok: true, source: globalThis.visualMathTestSource, contentType: 'text/markdown' });
         },
       },
       storage: {
@@ -63,7 +61,16 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
   </script>
   <script src="js/standalone.js"></script>
   <script src="js/app.js"></script>
-    <script src="js/browser.js"></script>
+  <script src="js/browser.js"></script>
+  <script>
+    // This HTML harness supplies the browser metadata of its simulated Markdown file.
+    Object.defineProperty(document, 'contentType', { value: 'text/markdown' });
+    const browserUrl = ZigBrowser.url;
+    globalThis.ZigBrowser = { ...ZigBrowser, url(value) {
+      const url = browserUrl(value);
+      return value === location.href ? { ...url, pathname: '/visual-math.md' } : url;
+    } };
+  </script>
   <script src="js/wasm.js"></script>
   <script src="js/mathml-policy.js"></script>
   <script src="js/html-math-policy.js"></script>

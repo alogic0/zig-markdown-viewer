@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const debug = 'http://127.0.0.1:' + process.argv[2];
+const site = '<!doctype html><title>Original page</title><pre>example code</pre><button onclick="this.textContent=\'clicked\'">site button</button>';
+const requests = [];
+let changed = false;
+let privateNavigations = 0;
+let anonymousPolls = 0;
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  requests.push(path);
+  if (path === '/private.md') {
+    if (req.headers.cookie?.includes('signed_in=yes')) {
+      privateNavigations++;
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('# Private Markdown');
+    } else {
+      anonymousPolls++;
+      res.writeHead(200, { 'Content-Type': 'text/html' }).end(site);
+    }
+  } else if (path === '/login.md') {
+    res.writeHead(302, { Location: '/page.md?login' }).end();
+  } else if (path === '/page.md' || path === '/denied.md' || (path === '/changing.md' && changed)) {
+    res.writeHead(path === '/page.md' ? 200 : 403, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'",
+    }).end(site);
+  } else if (path === '/unicode.md') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' }).end('# Café — 東京\r\n\r\nUnlabelled UTF-8.');
+  } else if (path === '/data.md') {
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"message":"raw data"}');
+  } else {
+    res.writeHead(200, {
+      'Content-Type': path === '/typed.md' ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',
+      'Content-Security-Policy': "style-src 'unsafe-inline'",
+    }).end(path === '/markup.md' ? site : '# Original Markdown\n\nAn inline <em>element</em>.');
+  }
+});
+
+async function evaluate(target, expression) {
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await once(socket, 'open');
+  try {
+    const reply = new Promise((resolve, reject) => {
+      socket.addEventListener('message', event => {
+        const message = JSON.parse(event.data);
+        if (message.id === 1) resolve(message);
+      });
+      socket.addEventListener('close', () => reject(Error('DevTools connection closed')));
+      AbortSignal.timeout(5000).addEventListener('abort', () => reject(Error('DevTools evaluation timed out')));
+    });
+    socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
+    const { result, error } = await reply;
+    if (error || result.exceptionDetails) throw Error(JSON.stringify(error || result.exceptionDetails));
+    return result.result.value;
+  } finally { socket.close(); }
+}
+
+async function waitFor(target, expression) {
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    if (await evaluate(target, expression)) return;
+    await delay(50);
+  }
+  const page = await evaluate(target, '({type: document.contentType, body: document.body?.innerHTML.slice(0, 600), url: location.href})');
+  throw Error('Timed out waiting for ' + expression + ' in ' + JSON.stringify(page));
+}
+
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = 'http://127.0.0.1:' + server.address().port;
+const tabs = [];
+async function open(path) {
+  const response = await fetch(debug + '/json/new?' + encodeURIComponent(origin + path), { method: 'PUT' });
+  const tab = await response.json();
+  tabs.push(tab);
+  await waitFor(tab, 'location.origin === ' + JSON.stringify(origin) + ' && document.readyState === "complete"');
+  return tab;
+}
+
+const worker = (await (await fetch(debug + '/json/list')).json()).find(t => t.type === 'service_worker' && t.url.endsWith('/js/background.js'));
+try {
+  const html = await open('/page.md');
+  const denied = await open('/denied.md');
+  const redirect = await open('/login.md');
+  const query = await open('/article?download=example.md');
+  const markup = await open('/markup.md');
+  const json = await open('/data.md');
+  const unicode = await open('/unicode.md');
+  await waitFor(unicode, 'document.querySelector("#zig-md-document h1")?.textContent.includes("Café — 東京")');
+  const rendered = 'document.querySelector("#zig-md-document h1")?.textContent.includes("Original Markdown")';
+  for (const path of ['/raw.md?view=1', '/typed.md']) {
+    const tab = await open(path);
+    await waitFor(tab, rendered);
+    assert.equal(await evaluate(tab, 'document.querySelector("#zig-md-document em")?.textContent'), 'element');
+    await waitFor(tab, 'getComputedStyle(document.documentElement).getPropertyValue("--zig-md-bg")');
+    assert.equal(requests.filter(p => p === path.split('?')[0]).length, 1, 'refetched the original navigation');
+  }
+  for (const tab of [html, denied, redirect]) {
+    assert.equal(await evaluate(tab, 'document.title'), 'Original page');
+    assert.equal(await evaluate(tab, 'document.querySelector("pre")?.textContent'), 'example code');
+    assert.equal(await evaluate(tab, 'document.querySelector("button").click(); document.querySelector("button").textContent'), 'clicked');
+    assert.equal(await evaluate(tab, 'getComputedStyle(document.documentElement).getPropertyValue("--zig-md-bg")'), '');
+  }
+  for (const tab of [html, denied, redirect, query, markup, json]) {
+    assert.equal(await evaluate(tab, '!!document.querySelector("#zig-md-shell, [data-zig-md-style], [data-zig-md-favicon]")'), false);
+  }
+  assert.equal(requests.filter(p => p === '/page.md').length, 2);
+  assert.equal(await evaluate(markup, 'document.querySelector("pre")?.textContent'), site);
+  const recent = await evaluate(worker, 'chrome.storage.local.get("recentDocuments").then(v => (v.recentDocuments || []).map(d => d.url))');
+  assert.ok(!recent.some(url => /(?:page|denied|login|markup|data)\.md|download=/.test(url)));
+
+  const changing = await open('/changing.md');
+  await waitFor(changing, rendered);
+  await evaluate(html, 'document.cookie = "signed_in=yes; path=/private.md"');
+  const privateTab = await open('/private.md');
+  const privateHeading = 'document.querySelector("#zig-md-document h1")?.textContent.includes("Private Markdown")';
+  await waitFor(privateTab, privateHeading);
+  changed = true;
+  await evaluate(worker, 'chrome.storage.local.set({autoRefresh:true, autoRefreshInterval:1})');
+  await waitFor(changing, 'document.title === "Original page" && document.querySelector("button")?.textContent === "site button"');
+  assert.equal(await evaluate(changing, '!!document.querySelector("#zig-md-shell")'), false);
+  const deadline = Date.now() + 8000;
+  while (anonymousPolls < 3 && Date.now() < deadline) await delay(50);
+  assert.ok(anonymousPolls >= 3, 'expected repeated anonymous refreshes');
+  await waitFor(privateTab, privateHeading);
+  assert.equal(privateNavigations, 2, 'a login response caused a reload loop');
+  console.log('Chromium Markdown navigation: native HTML, redirects, error pages, Markdown and authenticated refresh passed');
+} finally {
+  if (worker) await evaluate(worker, 'chrome.storage.local.remove(["autoRefresh", "autoRefreshInterval"])');
+  for (const tab of tabs) await fetch(debug + '/json/close/' + tab.id);
+  server.closeAllConnections();
+  server.close();
+}

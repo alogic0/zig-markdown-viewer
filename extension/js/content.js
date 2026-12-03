@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  // The navigation already belongs to the site's HTML renderer.
+  if (document.contentType === 'text/html' || document.contentType === 'application/xhtml+xml') return;
+
   let app;
   let DEFAULTS = {};
   const mobileToc = window.matchMedia('(max-width: 680px)');
@@ -34,13 +37,19 @@
   function fileName(url) { return app.ui('file', { ...globalThis.ZigBrowser.url(url), fallback: 'Markdown document' }).sourceName; }
 
   function extractSource() {
-    const pre = document.querySelector('body > pre') || document.querySelector('pre');
-    if (pre) return pre.textContent || '';
-    const contentType = document.contentType.toLowerCase();
-    if (contentType.includes('text/plain') || contentType.includes('markdown')) {
-      return document.body?.innerText || '';
-    }
-    return '';
+    return document.querySelector('body > pre')?.textContent ?? document.body?.textContent ?? '';
+  }
+
+  function documentKind(url, contentType, source = '') {
+    return app.ui('markdownDocument', {
+      pathname: globalThis.ZigBrowser.url(url).pathname, contentType, sourceStart: source.slice(0, 1024),
+    });
+  }
+
+  function fetchedKind(response) {
+    // Local file reads can omit the MIME header. Chromium already classified the navigation.
+    const contentType = response.contentType || (location.protocol === 'file:' ? document.contentType : '');
+    return documentKind(response.url || location.href, contentType, response.source);
   }
 
   function fetchSource() {
@@ -64,6 +73,13 @@
   }
 
   function buildShell() {
+    for (const path of ['css/content.css', 'css/math.css']) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = chrome.runtime.getURL(path);
+      link.dataset.zigMdStyle = '';
+      document.head.append(link);
+    }
     document.documentElement.dataset.zigMarkdownTheme = state.settings.theme;
     setFavicon();
     document.body.replaceChildren();
@@ -358,9 +374,14 @@
 
   async function refreshSource() {
     const request = app.begin('refresh');
-    const response = await fetchSource();
+    const response = await globalThis.ZigBrowser.send({ action: 'refreshMarkdown', contentType: document.contentType });
     if (!app.current('refresh', request)) return;
-    if (!response?.ok || response.source === state.source) return;
+    if (response?.reload) {
+      // Navigate normally so the site controls its origin, headers and scripts.
+      location.reload();
+      return;
+    }
+    if (typeof response?.source !== 'string' || response.source === state.source) return;
     state.source = response.source;
     renderCurrent();
     notify('Document refreshed');
@@ -368,6 +389,7 @@
 
   function restoreRawDocument() {
     app?.invalidate();
+    if (!document.querySelector('#zig-md-shell')) return;
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     if (state.scrollFrame !== null) cancelAnimationFrame(state.scrollFrame);
     state.scrollFrame = null;
@@ -375,31 +397,38 @@
     state.activeHeadingId = null;
     document.documentElement.removeAttribute('data-zig-markdown-theme');
     document.querySelector('link[data-zig-md-favicon]')?.remove();
+    for (const link of document.head.querySelectorAll('link[data-zig-md-style]')) link.remove();
     document.body.className = '';
     const pre = document.createElement('pre');
     pre.textContent = state.source;
     document.body.replaceChildren(pre);
   }
 
-  async function initialize() {
-    app = await globalThis.ZigViewerApp.load();
-    globalThis.ZigMarkdownStandalone.initialize(app);
-    globalThis.ZigMarkdownSanitizer.initialize(app);
-    DEFAULTS = app.settings();
+  async function initialize(extractedSource = extractSource()) {
     state.documentTitle ||= fileName(location.href);
-    const extractedSource = extractSource() || document.body?.innerText || '';
     const stored = await storageGet(DEFAULTS);
     transition('settings', stored);
     transition('mobile', mobileToc.matches);
     if (!state.settings.enabled) return;
 
-    // Chromium can decode a raw local Markdown page using a legacy charset
-    // before content scripts run. Fetching it again preserves its UTF-8 text;
-    // keep the page source as a fallback for inaccessible remote documents.
     const request = app.begin('load');
-    const response = await fetchSource();
+    const local = location.protocol === 'file:';
+    // Chromium sometimes guesses Windows-1252 for UTF-8 files without a charset.
+    const legacyEncoding = document.characterSet.toLowerCase() === 'windows-1252' && /[^\x00-\x7f]/.test(extractedSource);
+    const response = local || legacyEncoding ? await fetchSource() : null;
     if (!app.current('load', request)) return;
-    state.source = response?.ok ? response.source : extractedSource;
+    const kind = response?.ok ? fetchedKind(response) : null;
+    if (local && kind === 'html') return;
+    state.source = extractedSource;
+    if (kind === 'markdown' && local) {
+      state.source = response.source;
+    } else if (kind === 'markdown') {
+      // An anonymous fetch can return a different document. Only repair web
+      // text when its UTF-8 bytes reproduce the original navigation's text.
+      const bytes = new TextEncoder().encode(response.source);
+      const browserText = new TextDecoder('windows-1252').decode(bytes).replace(/\r\n?/g, '\n');
+      if (browserText === extractedSource) state.source = response.source;
+    }
 
     try {
       state.renderer = await globalThis.ZigMarkdownRenderer.load();
@@ -418,7 +447,7 @@
     }
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  function settingsChanged(changes, area) {
     if (area !== 'local' || !app) return;
     for (const [key, change] of Object.entries(changes)) {
       if (key in DEFAULTS) {
@@ -436,12 +465,23 @@
       return;
     }
     applySettings();
-  });
+  }
 
-  mobileToc.addEventListener('change', event => {
-    transition('mobile', event.matches);
-    applySettings();
-  });
+  async function start() {
+    app = await globalThis.ZigViewerApp.load();
+    if (documentKind(location.href, document.contentType) !== 'markdown') return;
+    const source = extractSource();
+    if (documentKind(location.href, document.contentType, source) !== 'markdown') return;
+    globalThis.ZigMarkdownStandalone.initialize(app);
+    globalThis.ZigMarkdownSanitizer.initialize(app);
+    DEFAULTS = app.settings();
+    chrome.storage.onChanged.addListener(settingsChanged);
+    mobileToc.addEventListener('change', event => {
+      transition('mobile', event.matches);
+      applySettings();
+    });
+    await initialize(source);
+  }
 
-  initialize();
+  start().catch(error => console.error('Zig Markdown Viewer failed to start:', error));
 })();

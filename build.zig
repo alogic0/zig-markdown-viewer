@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.21.12";
+const release_version = "0.21.13";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -166,7 +166,7 @@ pub fn build(b: *std.Build) void {
     run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.html"));
     const chromium_source_e2e_step = b.step(
         "chromium-source-e2e",
-        "Verify local source navigation and highlighting in Chromium",
+        "Verify Markdown response handling and local source navigation in Chromium",
     );
     chromium_source_e2e_step.dependOn(&run_chromium_source_e2e.step);
 

@@ -27,7 +27,7 @@ test('HTML actions survive legacy redirect cleanup and worker restart', async ()
           for (const rule of addRules) rules.set(rule.id, rule);
         },
       },
-      tabs: { get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
+      tabs: { onRemoved: event('tabRemoved'), get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
     };
     const context = vm.createContext({ chrome, URL, console, ZigViewerApp: { load: async () => app },
       ZigSourceLanguages: { initialize: () => {}, shellRedirectRule: () => ({ id: 1001 }) }, importScripts: () => {} });
