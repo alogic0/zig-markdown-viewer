@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.11",
+    .version = "0.21.12",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -13,8 +13,8 @@
             .hash = "zig_math_typesetter-0.4.0-sPTkiukwGgAC1WuODaXBoSgchGc-LhaJzkzJwDHStDqq",
         },
         .native_syntax = .{
-            .url = "git+https://github.com/alogic0/zig-native-syntax.git#978de3a61b878485384e05a4077b619dcfd6b345",
-            .hash = "zig_native_syntax-0.2.2-rNAusYAmGQA2pqO-YCL8thDdzUC41NPSicn_iwKUnbhA",
+            .url = "git+https://github.com/alogic0/zig-native-syntax.git#bdded76d8bfcfe2ecaa659d9331535592428e56e",
+            .hash = "zig_native_syntax-0.2.3-rNAusRSPGQBm4P91lwNrKRpCGXN56jfjEESuK-6k2C6a",
         },
         .mermaid_viewer = .{
             .url = "git+https://github.com/alogic0/zig-mermaid-viewer.git#e0fd059787e40ba03e262e92332d2e1a5bd6e634",

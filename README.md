@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.11.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.12.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -324,7 +324,9 @@ notice in `extension/licenses/zig-html-tokenizer.txt`.
 
 Ziggy document and schema highlighting use the Ziggy 0.3.0 tokenizers and
 schema parser bundled in `zig-native-syntax`. Their MIT license ships in
-`extension/licenses/ziggy.txt`.
+`extension/licenses/ziggy.txt`. Scripty files and embedded SuperHTML expressions
+use the Scripty parser bundled in the same package. Its MIT license ships in
+`extension/licenses/scripty.txt`.
 
 The extension is an independent implementation inspired by the local [Markview](https://github.com/markview-app/markview)
 extension's user experience. `zig-markdown-parser`, [Zine](https://zine-ssg.io), [SuperHTML](https://github.com/kristoff-it/superhtml), and
