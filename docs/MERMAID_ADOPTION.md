@@ -16,12 +16,8 @@ fences retain their source as code. External SVG resources and active content
 remain forbidden; ordinary user-selected linked Markdown images retain their
 existing policy.
 
-Normal builds use an immutable reviewed source snapshot, preserving the
-engine as a separate package and repository. No nested Git repository or GUI
-framework dependency is introduced. Snapshot updates are explicit and include
-revision, version, license, archive SHA-256 and Zig package hash. Zig checks the
-admitted source tree against the package hash on a fresh fetch. Snapshot records
-are in [`vendor/README.md`](../vendor/README.md).
+Normal builds fetch the engine from its GitHub repository. Zig verifies the
+source at the pinned commit against the package hash in [the viewer manifest](../build.zig.zon).
 
 ## Delivery
 
@@ -30,7 +26,7 @@ are in [`vendor/README.md`](../vendor/README.md).
   self/parallel links and mixed documents through actual browser sanitization.
 - [x] Verify local marker ownership, literal fallback, escaped labels, themes,
   narrow scrolling, native HTML and standalone export.
-- [x] Pin the reviewed source with a package hash and archive checksum.
+- [x] Pin the reviewed source by commit ID and Zig package hash.
 - [x] Build the editor and renderer size gate from a copied checkout with no
   sibling libraries and an initially empty global package cache.
 - [x] Check source-integrity admission: changed, missing and unexpected files
@@ -105,9 +101,8 @@ its node boxes. Engine 0.9.1 now expands horizontal rank gaps to the measured
 edge-label width with padding. Its LR/RL regression and all 32 engine tests pass
 in Debug and ReleaseSafe. The browser now checks actual edge-text boxes against
 node boxes; this regression fails on 0.9.0 and passes with the pinned 0.9.1.
-The complete engine revision, archive SHA-256 and package hash are recorded in
-`vendor/README.md` and `build.zig.zon`; its MIT notice also ships unchanged in
-`extension/licenses/zig-mermaid-viewer.txt`.
+That release recorded the engine revision, archive SHA-256 and package hash.
+Its MIT notice shipped in `extension/licenses/zig-mermaid-viewer.txt`.
 
 Final renderer size is 971,960 bytes, an additional 138 bytes for the spacing
 fix. The size report was reviewed and the normal gate remains enabled. The

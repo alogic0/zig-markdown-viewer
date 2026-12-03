@@ -28,9 +28,8 @@ Each project and modular component library folder must be initialized as its own
 ## Diagram and Component Sub-Libraries
 
 Mermaid diagram rendering uses the independent `zig-mermaid-viewer` package
-(dependency `.mermaid_viewer`), pinned as a source archive under `vendor/` with
-the revision and checksums in `vendor/README.md`. Normal builds do not depend on
-the sibling working tree. The canonical development repository is
+(dependency `.mermaid_viewer`). The viewer pins its GitHub commit and Zig
+package hash in `build.zig.zon`. The canonical development repository is
 `../zig-mermaid-viewer`; its modular libraries are exported as named submodules:
 - **`graph`**: `src/graph.zig` (Directed graphs, FAS cycle breaking, topological sort)
 - **`font_metrics`**: `src/font_metrics.zig` (Headless text dimensions and multiline wrapping)

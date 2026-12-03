@@ -4,9 +4,8 @@ The editor imports the public `regex` module from the independent `zig-regex`
 package. The viewer pins version 0.2.4 at commit
 `e69cf9f03a79bc1c6fb31ee84594d769f011fa72`. Its package hash is
 `regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A`.
-The manifest uses a checked-in source archive under `vendor/` with that package
-hash. Normal builds do not read the provider working tree. See
-[`vendor/README.md`](../vendor/README.md) for snapshot identities and notices.
+Zig fetches the pinned GitHub commit and verifies its contents against the
+package hash in [the viewer manifest](../build.zig.zon).
 
 ## Boundary
 

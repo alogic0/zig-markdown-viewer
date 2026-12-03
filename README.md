@@ -19,8 +19,8 @@ benchmarks and verification limits.
 
 ## Build and load
 
-Use Zig 0.17.1. Regex and Mermaid sources are checked-in, hash-pinned archives
-under `vendor/`; normal builds do not require sibling checkouts.
+Use Zig 0.17.1. The build fetches Mermaid and regex from the GitHub commits
+pinned in `build.zig.zon` and verifies their Zig package hashes.
 `zig-regex` supplies the public regex package used by editor search; see
 [shared regex adoption](docs/SHARED_REGEX.md) for the contract and checks.
 See [Mermaid adoption](docs/MERMAID_ADOPTION.md) for diagram ownership and limits.
@@ -40,7 +40,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.10.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.21.11.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -279,7 +279,7 @@ wasm-size-report` to inspect their size. The explicit `check-wasm-size` step and
 normal `./build.sh test` retain the release baseline gate.
 
 Only at the pre-push boundary for a viewer change that depends on sibling
-revisions, push the changed repositories and refresh every viewer dependency's
+revisions, push the changed repositories and refresh those three dependencies'
 exact GitHub revision and package hash with:
 
 ```sh
@@ -314,8 +314,9 @@ standalone export. It writes screenshots and a measurement report to `zig-out`.
 
 ## Provenance
 
-The independent `zig-mermaid-viewer` engine is MIT licensed; its notice ships in
-`extension/licenses/zig-mermaid-viewer.txt` and in the pinned source archive.
+The extension ships Mermaid's MIT license in `extension/licenses/zig-mermaid-viewer.txt`
+and the regex engine's MIT license, provenance and Unicode notice in
+`extension/licenses/zig-regex.txt`.
 
 HTML, XML, CSS and SuperHTML template highlighting use `zig-html-tokenizer`.
 The extension includes its MIT license and named character reference matcher

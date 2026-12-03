@@ -56,8 +56,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 - Consume the independent `zig-regex` package for editor search, removing the
   private regex subtree. Add `test-editor` for focused native integration checks.
-- Pin regex and Mermaid as checked-in source archives, and accept the combined
-  971,746-byte renderer baseline after reviewing the Wasm size report.
+- Replace the checked-in regex and Mermaid archives with GitHub commit pins and
+  Zig package hashes in `build.zig.zon`. The original integration established
+  a 971,746-byte renderer baseline.
 
 ### Fixed
 

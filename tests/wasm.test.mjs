@@ -159,7 +159,7 @@ test('moves the editor selection through Zig without splitting Unicode', () => {
   assert.deepEqual(browserRenderer.moveEditor('word-backward'), { start: 16, end: 16 });
 });
 
-test('searches editor text through the vendored Zig regex engine', () => {
+test('searches editor text through the Zig regex engine', () => {
   const source = 'Cat cat scatter\nCAT\n😀 cat';
   browserRenderer.setEditorSource(source, 0, 0);
   const literal = browserRenderer.searchEditor('cat', {

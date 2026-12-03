@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.21.10",
+    .version = "0.21.11",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -17,11 +17,11 @@
             .hash = "zig_native_syntax-0.2.2-rNAusYAmGQA2pqO-YCL8thDdzUC41NPSicn_iwKUnbhA",
         },
         .mermaid_viewer = .{
-            .url = "file:vendor/zig-mermaid-viewer-e0fd059787e40ba03e262e92332d2e1a5bd6e634.tar.gz",
+            .url = "git+https://github.com/alogic0/zig-mermaid-viewer.git#e0fd059787e40ba03e262e92332d2e1a5bd6e634",
             .hash = "zig_mermaid-0.9.5-sAKmolcrAwDKTwFlpHyUb__n7Fga225tqMvv82EpiKbu",
         },
         .regex = .{
-            .url = "file:vendor/zig-regex-e69cf9f03a79bc1c6fb31ee84594d769f011fa72.tar.gz",
+            .url = "git+https://github.com/alogic0/zig-regex.git#e69cf9f03a79bc1c6fb31ee84594d769f011fa72",
             .hash = "regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A",
         },
     },
@@ -38,6 +38,5 @@
         "src",
         "tests",
         "tools",
-        "vendor",
     },
 }

@@ -10,9 +10,8 @@ Chrome extension ZIP generated from that exact commit.
   every version location with `./build.sh version set MAJOR.MINOR.PATCH`. Choose a
   patch/minor increment and preserve the major component; only the user changes it.
 - Move the release notes from `Unreleased` into the dated changelog section.
-- Confirm every Zig package dependency uses an immutable revision/archive and
-  package hash. For checked-in archives, verify the revision and SHA-256 in
-  `vendor/README.md` and retain the upstream license files.
+- Confirm each GitHub dependency has a full commit ID and a Zig package hash in
+  `build.zig.zon`. Check the packaged engine notices when updating dependencies.
 - Confirm `PRIVACY.md` and `docs/CHROME_WEB_STORE.md` still describe the actual
   permissions, storage, requests, and data flow.
 
@@ -20,8 +19,8 @@ Chrome extension ZIP generated from that exact commit.
 
 Run the complete local gate with the pinned Zig compiler:
 
-When publishing viewer changes that depend on local sibling development, push
-every changed dependency repository first and refresh all viewer pins:
+When publishing changes developed with `./build.sh dev`, push the changed
+dependency repositories first, then refresh the three development pins.
 
 ```sh
 ./build.sh pin-deps
@@ -58,8 +57,8 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.21.10.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.21.10.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.21.11.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.21.11.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
