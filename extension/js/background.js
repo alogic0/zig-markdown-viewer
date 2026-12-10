@@ -46,10 +46,19 @@
     }).catch(error => console.error('Unable to configure shell-file viewing:', error));
   }
 
-  chrome.runtime.onInstalled.addListener(() => {
+  async function welcomeLocalFileUsers() {
+    if (!await chrome.extension.isAllowedFileSchemeAccess()) {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+    }
+  }
+
+  chrome.runtime.onInstalled.addListener(({ reason }) => {
     chrome.storage.local.remove('mathMacros');
     configureShellRedirect();
     configureHtmlMenu().catch(error => console.error('Unable to configure HTML edit menu:', error));
+    if (reason === 'install') {
+      welcomeLocalFileUsers().catch(error => console.error('Unable to open local-file setup:', error));
+    }
   });
   chrome.runtime.onStartup.addListener(configureShellRedirect);
   chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(`markdownHtmlReload:${id}`));

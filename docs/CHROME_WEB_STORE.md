@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.21.13`
+This document contains the canonical copy and disclosures for the `0.22.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -52,7 +52,9 @@ is removed when either the extension or source viewer is disabled.
 
 Required to render local Markdown and supported source files. Chrome
 additionally requires the user to enable **Allow access to file URLs** from the
-extension details page. Supported source files are enhanced in place so their
+extension details page. A new installation with file access disabled opens a
+welcome page. Its **Open extension settings** button and the matching popup
+button open the installed extension's details. Supported source files are enhanced in place so their
 original `file:` URL remains in the address bar, except `.sh` files which use
 the extension viewer page to prevent downloads; local HTML and HTM files are
 left to Chrome unless the user explicitly opens them in the editor. The
@@ -94,7 +96,8 @@ public URL for `PRIVACY.md` as the dashboard privacy-policy URL.
 ## Reviewer instructions
 
 1. Load or install the extension.
-2. Enable **Allow access to file URLs** on the extension details page.
+2. If local-file access is disabled, choose **Open extension settings** on the
+   welcome page or in the popup and turn on **Allow access to file URLs**.
 3. Open a `.md` file and confirm that Markdown, inline math, and a fenced
    `math` block render.
 4. Use the toolbar to switch raw/rendered mode and theme.

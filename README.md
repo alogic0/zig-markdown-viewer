@@ -30,8 +30,10 @@ See [Mermaid adoption](docs/MERMAID_ADOPTION.md) for diagram ownership and limit
 ```
 
 Then open `chrome://extensions`, enable Developer mode, choose **Load
-unpacked**, and select `zig-out/extension`. Enable **Allow access to file
-URLs** on the extension's details page to render local files.
+unpacked**, and select `zig-out/extension`. To render files on your computer,
+choose **Open extension settings** on the welcome page or in the popup, turn on
+**Allow access to file URLs**, then open or reload a local file. You can skip
+this step when reading Markdown on the web.
 
 Build the deterministic Chrome Web Store/GitHub release archive with:
 
@@ -40,7 +42,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.21.13.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.22.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:

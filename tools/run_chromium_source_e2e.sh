@@ -105,7 +105,8 @@ if [ "${attempt}" -eq 200 ]; then
 fi
 
 html_url="file://${work_dir}/sample.html"
-node "${source_file%/*}/markdown-navigation-e2e.mjs" "${debug_port}"
+printf '# Local onboarding fixture\n' >"${work_dir}/onboarding.md"
+node "${source_file%/*}/markdown-navigation-e2e.mjs" "${debug_port}" "${work_dir}/onboarding.md"
 curl -s -X PUT "http://127.0.0.1:${debug_port}/json/new?${html_url}" >"${work_dir}/opened-html.json"
 
 attempt=0

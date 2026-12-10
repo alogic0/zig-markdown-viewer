@@ -19,6 +19,13 @@
       </div>
     </header>
 
+    <aside id="file-access-guidance" class="file-access-notice" hidden>
+      <strong>Read files on your computer</strong>
+      <p>Turn on <b>Allow access to file URLs</b> to view local Markdown and source files.</p>
+      <button type="button" id="open-extension-settings" class="wide-button">Open extension settings</button>
+    </aside>
+    <p id="file-access-error" role="status" hidden></p>
+
     <button type="button" id="edit-current-file" class="wide-button" disabled title="Open a local .html or .htm file to edit it.">Edit current HTML file</button>
     <p id="edit-current-error" role="alert" hidden></p>
 
@@ -109,8 +116,8 @@
 
     <footer>
       <span id="version"></span>
-      <span>Enable file access in extension details for local files.</span>
     </footer>
+    <script src="js/file-access.js"></script>
     <script src="js/app.js"></script>
     <script src="js/browser.js"></script>
     <script src="js/wasm.js"></script>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Local file setup · Zig Markdown Viewer</title>
+    <link rel="icon" href="icons/icon32.png">
+    <link rel="stylesheet" href="css/popup.css">
+  </head>
+  <body class="welcome">
+    <main>
+      <img src="icons/icon48.png" alt="" width="48" height="48">
+      <h1>Open local files with Zig Markdown Viewer</h1>
+      <section id="file-access-guidance" hidden>
+        <p>To read Markdown and source files on your computer, open the extension settings and turn on <strong>Allow access to file URLs</strong>. Then open or reload a file in Chrome.</p>
+        <button type="button" id="open-extension-settings" class="wide-button">Open extension settings</button>
+        <p class="muted">If you only read Markdown on the web, you can close this tab. You can enable local files later from the extension popup.</p>
+      </section>
+      <p id="file-access-ready" role="status" hidden>File access is enabled. Open or reload a local Markdown or source file in Chrome to start reading.</p>
+      <p id="file-access-error" role="status" hidden></p>
+    </main>
+    <script src="js/file-access.js"></script>
+  </body>
+</html>

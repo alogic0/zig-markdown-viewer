@@ -206,3 +206,27 @@ footer {
   margin: 0 16px 12px;
   color: #b42318;
 }
+
+.file-access-notice {
+  margin: 0 16px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.file-access-notice p { margin: 4px 0 10px; }
+.file-access-notice .wide-button { margin: 0; }
+body:not(.welcome) #file-access-error { margin: 0 16px 12px; }
+
+body.welcome {
+  width: auto;
+  min-height: 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.welcome main { max-width: 36rem; max-height: none; margin: 12vh auto; padding: 0 24px; }
+.welcome h1 { margin-top: 16px; font-size: 1.75rem; line-height: 1.2; }
+.welcome .wide-button { width: auto; margin: 0; padding: 9px 16px; }
+.welcome .muted { color: var(--muted); }

@@ -5,10 +5,11 @@ const vm = require('node:vm');
 const test = require('node:test');
 const { App } = require('../extension/js/app.js');
 
-test('HTML actions survive legacy redirect cleanup and worker restart', async () => {
+test('worker install, upgrade and restart entry points', async t => {
   const menus = new Map();
   const rules = new Map(Array.from({ length: 11 }, (_, i) => [1001 + i, { id: 1001 + i }]));
   let enabled = true;
+  let fileAccess = false;
   const createdTabs = [];
   let sourceUrl = 'file:///tmp/My%20page.HtM?view=1#heading';
   async function startWorker() {
@@ -17,6 +18,7 @@ test('HTML actions survive legacy redirect cleanup and worker restart', async ()
     const listeners = {};
     const event = key => ({ addListener: listener => { listeners[key] = listener; } });
     const chrome = {
+      extension: { isAllowedFileSchemeAccess: async () => fileAccess },
       runtime: { getURL: path => `chrome-extension://test/${path}`, onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message') },
       contextMenus: { onClicked: event('clicked'), removeAll: async () => menus.clear(), create: (item, callback) => { menus.set(item.id, item); callback(); } },
       storage: { local: { get: async defaults => ({ ...defaults, enabled }), remove: () => {} }, onChanged: event('storage') },
@@ -37,8 +39,9 @@ test('HTML actions survive legacy redirect cleanup and worker restart', async ()
   }
   const flush = () => new Promise(resolve => setImmediate(resolve));
   let worker = await startWorker();
-  worker.installed();
+  worker.installed({ reason: 'update' });
   await flush();
+  assert.equal(createdTabs.length, 0, 'an update opened the welcome page');
   assert.equal(menus.size, 1);
   assert.deepEqual([...rules.keys()], [1001], 'upgrade retained obsolete source redirects');
   assert.ok(menus.get('edit-local-html').documentUrlPatterns.includes('file:///*.HtM?*'));
@@ -68,4 +71,17 @@ test('HTML actions survive legacy redirect cleanup and worker restart', async ()
   const result = await new Promise(resolve => worker.message({ action: 'openLocalHtmlEditor', returnTabId: 73 }, {}, resolve));
   assert.equal(result.ok, true);
   assert.equal(new URL(createdTabs[1].url).searchParams.get('returnTab'), '73');
+
+  await t.test('fresh install opens the welcome page only when file access is disabled', async () => {
+    createdTabs.length = 0;
+    worker.installed({ reason: 'install' });
+    await flush();
+    assert.deepEqual(createdTabs.map(tab => tab.url), ['chrome-extension://test/welcome.html']);
+
+    createdTabs.length = 0;
+    fileAccess = true;
+    worker.installed({ reason: 'install' });
+    await flush();
+    assert.equal(createdTabs.length, 0);
+  });
 });

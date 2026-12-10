@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Show local-file access instructions on first install and in the popup while
+  access is disabled, with a button to open the extension's own settings.
+
 - Qualify Mermaid flowcharts and sequence diagrams through browser sanitization,
   with document-local marker IDs, accessible source metadata, themed scrolling
   and literal fallback for unsupported, malformed or over-limit input.
