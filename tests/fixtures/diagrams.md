@@ -33,12 +33,25 @@ flowchart TD
   Retry[Try again] --> Retry
 ```
 
+Class attributes and methods occupy separate compartments.
+
+```mermaid
+classDiagram
+  class Document {
+    +String title
+    +render() String
+    +synchronizeParticipantsForCurrentConfiguration(string currentConfigurationIdentifier, string routingTableSignature) bool
+  }
+  Document <|-- MarkdownDocument
+  MarkdownDocument --> Renderer : uses
+```
+
 > [!NOTE]
 > Unsupported syntax remains **code**.
 
 ```mermaid
-classDiagram
-  Example <|-- Other
+stateDiagram-v2
+  [*] --> Ready
 ```
 
 Malformed syntax remains code.

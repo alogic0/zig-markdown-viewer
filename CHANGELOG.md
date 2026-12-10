@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Render Mermaid `classDiagram` fences with attributes, methods, inheritance,
+  and labeled associations in the viewer, editor preview, and standalone HTML.
+
 - Search document headings with **Go to heading** or **Alt+Shift+H** in the
   viewer and Markdown editor, including headings outside the sidebar's first three levels.
 
@@ -58,7 +61,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 ### Changed
 
 - Build the viewer with Zig 0.17.1. Update editor search to zig-regex 0.2.4,
-  Mermaid rendering to 0.9.5, and syntax highlighting to zig-native-syntax
+  Mermaid rendering to 0.10.0, and syntax highlighting to zig-native-syntax
   0.2.3 with bundled Ziggy and Scripty parsers and zig-html-tokenizer 0.2.0 for
   HTML, XML, CSS and SuperHTML templates. Viewer builds no longer fetch Scripty
   or Tracy. Editor regex searches now accept literal punctuation in character

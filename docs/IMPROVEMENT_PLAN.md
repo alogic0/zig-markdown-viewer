@@ -1,6 +1,6 @@
 # Zig Markdown Viewer improvement plan
 
-The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. The sections below retain the findings from 0.21.13 and the acceptance criteria used during implementation. The follow-up table is the backlog for a later pass. [Rendering measurements](RENDERING_BENCHMARK.md)
+The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. The sections below retain the findings from 0.21.13 and the acceptance criteria used during implementation. The follow-up table records the heading search and class diagram milestones through 0.26.0 and the remaining opportunities. [Rendering measurements](RENDERING_BENCHMARK.md)
 
 ## 1. Help users enable local-file access
 
@@ -54,6 +54,6 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 | Opportunity | Next decision or deliverable |
 | --- | --- |
 | Keyboard navigation | Heading search shipped in 0.25.0 for the viewer and Markdown editor. A later command palette can reuse the popup's recent-file filtering. [Editor keybindings plan](EDITOR_KEYBINDINGS_PLAN.md) |
-| More Mermaid diagrams | Choose one of `classDiagram`, `stateDiagram-v2`, or `erDiagram` using real document examples. Implement and test that subset in the independent `zig-mermaid-viewer` repository. Integrate its pin and verify source fallback, SVG policy, and standalone output with `./build.sh chromium-diagrams-e2e`. [Mermaid adoption](MERMAID_ADOPTION.md) |
+| More Mermaid diagrams | Version 0.26.0 adds `classDiagram` with members, inheritance, and associations through the independent `zig-mermaid-viewer` engine. The mixed-document fixture covers browser rendering, SVG validation, source fallback, and standalone output. State and entity-relationship diagrams remain candidates for a later pass. [Mermaid adoption](MERMAID_ADOPTION.md) |
 | Additional exports | Qualify browser Save as PDF in slice 5. Collect examples that need markup-free text or editable DOCX. Use those examples to decide which format to add and how it should represent links, tables, math, and diagrams. |
 | Community launch | After the screenshot and measurements are ready, prepare a short demo and a reproducible example for Ziggit, r/Zig, or Show HN. Link to installation instructions and describe the supported Markdown and diagram subsets. Choose the venue when preparing the release. |

@@ -36,6 +36,7 @@ package hash in `build.zig.zon`. The canonical development repository is
 - **`svg`**: `src/svg.zig` (Deterministic type-safe SVG generator)
 - **`flowchart_parser`**: `src/flowchart_parser.zig` (Mermaid flowchart AST and parser)
 - **`sequence_parser`**: `src/sequence_parser.zig` (Mermaid sequence diagram AST and parser)
+- **`class_parser`**: `src/class_parser.zig` (Mermaid class declarations, members and relationships)
 - **`sequence_layout`**: `src/sequence_layout.zig` (1D linear timeline solver)
 - **`sugiyama_layout`**: `src/sugiyama_layout.zig` (Sugiyama layered layout engine)
 - **`mermaid` / `mermaid_viewer`**: `src/root.zig` (Top-level facade)

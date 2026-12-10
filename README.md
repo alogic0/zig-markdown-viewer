@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.25.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.26.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -185,14 +185,19 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - a **JavaScript: off/on** button in the HTML preview header; enabling it runs
   scripts in the isolated preview, and opening another document resets it to off
 
-Fenced `mermaid` blocks support the engine's flowchart (`graph`/`flowchart`) and
-`sequenceDiagram` subset, including wrapped labels, cycles, self/parallel links,
-notes and activations. Diagrams render locally as themed, sanitized SVG in the
-viewer, editor preview and standalone export. Unsupported, malformed, empty or
-over-limit blocks remain code. Admission limits are 32 KiB of source, 128 nodes,
-256 links/events and 2 MiB of scratch memory per diagram. This is a bounded
-subset rather than full Mermaid compatibility; see
-[the adoption record](docs/MERMAID_ADOPTION.md) for verification and ownership.
+Fenced `mermaid` blocks render locally as themed SVG in the viewer, editor
+preview and standalone HTML. The engine supports three diagram types:
+
+- `graph` and `flowchart` support wrapped labels, cycles, and self or parallel links.
+- `sequenceDiagram` supports messages, notes and activations.
+- `classDiagram` supports class declarations, attributes, methods, inheritance
+  and labeled associations. A relationship such as `Document <|-- MarkdownDocument`
+  can introduce both classes. Composition, cardinality and namespaces fall back
+  to the original code block.
+
+The viewer also preserves the source of malformed, empty or over-limit diagrams.
+Each diagram has a 32 KiB source limit, up to 128 nodes and 256 links or events,
+and 2 MiB of scratch memory. [Mermaid support and verification](docs/MERMAID_ADOPTION.md)
 
 ### Math macros
 

@@ -25,10 +25,11 @@
   const alert = root.querySelector('blockquote.zig-md-alert-note');
   check(alert?.querySelector('.zig-md-alert-title')?.textContent === 'Note' &&
     alert.querySelector('strong')?.textContent === 'code', 'sanitized alert lost its label or formatted body');
-  check(diagrams.length === 3, `expected three valid diagrams after sanitization, got ${diagrams.length}; sources: ${JSON.stringify(diagrams.map(svg=>svg.querySelector('desc')?.textContent))}`);
+  check(diagrams.length === 4, `expected four valid diagrams after sanitization, got ${diagrams.length}`);
   const ids = [...root.querySelectorAll('[id]')].map(node => node.id);
   check(new Set(ids).size === ids.length, 'diagram IDs collide in mixed document');
-  check(root.querySelectorAll('pre[data-language="mermaid"]').length === 3, 'unsupported, malformed or empty fence did not retain source');
+  const fallback = [...root.querySelectorAll('pre[data-language="mermaid"]')].map(pre => pre.textContent.trim());
+  check(fallback.length === 3 && fallback[0] === 'stateDiagram-v2\n  [*] --> Ready', 'unsupported, malformed or empty fence did not retain source');
   for (const svg of diagrams) {
     check(svg.getAttribute('role') === 'img' && svg.querySelector('title') && svg.querySelector('desc'), 'diagram accessible metadata missing');
     check([...svg.querySelectorAll('*')].every(node => node.namespaceURI === 'http://www.w3.org/2000/svg'), 'foreign element namespace');
@@ -38,6 +39,32 @@
     }
     check(svg.getBoundingClientRect().width > 0, 'SVG has no browser geometry');
   }
+  const classes = diagrams.find(svg => svg.getAttribute('aria-label') === 'Class diagram');
+  check(classes && classes.querySelector('title')?.textContent === 'Class diagram', 'class diagram lost its accessible title');
+  check(classes.querySelector('desc').textContent.includes('Document <|-- MarkdownDocument'), 'class diagram lost its source');
+  const classNames = [...classes.querySelectorAll('.zig-diagram-class-name')];
+  const parentName = classNames.find(label => label.textContent === 'Document');
+  check(classNames.length === 3 && parentName, 'class declarations or implicit relationship classes lost');
+  const inside = (label, box) => label.x >= box.x - 1 && label.y >= box.y - 1 &&
+    label.x + label.width <= box.x + box.width + 1 && label.y + label.height <= box.y + box.height + 1;
+  const parentBox = [...classes.querySelectorAll('rect.zig-diagram-node-box')].map(rect => rect.getBBox())
+    .find(box => inside(parentName.getBBox(), box));
+  const members = [...classes.querySelectorAll('.zig-diagram-class-member')];
+  const dividers = [...classes.querySelectorAll('.zig-diagram-class-divider')].map(line => line.y1.baseVal.value);
+  check(parentBox && members.length === 3 && members[0].textContent === '+String title' &&
+    members[1].textContent === '+render() String' && members[2].textContent.includes('string routingTableSignature) bool') &&
+    members.every(text => inside(text.getBBox(), parentBox)), 'class member escaped its box or changed text');
+  const [attribute, method] = members.map(text => text.getBBox());
+  check(dividers.length === 2 && parentName.getBBox().y + parentName.getBBox().height <= dividers[0] &&
+    attribute.y >= dividers[0] && attribute.y + attribute.height <= dividers[1] && method.y >= dividers[1],
+    'class names, attributes and methods overlap their compartments');
+  const triangle = classes.querySelector('polygon.zig-diagram-inheritance');
+  check(triangle?.points.numberOfItems === 3, 'inheritance triangle missing after sanitization');
+  const tip = triangle.points.getItem(0);
+  check(inside({ x: tip.x, y: tip.y, width: 0, height: 0 }, parentBox) &&
+    Math.min(Math.abs(tip.x - parentBox.x), Math.abs(tip.x - parentBox.x - parentBox.width),
+      Math.abs(tip.y - parentBox.y), Math.abs(tip.y - parentBox.y - parentBox.height)) <= 1,
+    'inheritance triangle points away from the parent class');
   const attacks = [
     svg => svg.setAttribute('onload', 'globalThis.diagramExploit=true'),
     svg => svg.querySelector('path').setAttribute('fill', 'url(https://invalid.test/paint)'),
@@ -98,12 +125,13 @@
   const standalone = ZigMarkdownStandalone.buildHtml({ title:'Diagrams', documentHtml:root.innerHTML, css, tocHtml:'', theme:'light' });
   frame.srcdoc = standalone;
   await new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
-  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 3, 'standalone export lost diagrams');
+  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 4 &&
+    frame.contentDocument.querySelectorAll('.zig-diagram-class-member').length === 3, 'standalone export lost diagrams or class members');
   check(frame.contentDocument.querySelector('.zig-md-alert-note .zig-md-alert-title')?.textContent === 'Note',
     'standalone export lost the alert label');
   for (const svg of frame.contentDocument.querySelectorAll('.zig-diagram-svg')) check(svg.getBoundingClientRect().width > 0, 'standalone SVG is not painted');
   frame.remove();
   check(document.documentElement.scrollWidth <= innerWidth, 'document overflows narrow viewport');
-  window.diagramResult = { passed:true, diagrams:diagrams.length, fallbackBlocks:3, rejectedSvgCases:attacks.length+1, rendererBytes:rendererBytes.byteLength, appBytes:appBytes.byteLength, initialRendererMemoryBytes:initialMemory, observedRendererMemoryBytes:rendererInstance.instance.exports.memory.buffer.byteLength, renderedHtmlBytes:new TextEncoder().encode(html).length };
+  window.diagramResult = { passed:true, diagrams:diagrams.length, fallbackBlocks:fallback.length, rejectedSvgCases:attacks.length+1, rendererBytes:rendererBytes.byteLength, appBytes:appBytes.byteLength, initialRendererMemoryBytes:initialMemory, observedRendererMemoryBytes:rendererInstance.instance.exports.memory.buffer.byteLength, renderedHtmlBytes:new TextEncoder().encode(html).length };
 })().catch(error => { window.diagramResult={passed:false,error:String(error),stack:error.stack}; });
 </script></body></html>

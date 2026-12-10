@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.25.0`
+This document contains the canonical copy and disclosures for the `0.26.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -20,10 +20,11 @@ Zig Markdown Viewer turns `.md`, `.markdown`, `.mkd`, and `.mdx` documents into
 readable pages directly in Chrome. It also displays supported local source-code
 files with native syntax highlighting. Use **Go to heading** to search the
 current Markdown document in the viewer or editor. Other features include a
-responsive table of contents, light and dark themes,
-raw source view, local inline and display math rendering with document-local
-macros, printing, code-copy controls, optional auto-refresh, raw source
-download, and one-click standalone Markdown HTML export.
+responsive table of contents, light and dark themes, raw source view, and local
+inline and display math rendering with document-local macros. Render Mermaid
+flowcharts, sequence diagrams and class diagrams directly in the page and in
+standalone HTML exports. Print the document, copy code, enable auto-refresh,
+or download the original source.
 
 Local HTML and HTM files can be opened explicitly in the source editor from the
 browser context menu or extension popup. The editor includes syntax highlighting,

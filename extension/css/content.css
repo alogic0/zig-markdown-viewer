@@ -798,10 +798,21 @@ body.zig-md-page {
   font-weight: 400;
 }
 
+/* Match the advance widths the Mermaid engine uses to size class compartments. */
+.zig-diagram-class-name,
+.zig-diagram-class-member {
+  font-family: Arial, 'Liberation Sans', sans-serif;
+}
+
 .zig-diagram-edge-line {
   stroke: var(--zig-md-muted, #656d76);
   stroke-width: 1.5px;
   fill: none;
+}
+
+.zig-diagram-inheritance {
+  fill: var(--zig-md-surface-raised, #fff);
+  stroke: var(--zig-md-muted, #656d76);
 }
 
 .zig-diagram-edge-dotted {

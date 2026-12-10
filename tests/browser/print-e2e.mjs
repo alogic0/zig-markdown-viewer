@@ -26,6 +26,8 @@ const markdown = [
   ...rows.map(row => `| ${row} | This sample has a long description that wraps across lines. ${row}End |`),
   `| Wide row | ${wideCell} |`, '',
   '~~~mermaid', 'flowchart LR', '  A[DiagramStart] --> B[Second] --> C[Third] --> D[Fourth] --> E[Fifth] --> F[DiagramEnd]', '~~~', '',
+  '~~~mermaid', 'classDiagram', '  class PrintBase {', '    +pageCount', '    +renderPages()', '  }',
+  '  PrintBase <|-- PrintDerived', '~~~', '',
   '~~~math', '78901 + 2 = 78903', '~~~', '',
 ].join('\n');
 
@@ -51,6 +53,9 @@ function checkPdf(bytes) {
   // PDF reading order can insert a first-column word into the wrapped cell.
   assert.ok(text.replace('Widerow', '').includes(wideCell), 'Wide table cell was clipped');
   assert.equal(pageOf('DiagramStart'), pageOf('DiagramEnd'), 'Diagram labels split across pages');
+  for (const word of ['+pageCount', '+renderPages()', 'PrintDerived']) {
+    assert.equal(pageOf('PrintBase'), pageOf(word), 'Class diagram was clipped or split across pages');
+  }
   return pages.length;
 }
 
@@ -121,7 +126,7 @@ try {
   const viewer = 'http://127.0.0.1:' + server.address().port + '/print.md';
   for (const [name, url] of [['viewer', viewer], ['standalone', pathToFileURL(exported).href]]) {
     await page('Page.navigate', { url });
-    await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-svg')`));
+    await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));
     if (name === 'viewer') {
       await evaluate("document.querySelector('[data-action=download]').click()");
       await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));

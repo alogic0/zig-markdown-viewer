@@ -1,9 +1,9 @@
 # Shared Mermaid engine adoption
 
-The viewer pins engine 0.9.5 at commit
-`e0fd059787e40ba03e262e92332d2e1a5bd6e634`.
-Viewer baseline: `3ed583e`, version 0.20.1; initial engine adoption:
-`37b4d4960ad85b4455fb03cc45f58164fd48bb46`, version 0.9.0.
+Viewer 0.26.0 pins Mermaid engine 0.10.0 at commit
+`19d1feb373c0e315b758e2480a90bfd3770866f9`. The initial adoption used
+engine 0.9.0 at `37b4d4960ad85b4455fb03cc45f58164fd48bb46` and viewer
+0.20.1 at `3ed583e`.
 
 ## Contract and ownership
 
@@ -18,6 +18,23 @@ existing policy.
 
 Normal builds fetch the engine from its GitHub repository. Zig verifies the
 source at the pinned commit against the package hash in [the viewer manifest](../build.zig.zon).
+
+## Class diagrams in 0.26.0
+
+A `classDiagram` fence can declare a class, list its attributes and methods,
+or introduce classes in a relationship. For example, `Document <|-- MarkdownDocument`
+draws an inheritance triangle at `Document`, and `MarkdownDocument --> Renderer : uses`
+draws a labeled association. The engine also supports undirected associations,
+reversed arrows, and graph direction. Multiplicities, namespaces, stereotypes,
+and other relationship types preserve the fence as source.
+
+The viewer attaches a “Class diagram” title and the original source as its
+description. The engine draws compartments and inheritance arrows using SVG
+elements already accepted by the sanitizer. Class labels use Arial or Liberation
+Sans to match the engine's font metrics. The browser fixture checks compartment
+bounds, the inheritance arrow tip and standalone export on desktop and mobile.
+The print fixture verifies that both classes and the members stay on one PDF
+page. The packed renderer is 956,472 bytes, up 5,114 bytes from 0.25.0.
 
 ## Delivery
 
