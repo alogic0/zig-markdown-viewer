@@ -74,6 +74,22 @@ try {
     if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
+  async function checkStateMarkerColors() {
+    const colors = await evaluate(`(() => {
+      const style = suffix => getComputedStyle(document.querySelector('circle.zig-diagram-state-' + suffix));
+      const start = style('start').fill, dot = style('end-dot').fill, end = style('end');
+      const forced = matchMedia('(forced-colors: active)').matches, print = matchMedia('print').matches;
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = forced ? 'CanvasText' : print ? '#333' : 'var(--zig-md-muted)';
+      const ink = getComputedStyle(probe).color;
+      probe.style.color = forced ? 'Canvas' : print ? 'white' : 'var(--zig-md-surface-raised)';
+      const paper = getComputedStyle(probe).color;
+      probe.remove();
+      return { start, dot, stroke: end.stroke, fill: end.fill, ink, paper };
+    })()`);
+    if (colors.start !== colors.ink || colors.dot !== colors.ink || colors.stroke !== colors.ink ||
+      colors.fill !== colors.paper || colors.fill === colors.stroke) throw Error('State marker colors: ' + JSON.stringify(colors));
+  }
   async function checkAlertContrast(theme) {
     const ratios = await evaluate(`(() => {
       document.documentElement.dataset.zigMarkdownTheme = ${JSON.stringify(theme)};
@@ -144,10 +160,13 @@ try {
     const scrollbar = await evaluate("getComputedStyle(document.documentElement).scrollbarColor");
     if (scrollbar === 'auto') throw Error('global scrollbar theme is missing');
     await checkAlertContrast('dark');
+    await checkStateMarkerColors();
     await checkAlertContrast('light');
+    await checkStateMarkerColors();
     await command('Emulation.setEmulatedMedia', { media: 'print' });
     if (!await evaluate("getComputedStyle(document.querySelector('.zig-diagram-container')).overflowX === 'visible'")) throw Error('print clips diagram overflow');
     await checkAlertContrast('light');
+    await checkStateMarkerColors();
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     if (!await evaluate(`(() => {
       const probe = document.createElement('span'); probe.style.color = 'CanvasText'; document.body.append(probe);
@@ -161,6 +180,7 @@ try {
       }
       root.dataset.zigMarkdownTheme = previous; return valid;
     })()`)) throw Error('forced colors lost system ink or scrollbar behavior');
+    await checkStateMarkerColors();
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     result.printAndForcedColors = true;
     reports.push({ viewport, ...result });

@@ -1,6 +1,6 @@
 # Zig Markdown Viewer improvement plan
 
-The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. Heading search, Mermaid class diagrams and reading font controls followed through 0.27.0. The next four implementation slices are listed below. [Rendering measurements](RENDERING_BENCHMARK.md)
+The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. Heading search, Mermaid class diagrams and reading font controls followed through 0.27.0. Versions 0.28.0 through 0.31.0 added the four milestones below. [Rendering measurements](RENDERING_BENCHMARK.md)
 
 ## 1. Help users enable local-file access
 
@@ -49,14 +49,14 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 - Use `tools/benchmark_wasm.cjs` for renderer timing and `./build.sh chromium-migration-benchmark` for browser render and validation timing. Include an explicit 5,000,000-byte fixture if reporting a 5 MB result. Record the input, version, hardware, runtime, sample count, and median. Report renderer and application Wasm sizes separately.
 - **Acceptance.** Reproduce the figures from the documented commands on the revision named in the report. Put one or two figures in the README with the fixture size and a link to the methodology. Label browser render and validation timing precisely so readers can distinguish it from time to visible paint.
 
-## Next release milestones
+## Implemented release milestones
 
-| Slice | Deliverable | Acceptance |
-| --- | --- | --- |
-| 7. Open recent document | Provide a keyboard-accessible recent-file picker from the Markdown viewer and editor. Reuse the popup's recent-document history and filtering. Show the filename and path so duplicate filenames can be distinguished. | Search by name or path, open the selected document in a new tab, cancel with Escape, and handle an empty history. Verify the original editor buffer survives and a web page cannot read the user's recent-file list. |
-| 8. Go to line | In the editor, jump to a one-based logical line in the current buffer using a visible control or Ctrl/Cmd+G. Keep next-match navigation when search is open. | Check the first and last lines, an empty final line, invalid input, Unicode, mixed line endings, unsaved edits, and keyboard focus after choosing or cancelling. |
-| 9. Plain-text export | Download a UTF-8 `.txt` rendition from the Markdown viewer. Preserve paragraphs, list structure, link destinations, code indentation, and legible table rows. Keep readable source for math and diagrams. | Export the same fixture from rendered and raw view. Verify the filename and text, including Unicode, and exclude viewer controls and Markdown formatting delimiters. |
-| 10. Mermaid state diagrams | Add the flat `stateDiagram-v2` subset to the independent Mermaid engine. Support named states, start/end markers and labeled transitions. Pin its verified revision in the viewer. | Verify distinct initial and final markers, escaped labels, source fallback for unsupported or over-limit diagrams, and output in the viewer, editor preview and standalone HTML. |
+| Slice | Viewer version | Behavior | Acceptance checks |
+| --- | --- | --- | --- |
+| 7. Open recent document | 0.28.0 | The toolbar button or Alt+Shift+R opens recent history in a private extension tab. The picker searches filenames and paths. | Empty history, duplicate filenames, local and remote documents, Escape and preservation of unsaved edits. The picker is inaccessible to web pages. |
+| 8. Go to line | 0.29.0 | The editor toolbar or Ctrl/Cmd+G jumps to a one-based line in the current buffer. When Find is open, the shortcut advances to the next match. | First and last lines, empty final line, invalid input, Unicode, mixed line endings, unsaved edits and focus after jumping or cancelling. |
+| 9. Plain-text export | 0.30.0 | The viewer downloads UTF-8 text with paragraphs, lists, link destinations, code indentation and tab-separated table cells. Math and diagrams retain their source. | Chromium downloads identical text from rendered and raw views. The fixture checks the filename, Unicode, text structure and absence of viewer controls. |
+| 10. Mermaid state diagrams | 0.31.0 | The viewer pins Mermaid engine 0.11.0 for flat `stateDiagram-v2` diagrams with aliases, start/end markers and labeled transitions. | Escaped labels, distinct marker geometry, source fallback for unsupported or over-limit input, editor preview, native and browser HTML exports, and print. |
 
 ## Later opportunities
 

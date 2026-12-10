@@ -46,12 +46,23 @@ classDiagram
   MarkdownDocument --> Renderer : uses
 ```
 
+A flat state diagram with an alias, a retry loop and a terminal state.
+
+```mermaid
+stateDiagram-v2
+  state "Wait <A&B>" as Ready
+  [*] --> Ready
+  Ready --> Ready : retry
+  Ready --> Done : finish
+  Done --> [*]
+```
+
 > [!NOTE]
 > Unsupported syntax remains **code**.
 
 ```mermaid
-stateDiagram-v2
-  [*] --> Ready
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
 ```
 
 Malformed syntax remains code.

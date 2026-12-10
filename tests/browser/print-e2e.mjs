@@ -28,6 +28,8 @@ const markdown = [
   '~~~mermaid', 'flowchart LR', '  A[DiagramStart] --> B[Second] --> C[Third] --> D[Fourth] --> E[Fifth] --> F[DiagramEnd]', '~~~', '',
   '~~~mermaid', 'classDiagram', '  class PrintBase {', '    +pageCount', '    +renderPages()', '  }',
   '  PrintBase <|-- PrintDerived', '~~~', '',
+  '~~~mermaid', 'stateDiagram-v2', '  state "QueuedState" as Queued', '  [*] --> Queued',
+  '  Queued --> Queued : RetryState', '  Queued --> DoneState : FinishState', '  DoneState --> [*]', '~~~', '',
   '~~~math', '78901 + 2 = 78903', '~~~', '',
   '# Café', '', 'A **bold** [link](guide.md) and $x_1$.', '',
   '7. Keep order', '   - [x] Nested task', '',
@@ -64,6 +66,9 @@ function checkPdf(bytes) {
   assert.equal(pageOf('DiagramStart'), pageOf('DiagramEnd'), 'Diagram labels split across pages');
   for (const word of ['+pageCount', '+renderPages()', 'PrintDerived']) {
     assert.equal(pageOf('PrintBase'), pageOf(word), 'Class diagram was clipped or split across pages');
+  }
+  for (const word of ['RetryState', 'FinishState', 'DoneState']) {
+    assert.equal(pageOf('QueuedState'), pageOf(word), 'State diagram was clipped or split across pages');
   }
   return pages.length;
 }
@@ -136,6 +141,8 @@ try {
   for (const [name, url] of [['viewer', viewer], ['standalone', pathToFileURL(exported).href]]) {
     await page('Page.navigate', { url });
     await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));
+    assert.ok(await evaluate("!!document.querySelector('#zig-md-document svg[aria-label=\"State diagram\"] .zig-diagram-state-end-dot')"),
+      name + ' lost the terminal state marker');
     if (name === 'viewer') {
       const textFile = join(temporary, 'print.txt');
       let firstText;
@@ -152,6 +159,7 @@ try {
         assert.ok(text.includes('Four\nFive'));
         assert.ok(text.includes('https://example.com\n') && !text.includes('https://example.com ('));
         assert.ok(text.includes('Record\tValue\nTableRow000\t') && text.includes('classDiagram\n'));
+        assert.ok(text.includes('stateDiagram-v2\n  state "QueuedState" as Queued\n  [*] --> Queued'));
         assert.ok(text.includes('78901 + 2 = 78903'));
         assert.doesNotMatch(text, /~~~|\*\*bold\*\*|zig-md-|Copy source/);
         if (raw) assert.equal(text, firstText);

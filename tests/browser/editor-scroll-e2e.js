@@ -78,6 +78,15 @@
     assert(!lineDialog.open && document.activeElement === lineButton && source.selectionStart === 0,
       'cancelling Go to line lost focus or moved the caret');
 
+    const nested = 'stateDiagram-v2\nstate Group {\n  A --> B\n}';
+    source.value = '~~~mermaid\nstateDiagram-v2\n[*] --> Live\nLive --> [*]\n~~~\n\n~~~mermaid\n' + nested + '\n~~~';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    for (let attempt = 0; !preview.querySelector('.zig-diagram-state-end-dot') && attempt < 100; attempt += 1) {
+      await wait(25);
+    }
+    assert(preview.querySelector('svg[aria-label="State diagram"] .zig-diagram-state-start'), 'edited state diagram lost its initial state');
+    assert(preview.querySelector('pre[data-language="mermaid"] code')?.textContent.trim() === nested, 'nested state fallback changed source');
+
     source.value = '# Heading\n\n- **bold** and *emphasis* with `code` and [a link](https://example.test).\n';
     source.dispatchEvent(new Event('input', { bubbles: true }));
     const highlightedSource = sourceHighlight.querySelector('code');

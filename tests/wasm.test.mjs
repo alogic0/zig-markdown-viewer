@@ -107,13 +107,18 @@ test('GitHub alerts keep the label and formatted body in rendered and editor vie
 test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
   const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
   const html = browserRenderer.render(fixture);
-  assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 4);
+  assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 5);
   assert.equal((html.match(/<pre data-language="mermaid">/g) || []).length, 3);
-  assert.equal(new Set([...html.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1])).size, 16);
+  assert.equal(new Set([...html.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1])).size, 20);
   assert.match(html, /<title>Class diagram<\/title>/);
+  assert.match(html, /<title>State diagram<\/title>/);
+  assert.match(html, />Wait &lt;A&amp;B&gt;<\/text>/);
   browserRenderer.documentAction(1, fixture);
   try {
-    assert.match(browserRenderer.renderEditor(), /class="zig-diagram-label zig-diagram-class-member">\+render\(\) String<\/text>/);
+    const preview = browserRenderer.renderEditor();
+    assert.match(preview, /class="zig-diagram-label zig-diagram-class-member">\+render\(\) String<\/text>/);
+    assert.match(preview, /<title>State diagram<\/title>/);
+    assert.match(preview, /<circle [^>]*zig-diagram-state-end-dot/);
   } finally {
     browserRenderer.releaseEditor();
   }
@@ -123,8 +128,13 @@ test('shared diagrams retain code fallback and recover within their Wasm scratch
   const tooManyEdges = 'flowchart TD\n' + 'A --> B\n'.repeat(257);
   const tooManyClasses = 'classDiagram\n' + Array.from({ length: 129 }, (_, i) => 'class C' + i).join('\n');
   const tooManyRelations = 'classDiagram\n' + 'A --> B\n'.repeat(257);
+  // Include the initial and terminal pseudo-states in the 128-node budget.
+  const tooManyStates = 'stateDiagram-v2\n[*] --> S0\nS0 --> [*]\n' +
+    Array.from({ length: 127 }, (_, i) => 'S' + i).join('\n');
+  const tooManyTransitions = 'stateDiagram-v2\n' + 'A --> B\n'.repeat(257);
   for (const source of [oversizedGraph, tooManyEdges, 'flowchart TD\n' + ' '.repeat(32 * 1024),
-    tooManyClasses, tooManyRelations, 'classDiagram\nclass A {\n+unclosed()', 'classDiagram\nclass A\nnamespace Domain {']) {
+    tooManyClasses, tooManyRelations, 'classDiagram\nclass A {\n+unclosed()', 'classDiagram\nclass A\nnamespace Domain {',
+    tooManyStates, tooManyTransitions, 'stateDiagram-v2\nstate Group {\n  A --> B\n}', 'stateDiagram-v2\n[*] -->']) {
     const fallback = browserRenderer.render(fence(source));
     assert.match(fallback, /<pre data-language="mermaid">/);
     assert.doesNotMatch(fallback, /class="zig-diagram-svg"/);

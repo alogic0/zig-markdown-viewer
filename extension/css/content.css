@@ -824,7 +824,8 @@ body.zig-md-page {
   fill: none;
 }
 
-.zig-diagram-inheritance {
+.zig-diagram-inheritance,
+.zig-diagram-state-end {
   fill: var(--zig-md-surface-raised, #fff);
   stroke: var(--zig-md-muted, #656d76);
 }
@@ -905,7 +906,12 @@ body.zig-md-page {
 
 
 .zig-diagram-title { fill: var(--zig-md-text, #24292f); font-size: 14px; }
-@media print { .zig-diagram-container { overflow: visible; } .zig-diagram-svg { max-width: 100%; } }
+@media print {
+  .zig-diagram-container { overflow: visible; }
+  .zig-diagram-svg { max-width: 100%; }
+  .zig-diagram-state-start, .zig-diagram-state-end-dot { fill: #333; }
+  .zig-diagram-state-end { fill: white; stroke: #333; }
+}
 @media (forced-colors: active) {
   :root { scrollbar-color: auto; }
   *::-webkit-scrollbar-track { background: Canvas; }

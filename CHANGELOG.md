@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Render flat Mermaid `stateDiagram-v2` diagrams with labeled transitions,
+  self-loops, and distinct start and end markers in the viewer, editor, and HTML exports.
+
 - Download a Markdown document as UTF-8 plain text from the rendered or raw
   view. The export preserves list numbering, code indentation, link targets,
   table rows, and the source of math and Mermaid diagrams.
@@ -75,7 +78,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 ### Changed
 
 - Build the viewer with Zig 0.17.1. Update editor search to zig-regex 0.2.4,
-  Mermaid rendering to 0.10.0, and syntax highlighting to zig-native-syntax
+  Mermaid rendering to 0.11.0, and syntax highlighting to zig-native-syntax
   0.2.3 with bundled Ziggy and Scripty parsers and zig-html-tokenizer 0.2.0 for
   HTML, XML, CSS and SuperHTML templates. Viewer builds no longer fetch Scripty
   or Tracy. Editor regex searches now accept literal punctuation in character

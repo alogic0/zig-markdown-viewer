@@ -25,11 +25,11 @@
   const alert = root.querySelector('blockquote.zig-md-alert-note');
   check(alert?.querySelector('.zig-md-alert-title')?.textContent === 'Note' &&
     alert.querySelector('strong')?.textContent === 'code', 'sanitized alert lost its label or formatted body');
-  check(diagrams.length === 4, `expected four valid diagrams after sanitization, got ${diagrams.length}`);
+  check(diagrams.length === 5, `expected five valid diagrams after sanitization, got ${diagrams.length}`);
   const ids = [...root.querySelectorAll('[id]')].map(node => node.id);
   check(new Set(ids).size === ids.length, 'diagram IDs collide in mixed document');
   const fallback = [...root.querySelectorAll('pre[data-language="mermaid"]')].map(pre => pre.textContent.trim());
-  check(fallback.length === 3 && fallback[0] === 'stateDiagram-v2\n  [*] --> Ready', 'unsupported, malformed or empty fence did not retain source');
+  check(fallback.length === 3 && fallback[0] === 'erDiagram\n  CUSTOMER ||--o{ ORDER : places', 'unsupported, malformed or empty fence did not retain source');
   for (const svg of diagrams) {
     check(svg.getAttribute('role') === 'img' && svg.querySelector('title') && svg.querySelector('desc'), 'diagram accessible metadata missing');
     check([...svg.querySelectorAll('*')].every(node => node.namespaceURI === 'http://www.w3.org/2000/svg'), 'foreign element namespace');
@@ -47,6 +47,24 @@
   check(classNames.length === 3 && parentName, 'class declarations or implicit relationship classes lost');
   const inside = (label, box) => label.x >= box.x - 1 && label.y >= box.y - 1 &&
     label.x + label.width <= box.x + box.width + 1 && label.y + label.height <= box.y + box.height + 1;
+  const states = diagrams.find(svg => svg.getAttribute('aria-label') === 'State diagram');
+  check(states?.querySelector('title')?.textContent === 'State diagram' &&
+    states.querySelector('desc').textContent.includes('state "Wait <A&B>" as Ready'), 'state diagram lost its title or source');
+  const stateLabels = [...states.querySelectorAll('.zig-diagram-label')];
+  const stateBoxes = [...states.querySelectorAll('rect.zig-diagram-node-box')];
+  check(stateBoxes.length === 2 && stateLabels.some(label => label.textContent === 'Wait <A&B>') &&
+    stateLabels.every(label => stateBoxes.some(rect => rect.rx.baseVal.value > 0 && inside(label.getBBox(), rect.getBBox()))),
+    'state labels or rounded boxes changed after sanitization');
+  const transitions = [...states.querySelectorAll('.zig-diagram-edge-label')].map(label => label.textContent);
+  check(transitions.includes('retry') && transitions.includes('finish') && states.querySelectorAll('[marker-end]').length === 4,
+    'labeled transitions or self-loop missing');
+  const start = states.querySelector('circle.zig-diagram-state-start.zig-diagram-arrow');
+  const end = states.querySelector('circle.zig-diagram-state-end.zig-diagram-node-box');
+  const dot = states.querySelector('circle.zig-diagram-state-end-dot.zig-diagram-arrow');
+  check(start && end && dot && start.r.baseVal.value > 0 && dot.r.baseVal.value > 0 && dot.r.baseVal.value < end.r.baseVal.value &&
+    end.cx.baseVal.value === dot.cx.baseVal.value && end.cy.baseVal.value === dot.cy.baseVal.value &&
+    Math.hypot(start.cx.baseVal.value - end.cx.baseVal.value, start.cy.baseVal.value - end.cy.baseVal.value) > start.r.baseVal.value + end.r.baseVal.value,
+    'initial disk or concentric final marker has incorrect geometry');
   const parentBox = [...classes.querySelectorAll('rect.zig-diagram-node-box')].map(rect => rect.getBBox())
     .find(box => inside(parentName.getBBox(), box));
   const members = [...classes.querySelectorAll('.zig-diagram-class-member')];
@@ -125,8 +143,10 @@
   const standalone = ZigMarkdownStandalone.buildHtml({ title:'Diagrams', documentHtml:root.innerHTML, css, tocHtml:'', theme:'light' });
   frame.srcdoc = standalone;
   await new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
-  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 4 &&
-    frame.contentDocument.querySelectorAll('.zig-diagram-class-member').length === 3, 'standalone export lost diagrams or class members');
+  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 5 &&
+    frame.contentDocument.querySelectorAll('.zig-diagram-class-member').length === 3 &&
+    frame.contentDocument.querySelector('svg[aria-label="State diagram"] circle.zig-diagram-state-end-dot'),
+    'standalone export lost diagrams, class members or final state marker');
   check(frame.contentDocument.querySelector('.zig-md-alert-note .zig-md-alert-title')?.textContent === 'Note',
     'standalone export lost the alert label');
   for (const svg of frame.contentDocument.querySelectorAll('.zig-diagram-svg')) check(svg.getBoundingClientRect().width > 0, 'standalone SVG is not painted');
