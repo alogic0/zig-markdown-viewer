@@ -58,11 +58,13 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 | 9. Plain-text export | 0.30.0 | The viewer downloads UTF-8 text with paragraphs, lists, link destinations, code indentation and tab-separated table cells. Math and diagrams retain their source. | Chromium downloads identical text from rendered and raw views. The fixture checks the filename, Unicode, text structure and absence of viewer controls. |
 | 10. Mermaid state diagrams | 0.31.0 | The viewer pins Mermaid engine 0.11.0 for flat `stateDiagram-v2` diagrams with aliases, start/end markers and labeled transitions. | Escaped labels, distinct marker geometry, source fallback for unsupported or over-limit input, editor preview, native and browser HTML exports, and print. |
 
-## Later opportunities
+## Next milestones
 
-| Opportunity | Next decision or deliverable |
-| --- | --- |
-| Keyboard navigation | A broader command palette and shortcut reference remain on the [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md). |
-| More Mermaid diagrams | Collect entity-relationship examples before selecting the next engine extension. [Mermaid adoption](MERMAID_ADOPTION.md) |
-| Additional exports | Collect documents that need editable DOCX and define how to represent tables, math and diagrams in that format. |
-| Community launch | After the screenshot and measurements are ready, prepare a short demo and a reproducible example for Ziggit, r/Zig, or Show HN. Link to installation instructions and describe the supported Markdown and diagram subsets. Choose the venue when preparing the release. |
+| Slice | Deliverable | Acceptance |
+| --- | --- | --- |
+| 11. Command palette and keyboard shortcuts | Expose the editor command registry in a searchable palette and a read-only shortcut reference. Offer toolbar and keyboard access in both Markdown and HTML editors. | Find by command or shortcut, operate by keyboard, respect command availability, run a command on unsaved text and return focus on Escape. |
+| 12. Mermaid entity-relationship diagrams | Add a documented `erDiagram` subset to the Mermaid engine and pin its verified commit. Represent entities, attributes, relationships and endpoint cardinalities. | Check an order schema with keyed attributes, one-to-many and optional relationships, repeated diagrams, literal fallback, editor preview, native and browser HTML exports, and print. |
+| 13. Editable Word export | Download a local `.docx` with Word paragraphs, headings, lists, links, tables and code. Represent math and Mermaid as editable source. | Open an exported file in an office suite, inspect its document structure and relationships, and compare downloads from rendered and raw views. |
+| 14. Community launch materials | Draft a Ziggit post and record a short demonstration using the tracked moving-average example. Include build and installation instructions for readers who want to reproduce it. | Replay the recording, follow the steps from the repository and verify links and any performance claims. The maintainer chooses when to publish. |
+
+The [longer-term editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) also covers configurable bindings, Unicode-aware navigation and selection, line operations, Markdown formatting commands, and multiple selections.
