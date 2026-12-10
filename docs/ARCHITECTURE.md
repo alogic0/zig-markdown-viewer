@@ -189,6 +189,12 @@ The Markdown viewer, source viewer and standalone exports share the font buttons
 and their limits from the Zig presentation module. The exported page uses
 resolved image links and runs independently of the extension and WebAssembly.
 
+Plain-text downloads run the current Markdown source through the same parser.
+The renderer returns semantic HTML with code, TeX and diagram source intact.
+The browser reads paragraphs, links, lists and table cells from a detached,
+sanitized fragment and saves the result as UTF-8. This also handles inline HTML
+and character references without adding a second HTML parser.
+
 ## Local dependency development workflow
 
 Ongoing viewer development uses the sibling `zig-math-typesetter`,

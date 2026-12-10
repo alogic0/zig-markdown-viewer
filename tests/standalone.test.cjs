@@ -158,6 +158,8 @@ test('creates safe HTML filenames from Markdown URLs', () => {
     'report.html'
   );
   assert.equal(standalone.downloadName('not a URL'), 'markdown-document.html');
+  assert.equal(standalone.downloadName('https://example.test/Guide%20%E6%97%A5.MDX?raw=1#here', 'txt'), 'Guide 日.txt');
+  assert.equal(standalone.downloadName('not a URL', 'txt'), 'markdown-document.txt');
 });
 
 test('keeps code copy controls visible without hover', () => {

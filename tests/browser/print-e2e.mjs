@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { access, copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, cp, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -29,6 +29,15 @@ const markdown = [
   '~~~mermaid', 'classDiagram', '  class PrintBase {', '    +pageCount', '    +renderPages()', '  }',
   '  PrintBase <|-- PrintDerived', '~~~', '',
   '~~~math', '78901 + 2 = 78903', '~~~', '',
+  '# Café', '', 'A **bold** [link](guide.md) and $x_1$.', '',
+  '7. Keep order', '   - [x] Nested task', '',
+  '~~~text', '  <literal> & indent', '~~~', '',
+  '<p>HTML <em>prose</em> &amp; entities.</p>', '',
+  '<article><header>Intro</header><main><p>One</p><p>Two</p></main><footer>End</footer></article>', '',
+  '<ol start="7"><li value="14">Fourteen</li><li>Fifteen</li></ol>', '',
+  '<table><caption>Units</caption><tr><td>Volume</td><td hidden>HiddenCell</td><td>10</td></tr></table>', '',
+  'Four\\', 'Five', '',
+  '<https://example.com>', '',
 ].join('\n');
 
 function checkPdf(bytes) {
@@ -128,6 +137,28 @@ try {
     await page('Page.navigate', { url });
     await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));
     if (name === 'viewer') {
+      const textFile = join(temporary, 'print.txt');
+      let firstText;
+      for (const raw of [false, true]) {
+        if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
+        await evaluate("document.querySelector('[data-action=download-text]').click()");
+        await waitFor('plain-text download', () => access(textFile).then(() => true, () => false));
+        const text = await readFile(textFile, 'utf8');
+        assert.ok(text.includes('Café\n\nA bold link (' + new URL('guide.md', url).href + ') and x_1.'));
+        assert.ok(text.includes('7. Keep order\n   • ☑ Nested task'));
+        assert.ok(text.includes('  <literal> & indent') && text.includes('HTML prose & entities.'));
+        assert.ok(text.includes('Intro\n\nOne\n\nTwo\n\nEnd') && text.includes('14. Fourteen\n15. Fifteen'));
+        assert.ok(text.includes('Units\nVolume\t10') && !text.includes('HiddenCell'));
+        assert.ok(text.includes('Four\nFive'));
+        assert.ok(text.includes('https://example.com\n') && !text.includes('https://example.com ('));
+        assert.ok(text.includes('Record\tValue\nTableRow000\t') && text.includes('classDiagram\n'));
+        assert.ok(text.includes('78901 + 2 = 78903'));
+        assert.doesNotMatch(text, /~~~|\*\*bold\*\*|zig-md-|Copy source/);
+        if (raw) assert.equal(text, firstText);
+        firstText = text;
+        await unlink(textFile);
+      }
+      await evaluate("document.querySelector('[data-action=raw]').click()");
       await evaluate("document.querySelector('[data-action=font-increase]').click()");
       await evaluate("document.querySelector('[data-action=download]').click()");
       await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));

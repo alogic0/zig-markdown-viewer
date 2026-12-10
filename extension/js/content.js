@@ -121,6 +121,9 @@
             <button type="button" data-action="download" title="Download standalone HTML" aria-label="Download standalone HTML">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
             </button>
+            <button type="button" data-action="download-text" title="Download plain text" aria-label="Download plain text">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13M4 8h9M4 12h6M16 11v9m-4-4 4 4 4-4"/></svg>
+            </button>
           </div>
         </header>
         <main id="zig-md-document" tabindex="-1"></main>
@@ -165,6 +168,17 @@
     shell.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
     shell.querySelector('[data-action="download"]').addEventListener('click', event => {
       downloadStandalone(event.currentTarget);
+    });
+    shell.querySelector('[data-action="download-text"]').addEventListener('click', () => {
+      try {
+        const document = sanitize(state.renderer.textExportHtml(state.source));
+        const name = globalThis.ZigMarkdownStandalone.downloadName(location.href, 'txt');
+        globalThis.ZigBrowser.download(globalThis.ZigMarkdownStandalone.plainText(document), 'text/plain;charset=utf-8', name);
+        notify(`Downloaded ${name}`);
+      } catch (error) {
+        console.error('Unable to export plain text:', error);
+        notify('Unable to download plain text', true);
+      }
     });
     shell.querySelector('#zig-md-scroll-top').addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });

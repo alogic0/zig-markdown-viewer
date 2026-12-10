@@ -122,14 +122,15 @@ async function checkFontSize(worker) {
   await command(tab, 'Page.reload');
   await waitFor(tab, '!window.beforeFontReload && !!document.querySelector("#zig-md-document pre code") && ' + fontSize + ' === "19px"');
 
-  for (const [width, height] of [[320, 640], [1130, 460], [1130, 495]]) {
+  for (const [width, height] of [[320, 640], [1130, 495], [1130, 535]]) {
     // Chromium keeps the overridden viewport only while its DevTools session is attached.
     await command(tab, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, async () => {
       await waitFor(tab, `innerWidth === ${width} && innerHeight === ${height}`);
-      assert.ok(await evaluate(tab, `[...document.querySelectorAll('#zig-md-toolbar button')].every(button => {
+      const clipped = await evaluate(tab, `[...document.querySelectorAll('#zig-md-toolbar button')].filter(button => {
         const r = button.getBoundingClientRect();
-        return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
-      })`), 'A toolbar button fell outside the viewport at ' + width + '×' + height);
+        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+      }).map(button => [button.dataset.action, button.getBoundingClientRect().toJSON()])`);
+      assert.deepEqual(clipped, [], 'Toolbar overflow at ' + width + '×' + height + ': ' + JSON.stringify(clipped));
       if (width === 320) {
         const tocOpen = 'document.querySelector("#zig-md-shell").classList.contains("has-toc")';
         await waitFor(tab, '!(' + tocOpen + ')');

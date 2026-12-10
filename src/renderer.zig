@@ -678,6 +678,44 @@ fn renderDocumentAlloc(gpa: std.mem.Allocator, source: []const u8) ![]u8 {
     return result.toOwnedSlice();
 }
 
+/// Semantic HTML for the browser's inert HTML parser. Keep code, TeX and
+/// Mermaid source available without running highlighting, layout or typesetting.
+export fn renderTextExportHtml(length: u32) u32 {
+    releaseOutput();
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    var document = parseMarkdown(allocator, input[0..length]) catch |err| {
+        last_error = if (err == error.OutOfMemory) .out_of_memory else .parse;
+        return 0;
+    };
+    defer document.deinit(allocator);
+    var buffer: std.Io.Writer.Allocating = .init(allocator);
+    defer buffer.deinit();
+    const renderer: markdown.Renderer(bool) = .{ .context = collectDocumentSettings(document).hide_fence, .renderFn = renderTextExportNode };
+    renderer.render(document, &buffer.writer) catch {
+        last_error = .render;
+        return 0;
+    };
+    output = buffer.toOwnedSlice() catch {
+        last_error = .out_of_memory;
+        return 0;
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+
+fn renderTextExportNode(renderer: markdown.Renderer(bool), document: markdown.Document, node: markdown.Document.Node.Index, out: *std.Io.Writer) std.Io.Writer.Error!void {
+    const view = document.nodeAt(@backingInt(node)).?;
+    if (view.tag == .math_inline) {
+        try out.print("<code>{f}</code>", .{markdown.fmtHtml(document.string(view.data.text.content))});
+        return;
+    }
+    if (renderer.context and view.tag == .code_block and std.mem.eql(u8, document.string(view.data.code_block.tag), "markdown-viewer")) return;
+    try renderer.renderDefault(document, node, out);
+}
+
 fn collectDocumentSettings(document: markdown.Document) CollectedDocumentSettings {
     var content: ?[]const u8 = null;
     for (0..document.nodeCount()) |ordinal| {

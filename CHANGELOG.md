@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Download a Markdown document as UTF-8 plain text from the rendered or raw
+  view. The export preserves list numbering, code indentation, link targets,
+  table rows, and the source of math and Mermaid diagrams.
+
 - Jump to a line in the current Markdown or HTML editor buffer with **Go to line**
   or **Ctrl/Cmd+G**. When Find is open, the shortcut selects the next match.
 

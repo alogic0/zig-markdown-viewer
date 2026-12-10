@@ -46,6 +46,11 @@
       );
     }
 
+    textExportHtml(source) {
+      const bytes = this.encoder.encode(source);
+      return this.renderBytes(bytes, () => this.exports.renderTextExportHtml(bytes.length));
+    }
+
     setEditorSource(source, anchor, focus) {
       const bytes = this.encoder.encode(source);
       this.withInput(bytes, () => {

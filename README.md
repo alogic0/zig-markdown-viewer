@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.29.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.30.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -176,6 +176,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - print or save as PDF from Chromium. Code and tables can span pages in both
   the viewer and the standalone HTML export.
 - one-click standalone HTML export with embedded viewer CSS and controls for contents, text size and theme
+- **Download plain text** saves a UTF-8 `.txt` file from rendered or raw view.
+  It preserves list nesting and numbering, code indentation, link destinations,
+  and tab-separated table cells. Math and diagrams appear in their source form.
 - **Open recent document** in the viewer or editor with the toolbar button or
   **Alt+Shift+R**. Search by filename or path. Use the arrow keys and Enter to
   open a result in the new tab, or Escape to return. The original tab keeps
