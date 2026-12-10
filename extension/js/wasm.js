@@ -103,6 +103,11 @@
     editorHeadings() {
       return JSON.parse(this.renderBytes(new Uint8Array(), () => this.exports.editorHeadings()));
     }
+    editorLineStart(line) {
+      if (!Number.isInteger(line) || line < 1 || line > 0xffffffff) return null;
+      const offset = this.exports.editorLineStart(line) >>> 0;
+      return offset === 0xffffffff ? null : offset;
+    }
 
     moveEditor(command) {
       const bytes = this.encoder.encode(command);

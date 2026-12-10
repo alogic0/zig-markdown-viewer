@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.28.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.29.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -181,6 +181,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
   open a result in the new tab, or Escape to return. The original tab keeps
   its place and any unsaved edits. The extension popup shares this history.
 - optional auto-refresh
+- **Go to line** in the Markdown and HTML editors. Press **Ctrl/Cmd+G** in the
+  source and enter a line number, starting at 1. When Find is open, the same
+  shortcut selects the next match.
 - a Manifest V3 service worker and settings popup
 - an experimental syntax-highlighted Markdown and HTML editor with local open/save,
   a collapsible live preview, line numbers, and customizable Unicode/regex

@@ -44,6 +44,39 @@
     assert(document.querySelector('#zig-editor-state').textContent === 'Saved', 'initial document status was not Saved');
     assert(document.querySelector('#zig-editor-state').parentElement === document.querySelector('#zig-editor-name').parentElement, 'save status is not beside the filename');
 
+    source.value = '😀 first\n字\n\n';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    source.focus();
+    source.setSelectionRange(2, 2);
+    const lineButton = document.querySelector('#go-to-line');
+    const lineDialog = document.querySelector('#line-dialog');
+    const lineInput = lineDialog.querySelector('input');
+    const go = lineDialog.querySelector('button[type=submit]');
+    const lineShortcut = { key: 'g', ctrlKey: true, bubbles: true, cancelable: true };
+    assert(!source.dispatchEvent(new KeyboardEvent('keydown', lineShortcut)), 'source did not consume Ctrl+G');
+    assert(lineDialog.open && document.activeElement === lineInput && lineInput.value === '1',
+      'Go to line did not start at the current logical line');
+    for (const invalid of ['', '0', '-1', '1.5', '2e0', 'abc', '5']) {
+      lineInput.value = invalid;
+      go.click();
+      assert(lineDialog.open && lineInput.getAttribute('aria-invalid') === 'true' && source.selectionStart === 2,
+        'Go to line accepted invalid input: ' + invalid);
+    }
+    lineInput.value = '4';
+    go.click();
+    assert(!lineDialog.open && document.activeElement === source && source.selectionStart === source.value.length &&
+      source.selectionEnd === source.value.length, 'Go to line missed the empty final line');
+    assert(!source.dispatchEvent(new KeyboardEvent('keydown', { ...lineShortcut, ctrlKey: false, metaKey: true })),
+      'source did not consume Command+G');
+    assert(lineInput.value === '4', 'Go to line lost the current line');
+    lineInput.value = '1';
+    go.click();
+    assert(source.selectionStart === 0 && document.activeElement === source, 'Go to line missed line one');
+    lineButton.focus();
+    lineButton.click();
+    document.querySelector('#cancel-line').click();
+    assert(!lineDialog.open && document.activeElement === lineButton && source.selectionStart === 0,
+      'cancelling Go to line lost focus or moved the caret');
 
     source.value = '# Heading\n\n- **bold** and *emphasis* with `code` and [a link](https://example.test).\n';
     source.dispatchEvent(new Event('input', { bubbles: true }));
@@ -327,6 +360,12 @@
     searchQuery.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(50);
     assert(searchStatus.textContent === '1 of 2', 'regex match count is incorrect');
+    for (const [target, expected] of [[searchQuery, '2 of 2'], [source, '1 of 2']]) {
+      target.focus();
+      assert(!target.dispatchEvent(new KeyboardEvent('keydown', lineShortcut)), 'Find did not consume Ctrl+G');
+      assert(!lineDialog.open && searchStatus.textContent === expected, 'Ctrl+G did not advance the open search');
+    }
+    searchQuery.focus();
     assert(
       document.querySelectorAll('.zig-editor-search-match').length === 2,
       'search matches were not highlighted'

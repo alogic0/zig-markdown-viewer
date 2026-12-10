@@ -12,6 +12,10 @@
   const previewScriptToggle = document.querySelector('#toggle-preview-js');
   const previewToggle = document.querySelector('#toggle-preview');
   const headingButton = document.querySelector('#find-heading');
+  const lineButton = document.querySelector('#go-to-line');
+  const lineDialog = document.querySelector('#line-dialog');
+  const lineInput = document.querySelector('#line-number');
+  const lineRange = document.querySelector('#line-range');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
   const searchStatus = document.querySelector('#editor-search-status');
@@ -64,13 +68,7 @@
   const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
   const headingPicker = globalThis.ZigHeadingPicker.create({
     getHeadings: () => state.renderer.editorHeadings(),
-    onChoose(heading) {
-      state.renderer.setEditorSelection(heading.offset, heading.offset);
-      sourceInput.focus({ preventScroll: true });
-      selectSourceRange({ start: heading.offset, end: heading.offset });
-      sourceInput.scrollLeft = 0;
-      syncSourceScroll();
-    },
+    onChoose: heading => jumpToSourceOffset(heading.offset),
   });
 
   function openHeadingSearch() {
@@ -79,6 +77,40 @@
     } catch (error) {
       notify(`Unable to find headings: ${error.message}`, true);
     }
+  }
+
+  function jumpToSourceOffset(offset) {
+    state.renderer.setEditorSelection(offset, offset);
+    sourceInput.focus({ preventScroll: true });
+    selectSourceRange({ start: offset, end: offset });
+    sourceInput.scrollLeft = 0;
+    syncSourceScroll();
+  }
+
+  function resetLineHint() {
+    lineInput.removeAttribute('aria-invalid');
+    lineRange.textContent = `Lines 1–${state.lineCount}`;
+  }
+
+  function openLineDialog() {
+    if (lineButton.disabled) return;
+    lineInput.value = state.renderer.exports.editorLineForOffset(textareaSelection().focus) + 1;
+    resetLineHint();
+    lineDialog.showModal();
+    lineInput.select();
+  }
+
+  function goToLine(event) {
+    event.preventDefault();
+    const offset = lineInput.validity.valid ? state.renderer.editorLineStart(Number(lineInput.value)) : null;
+    if (offset === null) {
+      lineInput.setAttribute('aria-invalid', 'true');
+      lineRange.textContent = `Enter a whole line number from 1 to ${state.lineCount}.`;
+      lineInput.focus();
+      return;
+    }
+    lineDialog.close();
+    jumpToSourceOffset(offset);
   }
 
   function fetchSource(url) {
@@ -475,6 +507,7 @@
     state.app.invalidate();
     state.previewScripts = state.app.transition('previewScripts', false).previewScripts;
     state.renderer.documentAction(1, source);
+    lineButton.disabled = false;
     sourceInput.value = state.renderer.editorSource();
     renderLineNumbers();
     state.savedSource = source;
@@ -691,6 +724,7 @@
       case 'search.open': openSearch(); break;
       case 'recent.open': globalThis.ZigBrowser.openRecent(); break;
       case 'heading.open': openHeadingSearch(); break;
+      case 'line.open': openLineDialog(); break;
       case 'search.openReplace': openSearch(true); break;
       case 'search.close': closeSearch(); break;
       case 'search.next': moveSearch(false); break;
@@ -772,6 +806,10 @@
     previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
     document.querySelector('#open-recent').addEventListener('click', globalThis.ZigBrowser.openRecent);
     headingButton.addEventListener('click', openHeadingSearch);
+    lineButton.addEventListener('click', openLineDialog);
+    lineDialog.querySelector('form').addEventListener('submit', goToLine);
+    lineInput.addEventListener('input', resetLineHint);
+    document.querySelector('#cancel-line').addEventListener('click', () => lineDialog.close());
     previewScriptToggle.addEventListener('click', () => {
       state.previewScripts = state.app.transition('previewScripts', !state.previewScripts).previewScripts;
       updatePreviewScriptToggle();

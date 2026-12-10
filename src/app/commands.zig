@@ -21,7 +21,7 @@ const Binding = struct {
     primary: ?bool = false,
     alt: ?bool = false,
     shift: ?bool = false,
-    search_open: bool = false,
+    search_open: ?bool = null,
 };
 pub const bindings = [_]Binding{
     .{ .key = "r", .command = "recent.open", .alt = true, .shift = true },
@@ -39,6 +39,8 @@ pub const bindings = [_]Binding{
     .{ .key = "s", .command = "file.save", .context = .source, .primary = true },
     .{ .key = "o", .command = "file.open", .context = .source, .primary = true },
     .{ .key = "f", .command = "search.open", .primary = true },
+    .{ .key = "g", .command = "search.next", .primary = true, .search_open = true },
+    .{ .key = "g", .command = "line.open", .context = .source, .primary = true, .search_open = false },
     .{ .key = "h", .command = "search.openReplace", .primary = true },
     .{ .key = "F3", .command = "search.previous", .shift = true, .search_open = true },
     .{ .key = "F3", .command = "search.next", .search_open = true },
@@ -62,7 +64,9 @@ pub fn resolve(input: Input) Result {
         if (binding.shift) |shift| {
             if (shift != input.shift) continue;
         }
-        if (binding.search_open and !input.searchOpen) continue;
+        if (binding.search_open) |open| {
+            if (open != input.searchOpen) continue;
+        }
         return .{ .command = binding.command, .consume = true };
     }
     return .{};
@@ -71,6 +75,9 @@ pub fn resolve(input: Input) Result {
 test "commands preserve native input and resolve focused contexts" {
     try std.testing.expectEqualStrings("recent.open", resolve(.{ .key = "R", .alt = true, .shift = true }).command.?);
     try std.testing.expect(resolve(.{ .key = "r", .primary = true }).command == null);
+    try std.testing.expectEqualStrings("line.open", resolve(.{ .key = "g", .primary = true, .context = .source }).command.?);
+    try std.testing.expectEqualStrings("search.next", resolve(.{ .key = "g", .primary = true, .context = .source, .searchOpen = true }).command.?);
+    try std.testing.expect(resolve(.{ .key = "g", .primary = true, .context = .page }).command == null);
     try std.testing.expectEqualStrings("heading.open", resolve(.{ .key = "H", .alt = true, .shift = true }).command.?);
     try std.testing.expect(resolve(.{ .key = "H", .alt = true, .shift = true, .altGraph = true }).command == null);
     try std.testing.expectEqualStrings("file.save", resolve(.{ .key = "s", .primary = true, .context = .source }).command.?);

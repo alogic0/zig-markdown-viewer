@@ -293,6 +293,19 @@
   overflow-wrap: anywhere;
 }
 
+#line-number {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 5px;
+  background: var(--zig-md-bg);
+  color: var(--zig-md-text);
+  font: inherit;
+}
+
 .zig-editor-dialog-actions {
   display: flex;
   justify-content: flex-end;

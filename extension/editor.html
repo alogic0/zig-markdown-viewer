@@ -34,6 +34,7 @@
           <button id="save-file" type="button" hidden title="Save (Ctrl/Command+S)">Save</button>
           <button id="save-file-as" type="button" title="Save as (Ctrl/Command+Shift+S)">Save as</button>
           <button id="find-heading" type="button" hidden aria-haspopup="dialog" title="Find a heading (Alt+Shift+H)">Find heading</button>
+          <button id="go-to-line" type="button" disabled aria-haspopup="dialog" title="Go to line (Ctrl/Command+G)">Go to line</button>
           <button id="toggle-preview" type="button" aria-controls="editor-preview-pane" aria-expanded="true" aria-pressed="false" title="Hide preview pane">Hide Preview</button>
           <button id="toggle-theme" type="button" title="Cycle color theme">Theme</button>
         </div>
@@ -89,6 +90,19 @@
           <iframe id="zig-html-preview" title="HTML preview (scripts disabled)" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
         </section>
       </main>
+
+      <dialog id="line-dialog" class="zig-editor-dialog" aria-labelledby="line-dialog-title">
+        <form novalidate>
+          <h2 id="line-dialog-title">Go to line</h2>
+          <label for="line-number">Line number</label>
+          <input id="line-number" type="text" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" aria-describedby="line-range" autofocus>
+          <p id="line-range" role="status"></p>
+          <div class="zig-editor-dialog-actions">
+            <button type="button" id="cancel-line">Cancel</button>
+            <button type="submit" class="is-primary">Go</button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog id="return-dialog" class="zig-editor-dialog" aria-labelledby="return-dialog-title">
         <h2 id="return-dialog-title">Save changes?</h2>

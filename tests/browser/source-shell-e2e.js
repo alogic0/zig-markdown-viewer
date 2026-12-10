@@ -112,6 +112,13 @@
     const source = ed.querySelector('#zig-editor-source');
     assert(source.value.includes('<title>Browser HTML Fixture</title>'), 'editor did not fetch original HTML source');
     assert(ed.querySelector('#source-heading').textContent === 'HTML', 'editor remained in Markdown mode');
+    const lineButton = ed.querySelector('#go-to-line');
+    assert(lineButton.checkVisibility() && !lineButton.disabled, 'HTML editor is missing Go to line');
+    lineButton.click();
+    ed.querySelector('#line-number').value = '2';
+    ed.querySelector('#line-dialog button[type=submit]').click();
+    assert(ed.activeElement === source && source.selectionStart === source.value.indexOf('\n') + 1,
+      'Go to line did not focus the requested HTML source line');
     assert(ed.querySelector('#find-heading').hidden && source.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'H', altKey: true, shiftKey: true, bubbles: true, cancelable: true,
     })), 'HTML editor consumed the Markdown heading shortcut');

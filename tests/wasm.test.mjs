@@ -42,6 +42,21 @@ test('frontmatter preserves body heading offsets and the original editable docum
   assert.deepEqual(browserRenderer.headings, []);
 });
 
+test('logical line starts use the live normalized editor index and UTF-16 offsets', () => {
+  browserRenderer.documentAction(1, '😀\r\n字\n\r\nx\r\n');
+  try {
+    assert.deepEqual([1, 2, 3, 4, 5].map(line => browserRenderer.editorLineStart(line)), [0, 3, 5, 6, 8]);
+    for (const invalid of [0, -1, 1.5, NaN, 6, 2 ** 32 + 1]) assert.equal(browserRenderer.editorLineStart(invalid), null);
+    browserRenderer.setEditorSource('é\n😀a\n', 0, 0);
+    assert.equal(browserRenderer.editorLineStart(3), 6);
+    browserRenderer.documentAction(1, '');
+    assert.equal(browserRenderer.editorLineStart(1), 0);
+    assert.equal(browserRenderer.editorLineStart(2), null);
+  } finally {
+    browserRenderer.releaseEditor();
+  }
+});
+
 test('editor outline uses parsed Markdown and normalized UTF-16 source offsets', () => {
   const lines = ['---', 'title: Example', '# Metadata', '---', '', '😀 text', '', '# Same', '',
     '~~~md', '# Code', '~~~', '', '###### Same', '', 'Second **section**', '------------------', '', '> ### Quoted'];
@@ -204,6 +219,7 @@ test('exports the browser ABI', () => {
     'editorSelectionEnd',
     'editorSearch',
     'editorHeadings',
+    'editorLineStart',
     'editorSearchMatchCount',
     'editorSearchMatchStart',
     'editorSearchMatchEnd',

@@ -83,7 +83,7 @@ when Chrome does not deliver the key event.
 | Replace current | `Enter` | Replacement field focused |
 | Replace all | `Primary+Enter` | Replacement field focused |
 | Close search or topmost transient UI | `Escape` | Transient UI open |
-| Go to line | `Primary+G` | Source focused, search closed |
+| Go to line | `Primary+G` | Available since 0.29.0 in the Markdown and HTML source editor when search is closed |
 | Toggle Preview | `Primary+\` | Editor page |
 | Command palette | `Primary+Shift+P` | Editor page, best effort |
 | Open recent document | `Alt+Shift+R` | Shipped in the Markdown viewer and editor |

@@ -319,6 +319,13 @@ export fn editorLineForOffset(offset_utf16: u32) u32 {
     return @intCast(editor_state.index.lineForUtf16(offset_utf16));
 }
 
+/// UTF-16 offset of a one-based logical line, or maxInt(u32) if it is absent.
+export fn editorLineStart(line: u32) u32 {
+    const lines = editor_state.index.lines;
+    if (line == 0 or line > lines.len) return std.math.maxInt(u32);
+    return @intCast(lines[line - 1].utf16);
+}
+
 /// Ordered Markdown headings for the current, newline-normalized editor source.
 export fn editorHeadings() u32 {
     releaseOutput();

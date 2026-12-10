@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Jump to a line in the current Markdown or HTML editor buffer with **Go to line**
+  or **Ctrl/Cmd+G**. When Find is open, the shortcut selects the next match.
+
 - Open recent documents from the Markdown viewer or editor with **Alt+Shift+R**
   or the toolbar. Search filenames and paths in a separate extension tab while
   keeping the original document and any unsaved changes in place.
