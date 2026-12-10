@@ -8,6 +8,10 @@ small Zig WebAssembly core.
 
 [Phone view](docs/images/viewer-phone.png) · [Example Markdown](docs/examples/moving-average.md)
 
+On a Ryzen 7 7840HS, version 0.24.3 rendered a 5 MB prose fixture in **145 ms**
+in Node. Chromium rendered and validated the same document in **239 ms** before
+layout and paint. Both figures are medians of five runs. [Benchmark methodology and results](docs/RENDERING_BENCHMARK.md)
+
 The renderer uses revision-pinned `zig-markdown-parser`,
 `zig-math-typesetter`, and `zig-native-syntax` packages. Markdown parsing,
 TeX-like math typesetting, and all source highlighting run in the same

@@ -1,6 +1,6 @@
 # Zig Markdown Viewer improvement plan
 
-This plan follows the review of version 0.21.13 on 2026-12-10. Start with the path from installing the extension to reading a local document. Then address Markdown constructs that currently produce misleading output. Land each numbered improvement separately, with a commit in each affected repository.
+The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. The sections below retain the findings from 0.21.13 and the acceptance criteria used during implementation. The follow-up table is the backlog for a later pass. [Rendering measurements](RENDERING_BENCHMARK.md)
 
 ## 1. Help users enable local-file access
 
