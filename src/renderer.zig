@@ -507,7 +507,7 @@ fn renderAllocWithMathSession(
 ) RenderError![]u8 {
     var parser = markdown.Parser.init(gpa) catch return error.OutOfMemory;
     defer parser.deinit();
-    parser.feedWithOptions(source, .{ .frontmatter = true }) catch return error.ParseFailed;
+    parser.feedWithOptions(source, .{ .frontmatter = true, .alerts = true }) catch return error.ParseFailed;
 
     var document = parser.endInput() catch return error.ParseFailed;
     defer document.deinit(gpa);
@@ -914,6 +914,21 @@ fn renderNode(
 ) std.Io.Writer.Error!void {
     const view = document.nodeAt(@backingInt(node)).?;
     switch (view.tag) {
+        .alert => {
+            const kind = view.data.alert.kind;
+            const modifier = switch (kind) {
+                .NOTE => "note",
+                .TIP => "tip",
+                .IMPORTANT => "important",
+                .WARNING => "warning",
+                .CAUTION => "caution",
+            };
+            try writer.print("<blockquote class=\"zig-md-alert zig-md-alert-{s}\"><p class=\"zig-md-alert-title\">{s}</p>\n", .{ modifier, kind.label() });
+            for (document.children(node)) |child| {
+                try renderer.renderFn(renderer, document, child, writer);
+            }
+            try writer.writeAll("</blockquote>\n");
+        },
         .frontmatter => {
             try writer.print("<details class=\"zig-md-frontmatter\"><summary>Document metadata</summary><pre>\n{f}</pre></details>\n", .{
                 markdown.fmtHtml(document.string(view.data.frontmatter.content)),

@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Render the five GitHub alert types with visible labels and formatted bodies
+  in the viewer, editor preview, and exported documents.
+
 - Display leading YAML and TOML frontmatter in a collapsible metadata section
   in the viewer, editor preview, and standalone HTML. Keep it out of the table of contents.
 

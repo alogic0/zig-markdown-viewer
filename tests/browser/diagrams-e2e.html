@@ -22,6 +22,9 @@
   root.append(ZigMarkdownSanitizer.sanitize(html, location.href));
   await document.fonts.ready;
   const diagrams = [...root.querySelectorAll('.zig-diagram-svg')];
+  const alert = root.querySelector('blockquote.zig-md-alert-note');
+  check(alert?.querySelector('.zig-md-alert-title')?.textContent === 'Note' &&
+    alert.querySelector('strong')?.textContent === 'code', 'sanitized alert lost its label or formatted body');
   check(diagrams.length === 3, `expected three valid diagrams after sanitization, got ${diagrams.length}; sources: ${JSON.stringify(diagrams.map(svg=>svg.querySelector('desc')?.textContent))}`);
   const ids = [...root.querySelectorAll('[id]')].map(node => node.id);
   check(new Set(ids).size === ids.length, 'diagram IDs collide in mixed document');
@@ -96,6 +99,8 @@
   frame.srcdoc = standalone;
   await new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
   check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 3, 'standalone export lost diagrams');
+  check(frame.contentDocument.querySelector('.zig-md-alert-note .zig-md-alert-title')?.textContent === 'Note',
+    'standalone export lost the alert label');
   for (const svg of frame.contentDocument.querySelectorAll('.zig-diagram-svg')) check(svg.getBoundingClientRect().width > 0, 'standalone SVG is not painted');
   frame.remove();
   check(document.documentElement.scrollWidth <= innerWidth, 'document overflows narrow viewport');

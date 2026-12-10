@@ -74,6 +74,40 @@ try {
     if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
+  async function checkAlertContrast(theme) {
+    const ratios = await evaluate(`(() => {
+      document.documentElement.dataset.zigMarkdownTheme = ${JSON.stringify(theme)};
+      const title = document.querySelector('.zig-md-alert-title');
+      if (!title?.checkVisibility()) throw Error('Alert title is hidden');
+      const canvas = document.createElement('canvas').getContext('2d');
+      function luminance(color) {
+        canvas.fillStyle = color;
+        canvas.fillRect(0, 0, 1, 1);
+        const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data;
+        function linear(channel) {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+      }
+      let surface = title;
+      while (surface.parentElement && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+      const quote = title.closest('blockquote');
+      const original = quote.className;
+      const ratios = {};
+      for (const kind of ['note', 'tip', 'important', 'warning', 'caution']) {
+        quote.className = 'zig-md-alert zig-md-alert-' + kind;
+        const background = luminance(getComputedStyle(surface).backgroundColor);
+        const text = luminance(getComputedStyle(title).color);
+        ratios[kind] = (Math.max(background, text) + 0.05) / (Math.min(background, text) + 0.05);
+      }
+      quote.className = original;
+      return ratios;
+    })()`);
+    for (const [kind, ratio] of Object.entries(ratios)) {
+      if (ratio < 4.5) throw Error(`${kind} title contrast is ${ratio.toFixed(2)}:1 in the ${theme} theme`);
+    }
+  }
   await command('Page.enable');
   await command('Runtime.enable');
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -109,8 +143,11 @@ try {
     }
     const scrollbar = await evaluate("getComputedStyle(document.documentElement).scrollbarColor");
     if (scrollbar === 'auto') throw Error('global scrollbar theme is missing');
+    await checkAlertContrast('dark');
+    await checkAlertContrast('light');
     await command('Emulation.setEmulatedMedia', { media: 'print' });
     if (!await evaluate("getComputedStyle(document.querySelector('.zig-diagram-container')).overflowX === 'visible'")) throw Error('print clips diagram overflow');
+    await checkAlertContrast('light');
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     if (!await evaluate(`(() => {
       const probe = document.createElement('span'); probe.style.color = 'CanvasText'; document.body.append(probe);

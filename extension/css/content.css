@@ -261,6 +261,24 @@ body.zig-md-page {
 
 #zig-md-document blockquote > :last-child { margin-bottom: 0; }
 
+#zig-md-document .zig-md-alert {
+  --alert-color: color-mix(in srgb, var(--alert-hue, var(--zig-md-accent)) 50%, var(--zig-md-text));
+  border-color: var(--alert-color);
+  color: var(--zig-md-text);
+}
+
+.zig-md-alert-tip { --alert-hue: #238636; }
+.zig-md-alert-important { --alert-hue: #8957e5; }
+.zig-md-alert-warning { --alert-hue: #b38300; }
+.zig-md-alert-caution { --alert-hue: #d1242f; }
+
+#zig-md-document .zig-md-alert-title {
+  color: var(--alert-color);
+  font-weight: 650;
+  margin-bottom: 0.35em;
+  break-after: avoid;
+}
+
 #zig-md-document .zig-md-frontmatter {
   margin-bottom: 1.15em;
   border: 1px solid var(--zig-md-border);
@@ -654,6 +672,7 @@ body.zig-md-page {
   .zig-md-heading-anchor { display: none !important; }
   #zig-md-shell.has-toc #zig-md-main { margin-left: 0; }
   #zig-md-document { max-width: none !important; padding: 0; }
+  #zig-md-document .zig-md-alert { --alert-color: #333; color: #111; background: white; }
   #zig-md-document .zig-math[display="block"] { break-inside: avoid; }
   .zig-diagram-container { break-inside: avoid; }
 }

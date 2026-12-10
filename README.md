@@ -46,7 +46,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.23.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.24.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -122,6 +122,8 @@ as the extension; it does not instantiate the WebAssembly renderer.
 
 - Common Markdown plus tables, task lists, footnotes, strikethrough,
   autolinks, smart punctuation, and highlighted fenced code
+- GitHub alerts for notes, tips, important information, warnings, and cautions.
+  Start a top-level blockquote with a marker such as `> [!TIP]` on its own line.
 - YAML (`---`) and TOML (`+++`) frontmatter in a collapsed **Document metadata**
   section. A header starts on the first line, contains a recognizable key,
   and ends with a matching delimiter on its own line. Expanding it shows the

@@ -42,6 +42,30 @@ test('frontmatter preserves body heading offsets and the original editable docum
   assert.deepEqual(browserRenderer.headings, []);
 });
 
+test('GitHub alerts keep the label and formatted body in rendered and editor views', () => {
+  for (const label of ['Note', 'Tip', 'Important', 'Warning', 'Caution']) {
+    const marker = '[!' + label.toUpperCase() + ']';
+    const source = ['> ' + marker, '> First **paragraph**.', '>', '> - One', '> - Two'].join('\n');
+    const html = browserRenderer.render(source);
+    assert.ok(html.includes('<blockquote class="zig-md-alert zig-md-alert-' + label.toLowerCase() + '">'));
+    assert.ok(html.includes('<p class="zig-md-alert-title">' + label + '</p>'));
+    assert.match(html, /<p>First <strong>paragraph<\/strong>\.<\/p>/);
+    assert.match(html, /<li>One<\/li>/);
+    assert.match(html, /<li>Two<\/li>/);
+    assert.ok(!html.includes(marker));
+    browserRenderer.documentAction(1, source);
+    try {
+      assert.equal(browserRenderer.renderEditor(), html);
+      assert.equal(browserRenderer.editorFileSource(), source);
+    } finally {
+      browserRenderer.releaseEditor();
+    }
+  }
+  for (const source of ['> Ordinary quote', '> [!OTHER]\n> Body', '> Text\n> [!NOTE]', '> > [!TIP]\n> > Nested', '~~~text\n> [!NOTE]\n~~~']) {
+    assert.doesNotMatch(browserRenderer.render(source), /class="zig-md-alert/);
+  }
+});
+
 test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
   const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
   const html = browserRenderer.render(fixture);

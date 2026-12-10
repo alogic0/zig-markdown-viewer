@@ -33,7 +33,8 @@ flowchart TD
   Retry[Try again] --> Retry
 ```
 
-Unsupported syntax remains code.
+> [!NOTE]
+> Unsupported syntax remains **code**.
 
 ```mermaid
 classDiagram
