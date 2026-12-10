@@ -155,6 +155,7 @@ pub fn build(b: *std.Build) void {
     run_browser_benchmark.addDirectoryArg(extension_assets);
     run_browser_benchmark.addFileArg(checked_renderer);
     run_browser_benchmark.addFileArg(b.path("tests/browser/migration-benchmark.html"));
+    run_browser_benchmark.addFileArg(b.path("tools/benchmark_fixtures.js"));
     run_browser_benchmark.addArg("zig-out/migration-browser-benchmark.json");
     b.step("chromium-migration-benchmark", "Measure application startup and validated render/search pipeline in Chromium").dependOn(&run_browser_benchmark.step);
 

@@ -5,17 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { performance } = require('node:perf_hooks');
 const { Renderer } = require('../extension/js/wasm.js');
+const { benchmarkFixtures, benchmarkMedian } = require('./benchmark_fixtures.js');
 
 async function main() {
   const bytes = fs.readFileSync('zig-out/extension/renderer.wasm');
-  const fixtures = {
-    empty: '',
-    unicode: '# Привет 世界\n\nCafé 👩‍💻 Ελληνικά\n'.repeat(50),
-    crlf: '# Heading\r\n\r\nText and `code`.\r\n'.repeat(50),
-    math: '# Math\n\n$\\frac{a+b}{c}$ and $\\sqrt{x^2+y^2}$.\n'.repeat(100),
-    long_line: '# Long\n\n' + 'word '.repeat(10000),
-    large: '# Heading\n\nParagraph with **bold** and `code`.\n\n'.repeat(1000),
-  };
+  const fixtures = benchmarkFixtures();
   const samples = 5;
   const cold = [];
   for (let i = 0; i < samples; i++) {
@@ -47,6 +41,7 @@ async function main() {
     measurements[name] = {
       input_bytes: Buffer.byteLength(source),
       render_ms: render, search_ms: search,
+      render_median_ms: benchmarkMedian(render), search_median_ms: benchmarkMedian(search),
       calls_per_sample: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, (v - (previous[k] || 0)) / samples])),
       wasm_memory_bytes: instance.exports.memory.buffer.byteLength,
     };
@@ -55,7 +50,8 @@ async function main() {
   }
   console.log(JSON.stringify({
     runtime: process.version, cpu: os.cpus()[0].model, platform: `${os.platform()} ${os.release()}`,
-    samples, wasm_bytes: bytes.length,
+    version: JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8')).version,
+    samples, wasm_bytes: bytes.length, app_wasm_bytes: fs.statSync('zig-out/extension/app.wasm').size,
     js_bytes: fs.readdirSync('extension/js').filter(p => p.endsWith('.js'))
       .reduce((sum, p) => sum + fs.statSync(`extension/js/${p}`).size, 0),
     instantiate_ms: cold, measurements,

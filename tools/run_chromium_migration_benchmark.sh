@@ -1,15 +1,16 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 4 ]; then
-    echo "usage: run_chromium_migration_benchmark.sh EXTENSION_DIR RENDERER_WASM HARNESS_HTML OUTPUT_JSON" >&2
+if [ "$#" -ne 5 ]; then
+    echo "usage: run_chromium_migration_benchmark.sh EXTENSION_DIR RENDERER_WASM HARNESS_HTML FIXTURES_JS OUTPUT_JSON" >&2
     exit 2
 fi
 
 extension_dir="$1"
 renderer_wasm="$2"
 harness_html="$3"
-metrics_output="$4"
+fixtures_js="$4"
+metrics_output="$5"
 browser="${CHROME_EXE:-}"
 if [ -z "${browser}" ]; then
     for candidate in google-chrome chromium chromium-browser; do
@@ -61,6 +62,7 @@ trap cleanup EXIT HUP INT TERM
 cp -R "${extension_dir}/." "${work_dir}/"
 cp "${renderer_wasm}" "${work_dir}/renderer.wasm"
 cp "${harness_html}" "${work_dir}/visual-math-e2e.html"
+cp "${fixtures_js}" "${work_dir}/benchmark_fixtures.js"
 sed 's|chrome-extension://__MSG_@@extension_id__/css/fonts/ZigMathSTIX.woff2|./fonts/ZigMathSTIX.woff2|' \
     "${work_dir}/css/math.css" >"${work_dir}/css/math-harness.css"
 sed 's|href="css/math.css"|href="css/math-harness.css"|' \
@@ -118,11 +120,15 @@ while [ "${attempt}" -lt 1200 ]; do
         kill "${sampler_pid}"
         wait "${sampler_pid}"
         sampler_pid=""
-        python3 - "${work_dir}/targets.json" "${metrics_output}" "${browser_pid}" "${work_dir}/memory.json" <<'PY_METRICS'
+        python3 - "${work_dir}/targets.json" "${metrics_output}" "${browser_pid}" "${work_dir}/memory.json" "${work_dir}" <<'PY_METRICS'
 import base64, json, pathlib, sys
 prefix = 'Zig migration metrics: '
 title = next(t['title'] for t in json.load(open(sys.argv[1])) if t['title'].startswith(prefix))
 result = json.loads(base64.b64decode(title[len(prefix):]))
+staged = pathlib.Path(sys.argv[5])
+result['version'] = json.loads((staged / 'manifest.json').read_text())['version']
+result['wasm_bytes'] = (staged / 'renderer.wasm').stat().st_size
+result['app_wasm_bytes'] = (staged / 'app.wasm').stat().st_size
 result['browser_process_memory_samples'] = json.load(open(sys.argv[4]))
 pending = [int(sys.argv[3])]
 rss = hwm = processes = 0
