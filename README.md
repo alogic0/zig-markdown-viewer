@@ -4,6 +4,10 @@ A local-first Chrome/Chromium extension that renders `.md`, `.markdown`,
 `.mkd`, and `.mdx` documents and highlights supported source-code files with a
 small Zig WebAssembly core.
 
+[![Zig Markdown Viewer showing a temperature equation, a Mermaid flowchart, highlighted Zig code, and a table of contents](docs/images/viewer-desktop.png)](docs/images/viewer-desktop.png)
+
+[Phone view](docs/images/viewer-phone.png) · [Example Markdown](docs/examples/moving-average.md)
+
 The renderer uses revision-pinned `zig-markdown-parser`,
 `zig-math-typesetter`, and `zig-native-syntax` packages. Markdown parsing,
 TeX-like math typesetting, and all source highlighting run in the same

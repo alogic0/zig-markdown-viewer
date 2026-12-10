@@ -111,6 +111,14 @@ No account, credentials, payment, or external service is required.
 ## Listing assets still supplied in the dashboard
 
 - the 128px product icon from `extension/icons/icon128.png`;
-- screenshots showing a rendered document, syntax highlighting, the table of
-  contents, and the settings popup;
+- the [1280×800 viewer screenshot](images/viewer-desktop.png) showing a typeset
+  equation, a Mermaid diagram, highlighted Zig code, and the table of contents;
+- a screenshot of the settings popup;
 - the project's public homepage/support URL and `PRIVACY.md` URL.
+
+To refresh the viewer screenshot, open the [moving-average example](examples/moving-average.md)
+in Chromium with the extension loaded, the light theme, and default display
+settings. Capture the top of the rendered document at 1280×800 CSS pixels with
+the table of contents open. For the [phone view](images/viewer-phone.png),
+reopen the same document at 390×844 with the table of contents collapsed.
+Use a device pixel ratio of 1 for both captures.
