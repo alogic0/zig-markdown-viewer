@@ -19,7 +19,7 @@ test('Zig settings preserve defaults and validate stored input', async () => {
   assert.equal(result.sourceViewer, true);
   assert.equal(result.theme, 'auto');
   assert.equal(result.maxWidth, 1400);
-  assert.equal(result.fontSize, 13);
+  assert.equal(result.fontSize, 12);
   assert.equal(result.lineHeight, 1.65);
   assert.equal(result.autoRefreshInterval, 1);
   assert.deepEqual(app.settings(null), app.settings());

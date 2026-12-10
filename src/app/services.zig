@@ -42,6 +42,7 @@ pub fn cleanName(allocator: std.mem.Allocator, raw: []const u8) ![]u8 {
 }
 pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const event = string(value, "event");
+    if (eq(event, "fontSizeControls")) return std.json.Stringify.valueAlloc(allocator, @import("presentation.zig").font_size_controls, .{});
     if (eq(event, "markdownDocument")) {
         const kind = @import("files.zig").markdownDocument(string(value, "pathname"), string(value, "contentType"), string(value, "sourceStart"));
         return std.json.Stringify.valueAlloc(allocator, @tagName(kind), .{});

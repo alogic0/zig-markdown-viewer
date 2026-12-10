@@ -128,10 +128,15 @@ try {
     await page('Page.navigate', { url });
     await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));
     if (name === 'viewer') {
+      await evaluate("document.querySelector('[data-action=font-increase]').click()");
       await evaluate("document.querySelector('[data-action=download]').click()");
       await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));
       await evaluate('document.querySelector(".zig-md-notification")?.remove()');
     }
+    const documentSize = () => evaluate("getComputedStyle(document.querySelector('#zig-md-document')).fontSize");
+    assert.equal(await documentSize(), '18px', name + ' lost the selected reading size');
+    await evaluate("document.querySelector('[data-action=font-decrease]').click()");
+    assert.equal(await documentSize(), '16px', name + ' font button did not resize the document');
     await page('Emulation.setEmulatedMedia', { media: 'print' });
     // Leave less room on page one than the short code block needs.
     await evaluate("document.querySelector('#zig-md-document > p').style.height = '8.15in'; document.fonts.ready.then(() => true)");

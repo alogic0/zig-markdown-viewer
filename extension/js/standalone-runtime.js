@@ -7,6 +7,25 @@
   const themeToggle = document.querySelector('[data-action="theme"]');
   const mobileToc = matchMedia('(max-width: 680px)');
 
+  const fontButtons = document.querySelectorAll('#zig-md-toolbar [data-font-step]');
+  function applyFontSize(size) {
+    shell.style.setProperty('--zig-md-font-size', `${size}px`);
+    for (const button of fontButtons) button.disabled = size === Number(button.value);
+  }
+  if (fontButtons.length) {
+    let size = parseFloat(shell.style.getPropertyValue('--zig-md-font-size'));
+    applyFontSize(size);
+    for (const button of fontButtons) {
+      button.hidden = false;
+      const step = Number(button.dataset.fontStep);
+      const limit = Number(button.value);
+      button.addEventListener('click', () => {
+        size = step < 0 ? Math.max(limit, size + step) : Math.min(limit, size + step);
+        applyFontSize(size);
+      });
+    }
+  }
+
   function updateTocToggle() {
     const visible = shell?.classList.contains('has-toc') || false;
     tocToggle?.setAttribute('aria-pressed', String(visible));

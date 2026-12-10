@@ -1,4 +1,7 @@
 const std = @import("std");
+pub const min_font_size = 12;
+pub const max_font_size = 32;
+pub const font_size_step = 2;
 
 pub const Settings = struct {
     enabled: bool = true,
@@ -27,7 +30,7 @@ pub fn normalize(value: std.json.Value) Settings {
     }
     inline for (.{
         .{ "maxWidth", 600.0, 1400.0 },
-        .{ "fontSize", 13.0, 22.0 },
+        .{ "fontSize", min_font_size, max_font_size },
         .{ "lineHeight", 1.3, 2.0 },
         .{ "autoRefreshInterval", 1.0, 10.0 },
     }) |spec| {
@@ -53,7 +56,7 @@ test "settings validate types, clamp ranges and ignore legacy fields" {
     const result = normalize(parsed.value);
     try std.testing.expect(!result.enabled and result.sourceViewer);
     try std.testing.expectEqual(.auto, result.theme);
-    try std.testing.expectEqual(22, result.fontSize);
+    try std.testing.expectEqual(32, result.fontSize);
     try std.testing.expectEqual(1.65, result.lineHeight);
     try std.testing.expectEqual(1, result.autoRefreshInterval);
 }

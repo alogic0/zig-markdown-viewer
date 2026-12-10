@@ -19,13 +19,16 @@
 
   async function setupSettings() {
     const settings = app.settings(await storageGet(DEFAULTS));
-    for (const [key, fallback] of Object.entries(DEFAULTS)) {
-      const input = document.getElementById(key);
-      if (!input) continue;
-      const value = settings[key] ?? fallback;
+    function showValue(input, key) {
+      const value = settings[key];
       if (input.type === 'checkbox') input.checked = key === 'centered' ? !value : value;
       else input.value = String(value);
       updateOutput(key, value);
+    }
+    for (const key of Object.keys(DEFAULTS)) {
+      const input = document.getElementById(key);
+      if (!input) continue;
+      showValue(input, key);
       input.addEventListener('input', () => {
         const next = input.type === 'checkbox'
           ? key === 'centered' ? !input.checked : input.checked
@@ -37,6 +40,11 @@
         storageSet({ [key]: settings[key] });
       });
     }
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes.fontSize) return;
+      settings.fontSize = app.settings({ fontSize: changes.fontSize.newValue }).fontSize;
+      showValue(document.getElementById('fontSize'), 'fontSize');
+    });
     document.getElementById('reset-settings').addEventListener('click', async () => {
       await storageSet(DEFAULTS);
       window.location.reload();

@@ -24,10 +24,28 @@
     requestAnimationFrame(() => element.classList.add('is-visible'));
     setTimeout(() => element.remove(), 2400);
   }
+  function installFontSizeControls(shell, app, transition) {
+    const actions = shell.querySelector('.zig-md-actions');
+    actions.querySelector('[data-action="theme"]').insertAdjacentHTML('beforebegin', app.ui('fontSizeControls'));
+    for (const button of actions.querySelectorAll('[data-font-step]')) {
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        const { settings } = transition(button.dataset.action);
+        applyFontSize(shell, settings.fontSize);
+        storageSet({ fontSize: settings.fontSize });
+      });
+    }
+  }
+  function applyFontSize(shell, size) {
+    shell.style.setProperty('--zig-md-font-size', `${size}px`);
+    for (const button of shell.querySelectorAll('.zig-md-actions [data-font-step]')) {
+      button.disabled = size === Number(button.value);
+    }
+  }
   function applySettings(shell, settings) {
     document.documentElement.dataset.zigMarkdownTheme = settings.theme;
     shell.style.setProperty('--zig-md-width', `${settings.maxWidth}px`);
-    shell.style.setProperty('--zig-md-font-size', `${settings.fontSize}px`);
+    applyFontSize(shell, settings.fontSize);
     shell.style.setProperty('--zig-md-line-height', settings.lineHeight);
     shell.classList.toggle('is-centered', settings.centered);
     shell.classList.toggle('code-wrap', settings.codeWrap);
@@ -42,5 +60,5 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
-  globalThis.ZigBrowser = Object.freeze({ storageGet, storageSet, send, url, notify, applySettings, download });
+  globalThis.ZigBrowser = Object.freeze({ storageGet, storageSet, send, url, notify, installFontSizeControls, applySettings, download });
 })();

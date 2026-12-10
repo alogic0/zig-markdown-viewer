@@ -46,6 +46,7 @@ pub fn build(allocator: std.mem.Allocator, options: Options) ![]u8 {
     try out.writeAll("</nav>\n    </aside>\n    <div id=\"zig-md-main\">\n");
     try out.writeAll("      <header id=\"zig-md-toolbar\" aria-label=\"Document tools\">\n        <div class=\"zig-md-actions\">\n");
     try out.writeAll("          <button type=\"button\" data-action=\"toc\" title=\"Toggle table of contents\" aria-label=\"Toggle table of contents\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button>\n");
+    try out.writeAll(presentation.font_size_controls);
     try out.writeAll("          <button type=\"button\" data-action=\"theme\" title=\"Switch color theme\" aria-label=\"Switch color theme\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z\"/></svg></button>\n");
     try out.writeAll("        </div>\n      </header>\n      <main id=\"zig-md-document\">");
     try out.writeAll(options.documentHtml);
@@ -83,9 +84,10 @@ pub fn fromValue(value: std.json.Value) !Options {
             if (v == .bool) @field(result, name) = v.bool;
         }
     }
-    result.theme = @import("settings.zig").normalize(value).theme;
+    const display = @import("settings.zig").normalize(value);
+    result.theme = display.theme;
     result.maxWidth = positive(value, "maxWidth", 960);
-    result.fontSize = positive(value, "fontSize", 16);
+    result.fontSize = display.fontSize;
     result.lineHeight = positive(value, "lineHeight", 1.65);
     return result;
 }

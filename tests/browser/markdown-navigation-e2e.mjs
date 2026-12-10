@@ -43,7 +43,7 @@ const server = createServer((req, res) => {
   }
 });
 
-async function command(target, method, params) {
+async function command(target, method, params, whileAttached) {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await once(socket, 'open', { signal: AbortSignal.timeout(5000) });
   try {
@@ -58,6 +58,7 @@ async function command(target, method, params) {
     socket.send(JSON.stringify({ id: 1, method, params }));
     const { result, error } = await reply;
     if (error || result.exceptionDetails) throw Error(JSON.stringify(error || result.exceptionDetails));
+    if (whileAttached) await whileAttached();
     return result;
   } finally { socket.close(); }
 }
@@ -101,6 +102,52 @@ async function targets() {
 }
 
 const isWorker = target => target.type === 'service_worker' && target.url.endsWith('/js/background.js');
+
+async function checkFontSize(worker) {
+  await evaluate(worker, 'chrome.storage.local.set({fontSize:17})');
+  const tab = await open('/headings.md');
+  const increase = `document.querySelector('[aria-label="Increase font size"]')`;
+  const decrease = `document.querySelector('[aria-label="Decrease font size"]')`;
+  const fontSize = 'getComputedStyle(document.querySelector("#zig-md-document")).fontSize';
+  await waitFor(tab, '!!document.querySelector("#zig-md-document pre code")');
+  await waitFor(tab, fontSize + ' === "17px"');
+  const codeSize = 'parseFloat(getComputedStyle(document.querySelector("#zig-md-document pre code")).fontSize)';
+  const originalCodeSize = await evaluate(tab, codeSize);
+  await evaluate(tab, increase + '.focus()');
+  await press(tab, ' ', 'Space', 32);
+  await waitFor(tab, fontSize + ' === "19px"');
+  assert.ok(await evaluate(tab, codeSize) > originalCodeSize);
+  await waitFor(worker, 'chrome.storage.local.get("fontSize").then(s => s.fontSize === 19)');
+  await evaluate(tab, 'window.beforeFontReload = true');
+  await command(tab, 'Page.reload');
+  await waitFor(tab, '!window.beforeFontReload && !!document.querySelector("#zig-md-document pre code") && ' + fontSize + ' === "19px"');
+
+  for (const [width, height] of [[320, 640], [1130, 400]]) {
+    // Chromium keeps the overridden viewport only while its DevTools session is attached.
+    await command(tab, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, async () => {
+      await waitFor(tab, `innerWidth === ${width} && innerHeight === ${height}`);
+      assert.ok(await evaluate(tab, `[...document.querySelectorAll('#zig-md-toolbar button')].every(button => {
+        const r = button.getBoundingClientRect();
+        return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      })`), 'A toolbar button fell outside the viewport at ' + width + '×' + height);
+      if (width === 320) {
+        const tocOpen = 'document.querySelector("#zig-md-shell").classList.contains("has-toc")';
+        await waitFor(tab, '!(' + tocOpen + ')');
+        await evaluate(tab, 'document.querySelector("[data-action=toc]").click()');
+        await waitFor(tab, tocOpen);
+        await evaluate(tab, increase + '.click()');
+        await waitFor(worker, 'chrome.storage.local.get("fontSize").then(s => s.fontSize === 21)');
+        assert.ok(await evaluate(tab, tocOpen), 'resizing closed the mobile table of contents');
+      }
+    });
+  }
+  for (const [button, limit] of [[increase, 32], [decrease, 12]]) {
+    await evaluate(tab, 'for (let i = 0; i < 12; i++) ' + button + '.click()');
+    await waitFor(worker, 'chrome.storage.local.get("fontSize").then(s => s.fontSize === ' + limit + ')');
+    await waitFor(tab, button + '.disabled && ' + fontSize + ' === "' + limit + 'px"');
+  }
+  await evaluate(worker, 'chrome.storage.local.remove("fontSize")');
+}
 
 async function checkHeadingNavigation() {
   const tab = await open('/headings.md');
@@ -197,6 +244,7 @@ try {
   await checkFileAccess((await targets()).find(isWorker));
   await checkHeadingNavigation();
   worker = (await targets()).find(isWorker);
+  await checkFontSize(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');
   const redirect = await open('/login.md');

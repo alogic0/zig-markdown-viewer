@@ -16,13 +16,18 @@ pub const State = struct {
         var next = current;
         if (std.mem.eql(u8, event, "settings")) {
             next.settings = settings.normalize(value);
-            next.tocOpen = next.settings.tocVisible and !next.mobile;
+            // Keep the mobile drawer in place when another display preference changes.
+            if (next.settings.tocVisible != current.settings.tocVisible) next.tocOpen = next.settings.tocVisible;
         } else if (std.mem.eql(u8, event, "theme")) {
             next.settings.theme = switch (current.settings.theme) {
                 .auto => .light,
                 .light => .dark,
                 .dark => .auto,
             };
+        } else if (std.mem.eql(u8, event, "font-decrease")) {
+            next.settings.fontSize = @max(settings.min_font_size, current.settings.fontSize - settings.font_size_step);
+        } else if (std.mem.eql(u8, event, "font-increase")) {
+            next.settings.fontSize = @min(settings.max_font_size, current.settings.fontSize + settings.font_size_step);
         } else if (std.mem.eql(u8, event, "wrap")) {
             next.settings.codeWrap = !current.settings.codeWrap;
         } else if (std.mem.eql(u8, event, "toc")) {

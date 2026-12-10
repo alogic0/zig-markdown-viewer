@@ -124,6 +124,7 @@
         <button id="zig-md-scroll-top" type="button" aria-label="Scroll to top">↑</button>
       </div>`;
     document.body.append(shell);
+    globalThis.ZigBrowser.installFontSizeControls(shell, app, transition);
 
     headingPicker = globalThis.ZigHeadingPicker.create({
       getHeadings() {
@@ -505,7 +506,6 @@
       }
     }
     transition('settings', state.settings);
-    if (changes.tocVisible) state.tocOpen = state.settings.tocVisible;
     if (changes.enabled?.newValue === false) {
       restoreRawDocument();
       return;

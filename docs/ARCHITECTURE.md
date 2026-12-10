@@ -183,9 +183,11 @@ are limited to Plane 15 private-use scalars mapped by the packaged WOFF2 font.
 Standalone export runs the source through the same renderer and sanitizer. The browser supplies sanitized markup and loaded CSS/font bytes to the shared
 `src/app/standalone.zig` builder. The native tool uses the same assembly and TOC/code
 controls, while escaping raw HTML and validating URLs before assembly. One
-`standalone-runtime.js` asset supplies the exported-page interactions. The exported controls can toggle the contents sidebar and
-light/dark theme. Images remain resolved links; extension code and WebAssembly
-are not included in the exported page.
+`standalone-runtime.js` asset supplies the exported-page interactions. The exported
+controls toggle the contents sidebar, switch themes and adjust the reading font.
+The Markdown viewer, source viewer and standalone exports share the font buttons
+and their limits from the Zig presentation module. The exported page uses
+resolved image links and runs independently of the extension and WebAssembly.
 
 ## Local dependency development workflow
 

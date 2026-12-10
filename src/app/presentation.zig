@@ -1,4 +1,17 @@
 const std = @import("std");
+const settings = @import("settings.zig");
+
+fn fontButton(comptime action: []const u8, comptime label: []const u8, comptime step: i32, comptime limit: i32, comptime extra_path: []const u8) []const u8 {
+    return std.fmt.comptimePrint(
+        \\<button type="button" data-action="font-{s}" data-font-step="{d}" value="{d}" aria-label="{s}" title="{s}" hidden>
+        \\  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2 19 5.5-14L13 19M4 14h7M16 11h6{s}"/></svg>
+        \\</button>
+    , .{ action, step, limit, label, label, extra_path });
+}
+
+pub const font_size_controls = fontButton("decrease", "Decrease font size", -settings.font_size_step, settings.min_font_size, "") ++
+    fontButton("increase", "Increase font size", settings.font_size_step, settings.max_font_size, "M19 8v6");
+
 pub const Heading = struct { id: []const u8, label: []const u8, level: u8, raw: bool = false };
 pub const Input = struct { headings: []const Heading = &.{}, languages: []const []const u8 = &.{}, raw: ?[]const u8 = null };
 

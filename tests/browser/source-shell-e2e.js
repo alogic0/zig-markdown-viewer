@@ -60,6 +60,13 @@
     for (let attempt = 0; (await chrome.storage.local.get('fontSize')).fontSize !== 18 && attempt < 200; attempt++) await wait();
     assert((await chrome.storage.local.get('fontSize')).fontSize === 18, 'popup setting was not persisted');
     assert(popupDocument.getElementById('fontSize-output').textContent === '18px', 'popup output did not use validated setting');
+    const sourceText = document.querySelector('#zig-md-document code');
+    const originalSize = parseFloat(getComputedStyle(sourceText).fontSize);
+    document.querySelector('[data-action="font-increase"]').click();
+    for (let attempt = 0; size.value !== '20' && attempt < 200; attempt++) await wait();
+    assert(size.value === '20' && popupDocument.getElementById('fontSize-output').textContent === '20px',
+      'source toolbar did not update the popup font size');
+    assert(parseFloat(getComputedStyle(sourceText).fontSize) > originalSize, 'source text did not grow');
     const search = popupDocument.getElementById('recent-search');
     search.value = 'Concurrent 3';
     search.dispatchEvent(new popup.contentWindow.Event('input', { bubbles: true }));

@@ -107,6 +107,7 @@
     main.append(toolbar, content);
     shell.append(main);
     document.body.append(shell);
+    globalThis.ZigBrowser.installFontSizeControls(shell, app, transition);
   }
 
   function sourceButton(action, label, shapes) {

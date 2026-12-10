@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Add the cookbook's A− and A+ reading controls to Markdown, source files,
+  and standalone HTML. The extension remembers the size across documents.
+
 - Render Mermaid `classDiagram` fences with attributes, methods, inheritance,
   and labeled associations in the viewer, editor preview, and standalone HTML.
 
