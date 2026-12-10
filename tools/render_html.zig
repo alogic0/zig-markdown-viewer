@@ -287,16 +287,22 @@ fn writeEnhancedCodeBlocks(html: []const u8, writer: *std.Io.Writer) !void {
     var cursor: usize = 0;
     while (std.mem.indexOfPos(u8, html, cursor, "<pre")) |start| {
         const tag_end = std.mem.indexOfScalarPos(u8, html, start, '>') orelse break;
-        const close_start = std.mem.indexOfPos(u8, html, tag_end + 1, "</code></pre>") orelse break;
-        const end = close_start + "</code></pre>".len;
+        const close_start = std.mem.indexOfPos(u8, html, tag_end + 1, "</pre>") orelse break;
+        const end = close_start + "</pre>".len;
         try writer.writeAll(html[cursor..start]);
+        cursor = end;
+        const body = html[tag_end + 1 .. close_start];
+        const has_code = std.mem.startsWith(u8, body, "<code>") or std.mem.startsWith(u8, body, "<code ");
+        if (!has_code or !std.mem.endsWith(u8, body, "</code>")) {
+            try writer.writeAll(html[start..end]);
+            continue;
+        }
         try writer.writeAll("<div class=\"zig-md-code-block\">");
         try writer.writeAll(html[start..end]);
 
         const pre_tag = html[start .. tag_end + 1];
         try @import("app_core").presentation.controlsEscaped(writer, attributeValue(pre_tag, "data-language") orelse "");
         try writer.writeAll("</div>");
-        cursor = end;
     }
     try writer.writeAll(html[cursor..]);
 }
@@ -395,4 +401,24 @@ test "standalone visual math embeds its font" {
     defer std.testing.allocator.free(html);
     try std.testing.expect(std.mem.indexOf(u8, html, "data:font/woff2;base64,d09GMg") != null);
     try std.testing.expect(std.mem.indexOf(u8, html, font_url) == null);
+}
+
+test "native export keeps metadata separate from following code controls" {
+    const source = "---\ntitle: Cooking\n---\n\n# Preparation\n\n" ++
+        "~~~\nWarm the pan\n~~~\n\n~~~zig\nconst minutes = 30;\n~~~\n";
+    const document_html = try renderer.renderAllocOptions(std.testing.allocator, source, .{
+        .escape_raw_html = true,
+        .safe_urls = true,
+    });
+    defer std.testing.allocator.free(document_html);
+    const html = try buildStandaloneAlloc(std.testing.allocator, "Recipe", document_html, .{ .input_path = "Recipe.md" });
+    defer std.testing.allocator.free(html);
+
+    const wrapper = "<div class=\"zig-md-code-block\">";
+    const copy = "<button type=\"button\" class=\"zig-md-copy\">Copy</button>";
+    try std.testing.expect(std.mem.indexOf(u8, html, "<summary>Document metadata</summary><pre>\ntitle: Cooking\n</pre></details>\n<h1") != null);
+    try std.testing.expectEqual(@as(usize, 2), std.mem.count(u8, html, wrapper));
+    try std.testing.expect(std.mem.indexOf(u8, html, wrapper ++ "<pre><code>Warm the pan\n</code></pre>" ++ copy ++ "</div>") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, wrapper ++ "<pre data-language=\"zig\"><code class=\"language-zig\">") != null);
+    try std.testing.expect(std.mem.indexOf(u8, html, "</code></pre><span class=\"zig-md-language\">zig</span>" ++ copy ++ "</div>") != null);
 }

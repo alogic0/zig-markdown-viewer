@@ -72,6 +72,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- In native standalone HTML, keep a metadata disclosure separate from the
+  copy controls of code blocks later in the document.
+
 - Improve Chromium print pagination for code blocks and table rows in the
   viewer and standalone HTML, including long code samples and wide content.
 
