@@ -6,7 +6,7 @@ small Zig WebAssembly core.
 
 [![Zig Markdown Viewer showing a temperature equation, a Mermaid flowchart, highlighted Zig code, and a table of contents](docs/images/viewer-desktop.png)](docs/images/viewer-desktop.png)
 
-[Phone view](docs/images/viewer-phone.png) · [Example Markdown](docs/examples/moving-average.md)
+[Phone view](docs/images/viewer-phone.png) · [12-second demo](docs/images/reader-demo.mp4) · [Example Markdown](docs/examples/moving-average.md)
 
 On a Ryzen 7 7840HS, version 0.24.3 rendered a 5 MB prose fixture in **145 ms**
 in Node. Chromium rendered and validated the same document in **239 ms** before
