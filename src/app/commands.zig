@@ -24,6 +24,7 @@ const Binding = struct {
     search_open: bool = false,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "h", .command = "heading.open", .alt = true, .shift = true },
     .{ .key = "z", .command = "editor.undo", .context = .source, .primary = true },
     .{ .key = "z", .command = "editor.redo", .context = .source, .primary = true, .shift = true },
     .{ .key = "y", .command = "editor.redo", .context = .source, .primary = true },
@@ -67,6 +68,8 @@ pub fn resolve(input: Input) Result {
 }
 
 test "commands preserve native input and resolve focused contexts" {
+    try std.testing.expectEqualStrings("heading.open", resolve(.{ .key = "H", .alt = true, .shift = true }).command.?);
+    try std.testing.expect(resolve(.{ .key = "H", .alt = true, .shift = true, .altGraph = true }).command == null);
     try std.testing.expectEqualStrings("file.save", resolve(.{ .key = "s", .primary = true, .context = .source }).command.?);
     try std.testing.expect(resolve(.{ .key = "s", .primary = true }).command == null);
     try std.testing.expect(resolve(.{ .key = "f", .primary = true, .altGraph = true }).command == null);

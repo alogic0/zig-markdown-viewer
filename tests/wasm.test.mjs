@@ -42,6 +42,29 @@ test('frontmatter preserves body heading offsets and the original editable docum
   assert.deepEqual(browserRenderer.headings, []);
 });
 
+test('editor outline uses parsed Markdown and normalized UTF-16 source offsets', () => {
+  const lines = ['---', 'title: Example', '# Metadata', '---', '', '😀 text', '', '# Same', '',
+    '~~~md', '# Code', '~~~', '', '###### Same', '', 'Second **section**', '------------------', '', '> ### Quoted'];
+  const raw = lines.join('\r\n'), editable = lines.join('\n');
+  browserRenderer.documentAction(1, raw);
+  try {
+    const headings = browserRenderer.editorHeadings();
+    assert.deepEqual(headings.map(h => [h.id, h.label, h.level]), [
+      ['same', 'Same', 1], ['same-2', 'Same', 6], ['second-section', 'Second section', 2], ['quoted', 'Quoted', 3],
+    ]);
+    for (const [index, prefix] of ['# Same', '###### Same', 'Second **section**', '### Quoted'].entries()) {
+      const offset = editable.indexOf(prefix);
+      assert.equal(headings[index].offset, offset);
+      assert.equal(headings[index].start, Buffer.byteLength(editable.slice(0, offset)));
+    }
+    assert.equal(browserRenderer.editorFileSource(), raw);
+    browserRenderer.setEditorSource('No headings here', 0, 0);
+    assert.deepEqual(browserRenderer.editorHeadings(), []);
+  } finally {
+    browserRenderer.releaseEditor();
+  }
+});
+
 test('GitHub alerts keep the label and formatted body in rendered and editor views', () => {
   for (const label of ['Note', 'Tip', 'Important', 'Warning', 'Caution']) {
     const marker = '[!' + label.toUpperCase() + ']';
@@ -170,6 +193,7 @@ test('exports the browser ABI', () => {
     'editorSelectionStart',
     'editorSelectionEnd',
     'editorSearch',
+    'editorHeadings',
     'editorSearchMatchCount',
     'editorSearchMatchStart',
     'editorSearchMatchEnd',

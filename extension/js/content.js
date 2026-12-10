@@ -5,6 +5,8 @@
   if (document.contentType === 'text/html' || document.contentType === 'application/xhtml+xml') return;
 
   let app;
+  let headingPicker;
+  const allHeadingLevels = 'h1,h2,h3,h4,h5,h6';
   let DEFAULTS = {};
   const mobileToc = window.matchMedia('(max-width: 680px)');
 
@@ -98,6 +100,9 @@
             <button type="button" data-action="toc" title="Toggle table of contents" aria-label="Toggle table of contents">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
+            <button type="button" data-action="headings" title="Go to heading (Alt+Shift+H)" aria-label="Go to heading" aria-keyshortcuts="Alt+Shift+H">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 9h6M7 12h4"/></svg>
+            </button>
             <button type="button" data-action="raw" title="Toggle rendered and raw Markdown" aria-label="Toggle rendered and raw Markdown">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg>
             </button>
@@ -120,6 +125,27 @@
       </div>`;
     document.body.append(shell);
 
+    headingPicker = globalThis.ZigHeadingPicker.create({
+      getHeadings() {
+        const content = state.rawMode ? sanitize(state.renderer.render(state.source)) : shell.querySelector('#zig-md-document');
+        return headingSnapshot(content, allHeadingLevels).map((heading, ordinal) => ({ ...heading, ordinal }));
+      },
+      onChoose(heading) {
+        if (state.rawMode) {
+          transition('raw');
+          renderCurrent();
+        }
+        const target = shell.querySelector('#zig-md-document').querySelectorAll(allHeadingLevels)[heading.ordinal];
+        if (!target) return;
+        closeMobileToc();
+        if (target.id && document.getElementById(target.id) === target) location.hash = encodeURIComponent(target.id);
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+      },
+    });
+    shell.querySelector('[data-action="headings"]').addEventListener('click', () => headingPicker.open());
+    document.addEventListener('keydown', handleHeadingShortcut);
     shell.querySelector('[data-action="toc"]').addEventListener('click', () => {
       transition('toc');
       applySettings();
@@ -139,6 +165,19 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     window.addEventListener('scroll', updateScrollState, { passive: true });
+  }
+
+  function handleHeadingShortcut(event) {
+    if (event.defaultPrevented || !event.altKey || !event.shiftKey) return;
+    const result = app.command({
+      key: event.key, primary: event.ctrlKey || event.metaKey, alt: event.altKey, shift: event.shiftKey,
+      composing: event.isComposing, altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
+      dialogOpen: !!document.querySelector('dialog:modal'),
+    });
+    if (result.command === 'heading.open' && result.consume) {
+      event.preventDefault();
+      headingPicker.open();
+    }
   }
 
   function openEditor() {
@@ -168,6 +207,7 @@
   function renderCurrent() {
     const content = document.querySelector('#zig-md-document');
     if (!content) return;
+    headingPicker?.close();
     content.replaceChildren();
 
     if (state.rawMode) {
@@ -205,13 +245,20 @@
     };
   }
 
-  function headingSnapshot(content) {
-    const metadata = new Map((state.renderer.headings || []).map(heading => [heading.id, heading]));
-    return [...content.querySelectorAll('h1,h2,h3')].map(heading => {
+  function headingSnapshot(content, levels = 'h1,h2,h3') {
+    const metadata = new Map();
+    for (const record of state.renderer.headings || []) {
+      metadata.set(record.id, metadata.has(record.id) ? null : record);
+    }
+    return [...content.querySelectorAll(levels)].map(heading => {
       const record = metadata.get(heading.id);
-      // Raw HTML headings have no parser metadata. Observe their browser text.
-      return record && heading.querySelector('.zig-md-heading-anchor') ? record : {
-        id: heading.id, level: Number(heading.tagName.slice(1)), label: heading.textContent, raw: true,
+      const anchor = heading.firstElementChild;
+      const generated = anchor?.matches('a.zig-md-heading-anchor') && heading.firstChild === anchor;
+      // Use the visible heading when raw HTML or colliding IDs have no unique parser record.
+      return record && generated ? record : {
+        id: heading.id, level: Number(heading.tagName.slice(1)),
+        label: generated ? heading.textContent.slice(anchor.textContent.length) : heading.textContent,
+        raw: !generated,
       };
     });
   }
@@ -389,6 +436,9 @@
 
   function restoreRawDocument() {
     app?.invalidate();
+    document.removeEventListener('keydown', handleHeadingShortcut);
+    headingPicker?.close();
+    headingPicker = null;
     if (!document.querySelector('#zig-md-shell')) return;
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     if (state.scrollFrame !== null) cancelAnimationFrame(state.scrollFrame);

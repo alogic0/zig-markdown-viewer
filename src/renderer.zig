@@ -319,6 +319,32 @@ export fn editorLineForOffset(offset_utf16: u32) u32 {
     return @intCast(editor_state.index.lineForUtf16(offset_utf16));
 }
 
+/// Ordered Markdown headings for the current, newline-normalized editor source.
+export fn editorHeadings() u32 {
+    releaseOutput();
+    last_error = .none;
+    output = editorHeadingsAlloc(allocator, &editor_state) catch |err| {
+        last_error = switch (err) {
+            error.OutOfMemory => .out_of_memory,
+            error.ParseFailed => .parse,
+            else => .render,
+        };
+        return 0;
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+
+fn editorHeadingsAlloc(gpa: std.mem.Allocator, state: *const editor.State) ![]u8 {
+    var document = try parseMarkdown(gpa, state.source);
+    defer document.deinit(gpa);
+    var headings = try HeadingIndex.init(gpa, document);
+    defer headings.deinit();
+    var metadata: std.Io.Writer.Allocating = .init(gpa);
+    errdefer metadata.deinit();
+    try writeHeadingMetadata(document, headings, &metadata.writer, state);
+    return metadata.toOwnedSlice();
+}
+
 export fn editorInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32) u32 {
     last_error = .none;
     if (length > input.len) {
@@ -499,17 +525,20 @@ pub fn renderAllocOptions(
     );
 }
 
+fn parseMarkdown(gpa: std.mem.Allocator, source: []const u8) RenderError!markdown.Document {
+    var parser = markdown.Parser.init(gpa) catch return error.OutOfMemory;
+    defer parser.deinit();
+    parser.feedWithOptions(source, .{ .frontmatter = true, .alerts = true }) catch return error.ParseFailed;
+    return parser.endInput() catch error.ParseFailed;
+}
+
 fn renderAllocWithMathSession(
     gpa: std.mem.Allocator,
     source: []const u8,
     options: RenderOptions,
     math_session: ?*const math.MacroSession,
 ) RenderError![]u8 {
-    var parser = markdown.Parser.init(gpa) catch return error.OutOfMemory;
-    defer parser.deinit();
-    parser.feedWithOptions(source, .{ .frontmatter = true, .alerts = true }) catch return error.ParseFailed;
-
-    var document = parser.endInput() catch return error.ParseFailed;
+    var document = try parseMarkdown(gpa, source);
     defer document.deinit(gpa);
 
     const collected_settings = collectDocumentSettings(document);
@@ -586,12 +615,12 @@ fn renderAllocWithMathSession(
     const renderer: Renderer = .{ .context = &context, .renderFn = renderNode };
     renderer.render(document, &writer.writer) catch return error.RenderFailed;
     if (options.heading_metadata) |metadata| {
-        writeHeadingMetadata(document, headings, metadata) catch return error.RenderFailed;
+        writeHeadingMetadata(document, headings, metadata, null) catch return error.RenderFailed;
     }
     return writer.toOwnedSlice() catch return error.OutOfMemory;
 }
 
-fn writeHeadingMetadata(document: markdown.Document, headings: HeadingIndex, out: *std.Io.Writer) !void {
+fn writeHeadingMetadata(document: markdown.Document, headings: HeadingIndex, out: *std.Io.Writer, editor_document: ?*const editor.State) !void {
     try out.writeByte('[');
     var first = true;
     for (0..document.nodeCount()) |ordinal| {
@@ -606,7 +635,8 @@ fn writeHeadingMetadata(document: markdown.Document, headings: HeadingIndex, out
             .level = view.data.heading.level,
             .start = view.span.start,
             .end = view.span.end,
-        }, .{}, out);
+            .offset = if (editor_document) |state| state.index.utf16ForByte(state.source, view.span.start) else null,
+        }, .{ .emit_null_optional_fields = false }, out);
     }
     try out.writeByte(']');
 }

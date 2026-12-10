@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.24.3.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.25.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -163,6 +163,11 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - safe handling of raw HTML before DOM insertion
 - relative link and image resolution
 - automatic heading anchors and responsive table of contents
+- **Go to heading** in the viewer and Markdown editor. Press **Alt+Shift+H**
+  or use the toolbar button, type part of a heading, and choose with the arrow
+  keys and Enter. Escape returns to where you were. Choosing a heading in raw
+  view shows it in the rendered document. In the editor, it moves the caret in
+  the current source, including unsaved changes.
 - light, dark, and system themes
 - raw/rendered toggle, touch-accessible code-copy buttons, and scroll-to-top
 - print or save as PDF from Chromium. Code and tables can span pages in both

@@ -53,7 +53,7 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 
 | Opportunity | Next decision or deliverable |
 | --- | --- |
-| Keyboard navigation | Start with heading search using the existing heading index. Reuse the popup's recent-file filtering when adding recent documents. Coordinate with the existing editor palette proposal for `Primary+Shift+P`. Verify keyboard selection, Escape, focus restoration, and duplicate heading labels. [Editor keybindings plan](EDITOR_KEYBINDINGS_PLAN.md) |
+| Keyboard navigation | Heading search shipped in 0.25.0 for the viewer and Markdown editor. A later command palette can reuse the popup's recent-file filtering. [Editor keybindings plan](EDITOR_KEYBINDINGS_PLAN.md) |
 | More Mermaid diagrams | Choose one of `classDiagram`, `stateDiagram-v2`, or `erDiagram` using real document examples. Implement and test that subset in the independent `zig-mermaid-viewer` repository. Integrate its pin and verify source fallback, SVG policy, and standalone output with `./build.sh chromium-diagrams-e2e`. [Mermaid adoption](MERMAID_ADOPTION.md) |
 | Additional exports | Qualify browser Save as PDF in slice 5. Collect examples that need markup-free text or editable DOCX. Use those examples to decide which format to add and how it should represent links, tables, math, and diagrams. |
 | Community launch | After the screenshot and measurements are ready, prepare a short demo and a reproducible example for Ziggit, r/Zig, or Show HN. Link to installation instructions and describe the supported Markdown and diagram subsets. Choose the venue when preparing the release. |

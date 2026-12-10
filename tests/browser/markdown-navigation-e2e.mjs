@@ -30,6 +30,9 @@ const server = createServer((req, res) => {
     }).end(site);
   } else if (path === '/unicode.md') {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('# Café — 東京\r\n\r\nUnlabelled UTF-8.');
+  } else if (path === '/headings.md') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
+      .end('---\ntitle: Metadata\n---\n\n# Guide\n\n## Café\n\n#### Café\n\n###### Details\n\n~~~text\n# Example only\n~~~');
   } else if (path === '/data.md') {
     res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"message":"raw data"}');
   } else {
@@ -40,7 +43,7 @@ const server = createServer((req, res) => {
   }
 });
 
-async function evaluate(target, expression) {
+async function command(target, method, params) {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await once(socket, 'open', { signal: AbortSignal.timeout(5000) });
   try {
@@ -50,13 +53,24 @@ async function evaluate(target, expression) {
         if (message.id === 1) resolve(message);
       });
       socket.addEventListener('close', () => reject(Error('DevTools connection closed')));
-      AbortSignal.timeout(5000).addEventListener('abort', () => reject(Error('DevTools evaluation timed out in ' + target.url + ' for ' + expression)));
+      AbortSignal.timeout(5000).addEventListener('abort', () => reject(Error('DevTools timed out in ' + target.url + ' for ' + method)));
     });
-    socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
+    socket.send(JSON.stringify({ id: 1, method, params }));
     const { result, error } = await reply;
     if (error || result.exceptionDetails) throw Error(JSON.stringify(error || result.exceptionDetails));
-    return result.result.value;
+    return result;
   } finally { socket.close(); }
+}
+
+async function evaluate(target, expression) {
+  const reply = await command(target, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  return reply.result.value;
+}
+
+async function press(tab, key, code, windowsVirtualKeyCode, modifiers = 0) {
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await command(tab, 'Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode, modifiers });
+  }
 }
 
 async function waitFor(target, expression) {
@@ -87,6 +101,33 @@ async function targets() {
 }
 
 const isWorker = target => target.type === 'service_worker' && target.url.endsWith('/js/background.js');
+
+async function checkHeadingNavigation() {
+  const tab = await open('/headings.md');
+  const dialog = 'document.querySelector("dialog.zig-md-heading-picker[open]")';
+  const button = 'document.querySelector("[data-action=headings]")';
+  await waitFor(tab, 'document.querySelector("#zig-md-document h6") !== null');
+  await press(tab, 'H', 'KeyH', 72, 1 | 8); // Alt + Shift
+  await waitFor(tab, dialog + '?.querySelector("[role=combobox]") === document.activeElement');
+  assert.equal(await evaluate(tab, dialog + '.querySelectorAll("[role=option]").length'), 4);
+  await command(tab, 'Input.insertText', { text: 'cafe' });
+  await waitFor(tab, dialog + '.querySelectorAll("[role=option]").length === 2');
+  await press(tab, 'ArrowDown', 'ArrowDown', 40);
+  await press(tab, 'Enter', 'Enter', 13);
+  await waitFor(tab, 'document.activeElement === document.querySelector("#zig-md-document h4")');
+  assert.equal(await evaluate(tab, 'location.hash'), '#cafe-2');
+
+  await evaluate(tab, 'document.querySelector("[data-action=raw]").click()');
+  await evaluate(tab, button + '.focus(); ' + button + '.click()');
+  await press(tab, 'Escape', 'Escape', 27);
+  await waitFor(tab, '!(' + dialog + ') && document.activeElement === ' + button);
+  assert.ok(await evaluate(tab, '!!document.querySelector(".zig-md-raw")'));
+  await evaluate(tab, button + '.click()');
+  await command(tab, 'Input.insertText', { text: 'Details' });
+  await press(tab, 'Enter', 'Enter', 13);
+  await waitFor(tab, 'document.activeElement === document.querySelector("#zig-md-document h6")');
+  assert.equal(await evaluate(tab, 'location.hash'), '#details');
+}
 
 async function checkFileAccess(worker) {
   const base = new URL(worker.url);
@@ -154,6 +195,7 @@ async function checkFileAccess(worker) {
 let worker;
 try {
   await checkFileAccess((await targets()).find(isWorker));
+  await checkHeadingNavigation();
   worker = (await targets()).find(isWorker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');

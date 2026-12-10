@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.24.3`
+This document contains the canonical copy and disclosures for the `0.25.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -18,8 +18,9 @@ Fast, local-first Markdown and source rendering powered by Zig and WebAssembly.
 
 Zig Markdown Viewer turns `.md`, `.markdown`, `.mkd`, and `.mdx` documents into
 readable pages directly in Chrome. It also displays supported local source-code
-files with native syntax highlighting. It includes a responsive table of
-contents, light and dark themes,
+files with native syntax highlighting. Use **Go to heading** to search the
+current Markdown document in the viewer or editor. Other features include a
+responsive table of contents, light and dark themes,
 raw source view, local inline and display math rendering with document-local
 macros, printing, code-copy controls, optional auto-refresh, raw source
 download, and one-click standalone Markdown HTML export.

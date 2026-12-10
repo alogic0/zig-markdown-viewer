@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zig Markdown Viewer",
   "short_name": "Zig MD",
-  "version": "0.24.3",
+  "version": "0.25.0",
   "description": "Fast, local-first Markdown and source rendering powered by Zig and WebAssembly.",
   "icons": {
     "16": "icons/icon16.png",
@@ -75,7 +75,7 @@
         "file://*/*.MKD?*",
         "file://*/*.MDX?*"
       ],
-      "js": ["js/app.js", "js/browser.js", "js/standalone.js", "js/wasm.js", "js/mathml-policy.js", "js/html-math-policy.js", "js/sanitizer.js", "js/content.js"],
+      "js": ["js/app.js", "js/browser.js", "js/standalone.js", "js/wasm.js", "js/mathml-policy.js", "js/html-math-policy.js", "js/sanitizer.js", "js/heading-picker.js", "js/content.js"],
       "run_at": "document_end"
     },
     {

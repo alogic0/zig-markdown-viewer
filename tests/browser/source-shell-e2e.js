@@ -105,6 +105,9 @@
     const source = ed.querySelector('#zig-editor-source');
     assert(source.value.includes('<title>Browser HTML Fixture</title>'), 'editor did not fetch original HTML source');
     assert(ed.querySelector('#source-heading').textContent === 'HTML', 'editor remained in Markdown mode');
+    assert(ed.querySelector('#find-heading').hidden && source.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'H', altKey: true, shiftKey: true, bubbles: true, cancelable: true,
+    })), 'HTML editor consumed the Markdown heading shortcut');
     assert(ed.querySelector('.language-html')?.textContent === source.value, 'HTML highlighting changed source');
     assert(ed.querySelector('#save-file').hidden, 'initial HTML Save button should be hidden');
     let htmlPreview = ed.querySelector('#zig-html-preview');

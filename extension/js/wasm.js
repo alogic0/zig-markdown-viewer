@@ -100,6 +100,9 @@
     renderEditor(sourceView = false, language = 'markdown') {
       return this.renderBytes(new Uint8Array(), () => this.exports.editorRender(sourceView ? (language === 'html' ? 3 : 2) : 1));
     }
+    editorHeadings() {
+      return JSON.parse(this.renderBytes(new Uint8Array(), () => this.exports.editorHeadings()));
+    }
 
     moveEditor(command) {
       const bytes = this.encoder.encode(command);

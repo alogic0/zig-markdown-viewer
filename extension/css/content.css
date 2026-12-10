@@ -628,6 +628,74 @@ body.zig-md-page {
 .zig-md-notification.is-visible { opacity: 1; transform: translateY(0); }
 .zig-md-notification.is-error { border-color: #d1242f; color: #d1242f; }
 
+.zig-md-heading-picker {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: min(12vh, 5rem) auto auto;
+  padding: 1rem;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 12px;
+  background: var(--zig-md-surface-raised);
+  color: var(--zig-md-text);
+  box-shadow: var(--zig-md-shadow);
+  font: 15px/1.4 var(--zig-md-sans);
+}
+
+.zig-md-heading-picker::backdrop { background: rgb(15 23 42 / 40%); }
+.zig-md-heading-picker header, .zig-md-heading-picker [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.zig-md-heading-picker label { font-weight: 650; }
+.zig-md-heading-picker button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--zig-md-muted);
+  background: var(--zig-md-surface);
+  font: 20px/1 var(--zig-md-sans);
+  cursor: pointer;
+}
+.zig-md-heading-picker input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.65rem 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 7px;
+  background: var(--zig-md-bg);
+  color: var(--zig-md-text);
+  font: inherit;
+}
+.zig-md-heading-picker :focus-visible { outline: 2px solid var(--zig-md-accent); }
+.zig-md-heading-picker [role='listbox'] {
+  max-height: min(42dvh, 21rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.zig-md-heading-picker [role='option'] {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.zig-md-heading-picker [role='option']:hover { background: var(--zig-md-surface); }
+.zig-md-heading-picker [aria-selected='true'] {
+  color: var(--zig-md-accent);
+  background: var(--zig-md-accent-soft);
+  box-shadow: inset 2px 0 0 var(--zig-md-accent);
+}
+.zig-md-heading-picker small { flex-shrink: 0; }
+.zig-md-heading-picker [role='status'] { margin: 0.5rem 0 0; color: var(--zig-md-muted); font-size: 0.85em; }
+
+@media (forced-colors: active) {
+  .zig-md-heading-picker [aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
 @media (min-width: 1100px) {
   #zig-md-toolbar {
     position: fixed;
@@ -665,6 +733,8 @@ body.zig-md-page {
 }
 
 @media print {
+  .zig-md-heading-picker,
+  .zig-md-heading-picker::backdrop,
   #zig-md-toolbar,
   #zig-md-toc,
   #zig-md-scroll-top,

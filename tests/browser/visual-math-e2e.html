@@ -83,6 +83,7 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
   <script src="js/sanitizer.js"></script>
 </head>
 <body><pre>loading visual math fixture</pre>
+  <script src="js/heading-picker.js"></script>
   <script src="js/content.js"></script>
   <script>
     'use strict';
@@ -99,6 +100,41 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       }
     }
 
+    function checkHeadingPicker() {
+      const trigger = document.querySelector('[data-action=toc]');
+      trigger.focus();
+      let headings = [];
+      let chosen;
+      const picker = ZigHeadingPicker.create({ getHeadings: () => headings, onChoose: heading => { chosen = heading; } });
+      picker.open();
+      const dialog = () => document.querySelector('.zig-md-heading-picker');
+      invariant(dialog().querySelector('[role=status]').textContent.includes('no headings'), 'empty outline message missing');
+      picker.close();
+      invariant(document.activeElement === trigger && !dialog(), 'closing the picker lost the trigger');
+
+      headings = [
+        { level: 1, label: 'Setup', id: 'setup' },
+        { level: 2, label: 'Café', id: 'first' },
+        { level: 1, label: 'Usage', id: 'usage' },
+        { level: 2, label: 'Cafe\u0301', id: 'second' },
+      ];
+      picker.open();
+      const input = dialog().querySelector('input');
+      const filter = value => { input.value = value; input.dispatchEvent(new Event('input')); };
+      filter('absent');
+      invariant(!dialog().querySelector('[role=option]') && !input.hasAttribute('aria-activedescendant') &&
+        dialog().querySelector('[role=status]').textContent.includes('No matching'), 'empty filter retained an active heading');
+      filter('CAFE');
+      const options = dialog().querySelectorAll('[role=option]');
+      invariant(options.length === 2 && options[0].textContent.includes('Section 1.1') &&
+        options[1].textContent.includes('Section 2.1'), 'duplicate headings lack distinct section numbers');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      invariant(input.getAttribute('aria-activedescendant') === options[1].id &&
+        options[1].getAttribute('aria-selected') === 'true', 'keyboard selection did not reach the second option');
+      options[1].querySelector('small').click();
+      invariant(chosen === headings[3] && !dialog(), 'pointer activation did not return the original heading');
+    }
+
     async function runVisualMathAssertions() {
       document.title = 'Zig math E2E RUNNING: render';
       await waitFor(
@@ -107,6 +143,7 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       );
 
       const documentRoot = document.querySelector('#zig-md-document');
+      checkHeadingPicker();
       const disclosure = documentRoot.querySelector('details.zig-md-frontmatter');
       invariant(disclosure && !disclosure.open, 'metadata should initially be collapsed');
       disclosure.querySelector('summary').click();

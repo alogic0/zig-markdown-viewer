@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Search document headings with **Go to heading** or **Alt+Shift+H** in the
+  viewer and Markdown editor, including headings outside the sidebar's first three levels.
+
 - Render the five GitHub alert types with visible labels and formatted bodies
   in the viewer, editor preview, and exported documents.
 

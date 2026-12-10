@@ -121,6 +121,30 @@
     );
     assert(!source.readOnly, 'source entered navigation mode after Escape');
 
+    const beforeJump = source.value;
+    source.value = '😀\n\n# Same\n\n~~~md\n# Not a heading\n~~~\n\n###### Same';
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    source.focus();
+    const shortcut = { key: 'H', altKey: true, shiftKey: true, bubbles: true, cancelable: true };
+    assert(source.dispatchEvent(new KeyboardEvent('keydown', { ...shortcut, isComposing: true })),
+      'heading shortcut consumed a composition key');
+    assert(!source.dispatchEvent(new KeyboardEvent('keydown', shortcut)), 'editor did not consume its heading shortcut');
+    const picker = document.querySelector('dialog.zig-md-heading-picker[open]');
+    assert(picker, 'heading picker did not open with hidden preview');
+    const choices = picker.querySelectorAll('[role=option]');
+    assert(choices.length === 2 && [...choices].every(choice => choice.textContent.includes('Same')),
+      'picker did not reflect the unsaved parsed headings');
+    choices[1].click();
+    const secondOffset = source.value.indexOf('###### Same');
+    assert(document.activeElement === source && source.selectionStart === secondOffset &&
+      source.selectionEnd === secondOffset, 'editor did not focus the selected duplicate heading');
+    const headingButton = document.querySelector('#find-heading');
+    headingButton.focus();
+    headingButton.click();
+    const reopened = document.querySelector('dialog.zig-md-heading-picker[open]');
+    reopened.dispatchEvent(new Event('cancel', { cancelable: true }));
+    assert(!reopened.open && document.activeElement === headingButton, 'cancelling heading search lost toolbar focus');
+    source.value = beforeJump;
     source.value += '\nPreviewToggleTarget\n';
     source.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(180);

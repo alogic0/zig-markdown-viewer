@@ -11,6 +11,7 @@
   let htmlPreview = document.querySelector('#zig-html-preview');
   const previewScriptToggle = document.querySelector('#toggle-preview-js');
   const previewToggle = document.querySelector('#toggle-preview');
+  const headingButton = document.querySelector('#find-heading');
   const searchBar = document.querySelector('#editor-search');
   const searchQuery = document.querySelector('#editor-search-query');
   const searchStatus = document.querySelector('#editor-search-status');
@@ -61,6 +62,24 @@
   function fileName(url) { return sourceInfo(url).fileName; }
 
   const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
+  const headingPicker = globalThis.ZigHeadingPicker.create({
+    getHeadings: () => state.renderer.editorHeadings(),
+    onChoose(heading) {
+      state.renderer.setEditorSelection(heading.offset, heading.offset);
+      sourceInput.focus({ preventScroll: true });
+      selectSourceRange({ start: heading.offset, end: heading.offset });
+      sourceInput.scrollLeft = 0;
+      syncSourceScroll();
+    },
+  });
+
+  function openHeadingSearch() {
+    try {
+      headingPicker.open();
+    } catch (error) {
+      notify(`Unable to find headings: ${error.message}`, true);
+    }
+  }
 
   function fetchSource(url) {
     return globalThis.ZigBrowser.send({ action: 'fetchSource', url: url });
@@ -472,6 +491,7 @@
 
   function updateLanguage(name) {
     state.language = state.app.ui('file', { name, fallback: 'Untitled.md' }).language;
+    headingButton.hidden = state.language !== 'markdown';
     const label = state.language === 'html' ? 'HTML' : 'Markdown';
     document.querySelector('#source-heading').textContent = label;
     sourceInput.setAttribute('aria-label', `${label} source`);
@@ -655,11 +675,11 @@
       : active === replaceQuery ? 'replacement' : active === sourceInput ? 'source' : 'page';
     const result = state.app.command({
       key: event.key, primary: event.ctrlKey || event.metaKey,
-      alt: event.altKey, shift: event.shiftKey, composing: event.isComposing,
+      alt: event.altKey, shift: event.shiftKey, composing: state.composing || event.isComposing,
       altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
       dialogOpen: !!document.querySelector('dialog[open]'), searchOpen: state.searchOpen, context,
     });
-    if (!result.consume) return;
+    if (!result.consume || (result.command === 'heading.open' && headingButton.hidden)) return;
     event.preventDefault();
     event.stopPropagation();
     switch (result.command) {
@@ -669,6 +689,7 @@
       case 'file.save': save(); break;
       case 'file.saveAs': saveAs(); break;
       case 'search.open': openSearch(); break;
+      case 'heading.open': openHeadingSearch(); break;
       case 'search.openReplace': openSearch(true); break;
       case 'search.close': closeSearch(); break;
       case 'search.next': moveSearch(false); break;
@@ -748,6 +769,7 @@
       chooseFileToOpen();
     });
     previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
+    headingButton.addEventListener('click', openHeadingSearch);
     previewScriptToggle.addEventListener('click', () => {
       state.previewScripts = state.app.transition('previewScripts', !state.previewScripts).previewScripts;
       updatePreviewScriptToggle();

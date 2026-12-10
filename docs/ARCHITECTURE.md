@@ -118,6 +118,12 @@ byte spans. JavaScript decodes the result before `releaseSource`; output remains
 owned by the renderer until the next output operation or `releaseOutput`. The older
 `renderMarkdown` entry point remains compatible with existing scalar ABI consumers.
 
+The viewer opens heading search from the rendered document, including heading
+levels four through six and headings supplied as raw HTML. The Markdown editor
+requests `editorHeadings` on demand. It parses the current source with the same
+heading rules and maps each source position to the textarea's UTF-16 offset.
+The picker therefore works while live preview is hidden.
+
 Editor search returns one `editorSearchSnapshot`: six little-endian u32 fields
 (version, count, active index, truncation flag, selection start, selection end),
 then count UTF-16 start/end u32 pairs. `0xffffffff` means no active match. Source,

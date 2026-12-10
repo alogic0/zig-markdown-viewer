@@ -17,7 +17,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   const contentScript = read('extension/js/content.js');
   const background = read('extension/js/background.js');
 
-  assert.match(manifest, /"js\/sanitizer\.js", "js\/content\.js"/);
+  assert.match(manifest, /"js\/sanitizer\.js", "js\/heading-picker\.js", "js\/content\.js"/);
   assert.match(editor, /<textarea id="zig-editor-source"/);
   assert.match(editor, /id="zig-editor-highlight" aria-hidden="true"/);
   assert.match(editor, /id="zig-editor-line-numbers" aria-hidden="true"/);
@@ -47,6 +47,7 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', () => 
   assert.match(editor, /id="editor-replace-query"[^>]*placeholder="Replace \(\$1, \$2, …\)"/);
   assert.match(editor, /id="editor-replace-one"[^>]*>Replace</);
   assert.match(editor, /id="editor-replace-all"[^>]*>Replace All</);
+  assert.match(editor, /src="js\/heading-picker\.js"><\/script>\s*<script src="js\/editor\.js"/);
   assert.match(editor, /src="js\/sanitizer\.js"/);
   assert.doesNotMatch(editor, /editor-keymap/);
   assert.doesNotMatch(editor, /<script(?![^>]+src=)/);
