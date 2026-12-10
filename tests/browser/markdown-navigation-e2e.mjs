@@ -73,11 +73,12 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 const tabs = [];
 async function open(path) {
-  const url = new URL(path, origin).href;
-  const response = await fetch(debug + '/json/new?' + encodeURIComponent(url), { method: 'PUT' });
+  const url = new URL(path, origin);
+  const response = await fetch(debug + '/json/new?' + encodeURIComponent(url.href), { method: 'PUT' });
   const tab = await response.json();
   tabs.push(tab);
-  await waitFor(tab, 'location.href !== "about:blank" && document.readyState === "complete"');
+  const expected = url.origin === origin ? 'location.origin === ' + JSON.stringify(origin) : 'location.href === ' + JSON.stringify(url.href);
+  await waitFor(tab, expected + ' && document.readyState === "complete"');
   return tab;
 }
 
