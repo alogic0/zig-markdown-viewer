@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { access, copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+
+const [assets, wasm, outputDir] = process.argv.slice(2);
+const browserName = process.env.CHROME_EXE || ['google-chrome', 'chromium', 'chromium-browser']
+  .find(name => spawnSync(name, ['--version'], { stdio: 'ignore' }).status === 0);
+assert.ok(browserName, 'Install Chromium or set CHROME_EXE');
+assert.equal(spawnSync('pdftotext', ['-v'], { stdio: 'ignore' }).status, 0, 'Install Poppler pdftotext');
+
+const lines = Array.from({ length: 100 }, (_, i) => 'CodeLine' + String(i).padStart(3, '0'));
+const rows = Array.from({ length: 64 }, (_, i) => 'TableRow' + String(i).padStart(3, '0'));
+const shortLines = ['ShortStart', ...lines.slice(0, 10).map(line => 'Short' + line), 'ShortEnd'];
+const wideCode = 'CodeStart' + '0123456789'.repeat(25) + 'CodeEnd';
+const wideCell = 'CellStart' + '1234567890'.repeat(21) + 'CellEnd';
+const markdown = [
+  'FirstPage', '', '~~~', ...shortLines, '~~~', '',
+  '~~~', ...lines, wideCode, '~~~', '',
+  '| Record | Value |', '| --- | --- |',
+  ...rows.map(row => `| ${row} | This sample has a long description that wraps across lines. ${row}End |`),
+  `| Wide row | ${wideCell} |`, '',
+  '~~~mermaid', 'flowchart LR', '  A[DiagramStart] --> B[Second] --> C[Third] --> D[Fourth] --> E[Fifth] --> F[DiagramEnd]', '~~~', '',
+  '~~~math', '78901 + 2 = 78903', '~~~', '',
+].join('\n');
+
+function checkPdf(bytes) {
+  const result = spawnSync('pdftotext', ['-layout', '-', '-'], { input: bytes, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const pages = result.stdout.trimEnd().split('\f');
+  assert.ok(pages.every(page => page.trim()), 'PDF contains a blank page');
+  const pageOf = word => {
+    const index = pages.findIndex(page => page.split(/\s+/).includes(word));
+    assert.ok(index >= 0, 'Missing printed word: ' + word);
+    return index;
+  };
+  assert.ok(pageOf('ShortStart') > pageOf('FirstPage'), 'Short block did not move past the boundary');
+  for (const line of shortLines) assert.equal(pageOf(line), pageOf('ShortStart'), 'Short block was split');
+  assert.equal(pageOf(lines[0]), pageOf('ShortEnd'), 'Oversized block left the preceding page mostly empty');
+  for (const line of lines) pageOf(line);
+  assert.ok(pageOf(lines[0]) < pageOf(lines.at(-1)), 'Long code block did not span pages');
+  for (const row of rows) assert.equal(pageOf(row), pageOf(row + 'End'), 'Split row ' + row);
+  assert.ok(pageOf(rows[0]) < pageOf(rows.at(-1)), 'Table did not span pages');
+  const text = pages.join('').replace(/\s+/g, '');
+  for (const token of [wideCode, '78901+2=78903']) assert.ok(text.includes(token), 'Missing ' + token);
+  // PDF reading order can insert a first-column word into the wrapped cell.
+  assert.ok(text.replace('Widerow', '').includes(wideCell), 'Wide table cell was clipped');
+  assert.equal(pageOf('DiagramStart'), pageOf('DiagramEnd'), 'Diagram labels split across pages');
+  return pages.length;
+}
+
+async function waitFor(description, operation) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const result = await operation();
+    if (result) return result;
+    await delay(50);
+  }
+  throw Error('Timed out waiting for ' + description);
+}
+
+const temporary = await mkdtemp(join(tmpdir(), 'zig-markdown-print-'));
+const server = createServer((req, res) => {
+  if (req.url !== '/print.md') { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(markdown);
+});
+let browser, socket;
+try {
+  const extension = join(temporary, 'extension');
+  await cp(assets, extension, { recursive: true });
+  await copyFile(wasm, join(extension, 'renderer.wasm'));
+  await mkdir(outputDir, { recursive: true });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const profile = join(temporary, 'profile');
+  browser = spawn(browserName, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run',
+    '--disable-background-networking', '--disable-features=DisableLoadExtensionCommandLineSwitch,DisableDisableExtensionsExceptCommandLineSwitch',
+    '--disable-extensions-except=' + extension, '--load-extension=' + extension,
+    '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
+  const portFile = await waitFor('Chromium startup', async () => {
+    if (browser.exitCode !== null) throw Error('Chromium exited with status ' + browser.exitCode);
+    try { return await readFile(join(profile, 'DevToolsActivePort'), 'utf8'); }
+    catch (err) { if (err.code !== 'ENOENT') throw err; }
+  });
+  const [port, endpoint] = portFile.trim().split('\n');
+  socket = new WebSocket('ws://127.0.0.1:' + port + endpoint);
+  await once(socket, 'open', { signal: AbortSignal.timeout(5000) });
+
+  let sequence = 0;
+  function command(method, params = {}, sessionId) {
+    const id = ++sequence;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(Error('DevTools timed out: ' + method)), 15000);
+      socket.onmessage = event => {
+        const reply = JSON.parse(event.data);
+        if (reply.id !== id) return;
+        clearTimeout(timeout);
+        if (reply.error) reject(Error(JSON.stringify(reply.error)));
+        else resolve(reply.result);
+      };
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  }
+
+  await waitFor('extension service worker', async () =>
+    (await command('Target.getTargets')).targetInfos.some(t => t.type === 'service_worker' && t.url.endsWith('/js/background.js')));
+  await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: temporary });
+  const { targetId } = await command('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
+  const page = (method, params) => command(method, params, sessionId);
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await page('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    return result.value;
+  };
+  const exported = join(temporary, 'print.html');
+  const viewer = 'http://127.0.0.1:' + server.address().port + '/print.md';
+  for (const [name, url] of [['viewer', viewer], ['standalone', pathToFileURL(exported).href]]) {
+    await page('Page.navigate', { url });
+    await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-svg')`));
+    if (name === 'viewer') {
+      await evaluate("document.querySelector('[data-action=download]').click()");
+      await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));
+      await evaluate('document.querySelector(".zig-md-notification")?.remove()');
+    }
+    await page('Emulation.setEmulatedMedia', { media: 'print' });
+    // Leave less room on page one than the short code block needs.
+    await evaluate("document.querySelector('#zig-md-document > p').style.height = '8.15in'; document.fonts.ready.then(() => true)");
+    const { data } = await page('Page.printToPDF', { paperWidth: 8.5, paperHeight: 11,
+      marginTop: 0.5, marginBottom: 0.5, marginLeft: 0.5, marginRight: 0.5, displayHeaderFooter: false });
+    const path = resolve(outputDir, name + '.pdf');
+    const pdf = Buffer.from(data, 'base64');
+    await writeFile(path, pdf);
+    console.log(name + ' printed ' + checkPdf(pdf) + ' verified pages at ' + path);
+  }
+} finally {
+  socket?.close();
+  if (browser && browser.exitCode === null && browser.signalCode === null) {
+    const exited = once(browser, 'exit');
+    browser.kill('SIGTERM');
+    await exited;
+  }
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+  await rm(temporary, { recursive: true, maxRetries: 15, retryDelay: 100 });
+}

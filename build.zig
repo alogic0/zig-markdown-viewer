@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.24.0";
+const release_version = "0.24.1";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -169,6 +169,14 @@ pub fn build(b: *std.Build) void {
         "Verify Markdown response handling and local source navigation in Chromium",
     );
     chromium_source_e2e_step.dependOn(&run_chromium_source_e2e.step);
+
+    const run_print = b.addSystemCommand(&.{ "node", "--experimental-websocket" });
+    run_print.addFileArg(b.path("tests/browser/print-e2e.mjs"));
+    run_print.addDirectoryArg(extension_assets);
+    run_print.addFileArg(checked_renderer);
+    run_print.addArg("zig-out/print");
+    run_print.has_side_effects = true;
+    b.step("chromium-print-e2e", "Verify live and exported PDF pagination with Chromium and pdftotext").dependOn(&run_print.step);
 
     const run_chromium_editor_e2e = b.addSystemCommand(&.{"sh"});
     run_chromium_editor_e2e.addFileArg(b.path("tools/run_chromium_editor_e2e.sh"));

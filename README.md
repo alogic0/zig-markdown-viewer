@@ -46,7 +46,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.24.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.24.1.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -160,7 +160,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - relative link and image resolution
 - automatic heading anchors and responsive table of contents
 - light, dark, and system themes
-- raw/rendered toggle, print, touch-accessible code-copy buttons, scroll-to-top
+- raw/rendered toggle, touch-accessible code-copy buttons, and scroll-to-top
+- print or save as PDF from Chromium. Code and tables can span pages in both
+  the viewer and the standalone HTML export.
 - one-click standalone HTML export with embedded viewer CSS, Contents and theme controls
 - optional auto-refresh and a recent-document list
 - a Manifest V3 service worker and settings popup
@@ -264,6 +266,7 @@ node --check extension/js/wasm.js
 ./build.sh chromium-source-e2e
 ./build.sh chromium-editor-e2e
 ./build.sh chromium-diagrams-e2e
+./build.sh chromium-print-e2e
 ```
 
 The normal test step rebuilds the release-small renderer used by the Node test
@@ -325,6 +328,10 @@ navigation, literal and numbered-group substitution, and diagnostics.
 The `chromium-diagrams-e2e` step checks actual Wasm rendering and SVG sanitization,
 marker ownership, literal fallback, label geometry, themes, narrow scrolling and
 standalone export. It writes screenshots and a measurement report to `zig-out`.
+
+The `chromium-print-e2e` step prints the live viewer and its exported HTML to
+PDF and checks page breaks and visible content. It requires Chromium and
+Poppler's `pdftotext`. The PDFs are written under `zig-out/print/`.
 
 ## Provenance
 

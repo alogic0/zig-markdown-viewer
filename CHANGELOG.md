@@ -72,6 +72,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Improve Chromium print pagination for code blocks and table rows in the
+  viewer and standalone HTML, including long code samples and wide content.
+
 - Let the browser render HTML responses at Markdown URLs, including redirects
   and error pages. Viewer styles and recent history apply only to accepted documents.
 

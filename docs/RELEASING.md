@@ -34,6 +34,7 @@ zig fmt --check build.zig src tools
 ./build.sh chromium-source-e2e
 ./build.sh chromium-editor-e2e
 ./build.sh chromium-diagrams-e2e
+./build.sh chromium-print-e2e
 ./build.sh chromium-migration-benchmark
 node --test tests/app.test.cjs tests/editor.test.cjs
 node --test tests/wasm.test.mjs
@@ -57,11 +58,13 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.24.0.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.24.0.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.24.1.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.24.1.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
+The print check uses Poppler's `pdftotext` to inspect Chromium's PDFs from
+the viewer and the standalone export.
 Release builds package the checked-in files from `extension/icons`; they do not
 regenerate the logo. Run `./build.sh update-logo` only when intentionally
 changing the logo formula or colors, and review and commit the resulting icon

@@ -673,7 +673,25 @@ body.zig-md-page {
   #zig-md-shell.has-toc #zig-md-main { margin-left: 0; }
   #zig-md-document { max-width: none !important; padding: 0; }
   #zig-md-document .zig-md-alert { --alert-color: #333; color: #111; background: white; }
-  #zig-md-document .zig-math[display="block"] { break-inside: avoid; }
+  #zig-md-document pre { overflow: visible; }
+  #zig-md-document pre code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* With eight lines on each side of a break, samples under 16 lines stay
+       together and a longer listing can use the space left on the page. */
+    orphans: 8;
+    widows: 8;
+  }
+  #zig-md-document table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  #zig-md-document tr,
+  #zig-md-document .zig-math-display,
   .zig-diagram-container { break-inside: avoid; }
 }
 
