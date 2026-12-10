@@ -691,6 +691,7 @@ body.zig-md-page {
     overflow-wrap: anywhere;
   }
   #zig-md-document tr,
+  #zig-md-document .zig-math[display="block"],
   #zig-md-document .zig-math-display,
   .zig-diagram-container { break-inside: avoid; }
 }
