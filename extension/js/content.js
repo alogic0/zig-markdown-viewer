@@ -100,6 +100,9 @@
             <button type="button" data-action="toc" title="Toggle table of contents" aria-label="Toggle table of contents">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
+            <button type="button" data-action="recent" title="Open recent document (Alt+Shift+R)" aria-label="Open recent document" aria-keyshortcuts="Alt+Shift+R">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2"/></svg>
+            </button>
             <button type="button" data-action="headings" title="Go to heading (Alt+Shift+H)" aria-label="Go to heading" aria-keyshortcuts="Alt+Shift+H">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 9h6M7 12h4"/></svg>
             </button>
@@ -145,8 +148,9 @@
         target.scrollIntoView({ block: 'start' });
       },
     });
+    shell.querySelector('[data-action="recent"]').addEventListener('click', globalThis.ZigBrowser.openRecent);
     shell.querySelector('[data-action="headings"]').addEventListener('click', () => headingPicker.open());
-    document.addEventListener('keydown', handleHeadingShortcut);
+    document.addEventListener('keydown', handleNavigationShortcut);
     shell.querySelector('[data-action="toc"]').addEventListener('click', () => {
       transition('toc');
       applySettings();
@@ -168,16 +172,20 @@
     window.addEventListener('scroll', updateScrollState, { passive: true });
   }
 
-  function handleHeadingShortcut(event) {
+  function handleNavigationShortcut(event) {
     if (event.defaultPrevented || !event.altKey || !event.shiftKey) return;
     const result = app.command({
       key: event.key, primary: event.ctrlKey || event.metaKey, alt: event.altKey, shift: event.shiftKey,
       composing: event.isComposing, altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
       dialogOpen: !!document.querySelector('dialog:modal'),
     });
-    if (result.command === 'heading.open' && result.consume) {
+    if (!result.consume) return;
+    if (result.command === 'heading.open') {
       event.preventDefault();
       headingPicker.open();
+    } else if (result.command === 'recent.open') {
+      event.preventDefault();
+      globalThis.ZigBrowser.openRecent();
     }
   }
 
@@ -437,7 +445,7 @@
 
   function restoreRawDocument() {
     app?.invalidate();
-    document.removeEventListener('keydown', handleHeadingShortcut);
+    document.removeEventListener('keydown', handleNavigationShortcut);
     headingPicker?.close();
     headingPicker = null;
     if (!document.querySelector('#zig-md-shell')) return;

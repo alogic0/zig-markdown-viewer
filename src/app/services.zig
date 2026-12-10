@@ -162,7 +162,7 @@ pub fn ui(allocator: std.mem.Allocator, value: Value) ![]u8 {
 }
 pub fn message(allocator: std.mem.Allocator, value: Value) ![]u8 {
     const action = string(value, "action");
-    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "openLocalHtmlEditor")) "openLocalHtmlEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "refreshMarkdown")) "refreshMarkdown" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
+    const effect: []const u8 = if (eq(action, "recentVisit")) "recent" else if (eq(action, "recentClear")) "clearRecent" else if (eq(action, "openRecent")) "openRecent" else if (eq(action, "openEditor")) "openEditor" else if (eq(action, "openLocalHtmlEditor")) "openLocalHtmlEditor" else if (eq(action, "closeEditor")) "closeEditor" else if (eq(action, "refreshMarkdown")) "refreshMarkdown" else if (eq(action, "fetchMarkdown") or eq(action, "fetchSource")) "fetch" else return allocator.dupe(u8, "null");
     const supplied_url = string(value, "url");
     const url = if (eq(effect, "refreshMarkdown") or (eq(effect, "fetch") and supplied_url.len == 0)) string(value, "senderUrl") else supplied_url;
     if (url.len > 65536) return error.InvalidRequest;

@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.27.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.28.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -176,7 +176,11 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - print or save as PDF from Chromium. Code and tables can span pages in both
   the viewer and the standalone HTML export.
 - one-click standalone HTML export with embedded viewer CSS and controls for contents, text size and theme
-- optional auto-refresh and a recent-document list
+- **Open recent document** in the viewer or editor with the toolbar button or
+  **Alt+Shift+R**. Search by filename or path. Use the arrow keys and Enter to
+  open a result in the new tab, or Escape to return. The original tab keeps
+  its place and any unsaved edits. The extension popup shares this history.
+- optional auto-refresh
 - a Manifest V3 service worker and settings popup
 - an experimental syntax-highlighted Markdown and HTML editor with local open/save,
   a collapsible live preview, line numbers, and customizable Unicode/regex

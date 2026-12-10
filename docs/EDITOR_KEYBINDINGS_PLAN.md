@@ -86,6 +86,7 @@ when Chrome does not deliver the key event.
 | Go to line | `Primary+G` | Source focused, search closed |
 | Toggle Preview | `Primary+\` | Editor page |
 | Command palette | `Primary+Shift+P` | Editor page, best effort |
+| Open recent document | `Alt+Shift+R` | Shipped in the Markdown viewer and editor |
 | Go to heading | `Alt+Shift+H` | Shipped in the Markdown viewer and editor |
 | Keyboard shortcut reference | `Primary+Shift+/` | Editor page |
 

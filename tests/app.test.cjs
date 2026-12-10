@@ -54,6 +54,10 @@ test('recent policy bounds, deduplicates, filters Unicode and discards malformed
   assert.equal(app.recent(result, null, 'привет')[0].url, documents[24].url);
   assert.equal(app.recent(result, null, '世界').length, 1);
   assert.equal(app.recent(result, null, 'no match').length, 0);
+  const encoded = { url: 'https://example.org/My%20r%C3%A9sum%C3%A9/C%23-guide.md', title: 'Guide', visitedAt: 1 };
+  for (const query of ['my résumé', 'my%20r%c3%a9', 'c#-guide.md']) {
+    assert.deepEqual(app.recent([encoded], null, query), [encoded]);
+  }
   assert.deepEqual(app.recent([{ url: 'javascript:x', title: 'x', visitedAt: 1 }]), []);
 });
 

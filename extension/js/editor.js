@@ -689,6 +689,7 @@
       case 'file.save': save(); break;
       case 'file.saveAs': saveAs(); break;
       case 'search.open': openSearch(); break;
+      case 'recent.open': globalThis.ZigBrowser.openRecent(); break;
       case 'heading.open': openHeadingSearch(); break;
       case 'search.openReplace': openSearch(true); break;
       case 'search.close': closeSearch(); break;
@@ -769,6 +770,7 @@
       chooseFileToOpen();
     });
     previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
+    document.querySelector('#open-recent').addEventListener('click', globalThis.ZigBrowser.openRecent);
     headingButton.addEventListener('click', openHeadingSearch);
     previewScriptToggle.addEventListener('click', () => {
       state.previewScripts = state.app.transition('previewScripts', !state.previewScripts).previewScripts;

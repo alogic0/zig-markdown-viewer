@@ -6,6 +6,10 @@
     return new Promise(resolve => chrome.runtime.sendMessage(message,
       result => resolve(chrome.runtime.lastError ? null : result)));
   }
+  async function openRecent() {
+    const result = await send({ action: 'openRecent' });
+    if (!result?.ok) notify('Unable to open recent documents.', true);
+  }
   function url(value) {
     try {
       const parsed = new URL(value);
@@ -60,5 +64,5 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
-  globalThis.ZigBrowser = Object.freeze({ storageGet, storageSet, send, url, notify, installFontSizeControls, applySettings, download });
+  globalThis.ZigBrowser = Object.freeze({ storageGet, storageSet, send, openRecent, url, notify, installFontSizeControls, applySettings, download });
 })();

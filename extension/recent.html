@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-zig-markdown-theme="auto">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Open recent document · Zig Markdown Viewer</title>
+    <link rel="icon" href="icons/icon32.png">
+    <link rel="stylesheet" href="css/popup.css">
+  </head>
+  <body class="recent-page">
+    <main>
+      <header>
+        <h1>Open recent document</h1>
+        <button id="cancel-recent" type="button" class="text-button">Cancel</button>
+      </header>
+      <label for="recent-search">Search by filename or path</label>
+      <input id="recent-search" type="search" autocomplete="off" spellcheck="false" autofocus>
+      <p id="recent-status" role="status"></p>
+      <div id="recent-list" role="group" aria-label="Recent documents"></div>
+    </main>
+    <script src="js/app.js"></script>
+    <script src="js/browser.js"></script>
+    <script src="js/recent.js"></script>
+  </body>
+</html>

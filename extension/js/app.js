@@ -1,5 +1,8 @@
 (() => {
   'use strict';
+  function displayRecentUrl(url) {
+    try { return decodeURIComponent(url); } catch { return url; }
+  }
   class App {
     constructor(instance) {
       this.exports = instance.exports;
@@ -34,9 +37,13 @@
     recent(documents, current = null, query = '') {
       // Use the host's Unicode lowercase behavior, preserving existing search
       // semantics without shipping a second Unicode database in the small core.
-      const keys = Array.isArray(documents) ? documents.filter(d =>
+      const keys = query.trim() && Array.isArray(documents) ? documents.filter(d =>
         d && typeof d.url === 'string' && typeof d.title === 'string'
-      ).map(d => ({ url: d.url, titleKey: d.title.toLowerCase(), urlKey: d.url.toLowerCase() })) : [];
+      ).map(d => {
+        const display = displayRecentUrl(d.url);
+        const urlKey = display === d.url ? d.url : d.url + '\n' + display;
+        return { url: d.url, titleKey: d.title.toLowerCase(), urlKey: urlKey.toLowerCase() };
+      }) : [];
       return this.call(4, { documents, current, query: query.trim().toLowerCase(), keys });
     }
   }
@@ -50,6 +57,6 @@
     })().catch(error => { pending = null; throw error; });
     return pending;
   }
-  globalThis.ZigViewerApp = { App, load };
+  globalThis.ZigViewerApp = { App, load, displayRecentUrl };
   if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigViewerApp;
 })();

@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Open recent documents from the Markdown viewer or editor with **Alt+Shift+R**
+  or the toolbar. Search filenames and paths in a separate extension tab while
+  keeping the original document and any unsaved changes in place.
+
 - Add the cookbook's A− and A+ reading controls to Markdown, source files,
   and standalone HTML. The extension remembers the size across documents.
 

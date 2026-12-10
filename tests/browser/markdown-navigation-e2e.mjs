@@ -122,7 +122,7 @@ async function checkFontSize(worker) {
   await command(tab, 'Page.reload');
   await waitFor(tab, '!window.beforeFontReload && !!document.querySelector("#zig-md-document pre code") && ' + fontSize + ' === "19px"');
 
-  for (const [width, height] of [[320, 640], [1130, 400]]) {
+  for (const [width, height] of [[320, 640], [1130, 460], [1130, 495]]) {
     // Chromium keeps the overridden viewport only while its DevTools session is attached.
     await command(tab, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, async () => {
       await waitFor(tab, `innerWidth === ${width} && innerHeight === ${height}`);
@@ -174,6 +174,95 @@ async function checkHeadingNavigation() {
   await press(tab, 'Enter', 'Enter', 13);
   await waitFor(tab, 'document.activeElement === document.querySelector("#zig-md-document h6")');
   assert.equal(await evaluate(tab, 'location.hash'), '#details');
+}
+
+async function checkRecentNavigation(worker) {
+  const pickerUrl = new URL('/recent.html', worker.url).href;
+  const localUrl = pathToFileURL(process.argv[3]).href;
+  const remoteUrl = origin + '/résumé/guide.md';
+  const docs = [localUrl, encodeURI(remoteUrl), origin + '/projects/guide.md'].map((url, i) => ({
+    url, title: 'Fixture ' + i, visitedAt: i,
+  }));
+  const list = 'document.querySelector("#recent-list")';
+  const search = 'document.querySelector("#recent-search")';
+  const source = 'document.querySelector("#zig-editor-source")';
+  const viewer = await open('/recent-start.md');
+  await waitFor(viewer, '!!document.querySelector("[data-action=recent]")');
+  await waitFor(worker, 'chrome.storage.local.get("recentDocuments").then(s => s.recentDocuments?.some(d => d.url.endsWith("/recent-start.md")))');
+  await evaluate(worker, 'chrome.storage.local.set({recentDocuments: []})');
+
+  async function pickerFrom(opener, trigger) {
+    await trigger();
+    const deadline = Date.now() + 10000;
+    let picker;
+    while (!picker && Date.now() < deadline) {
+      picker = (await targets()).find(t => t.url === pickerUrl);
+      if (!picker) await delay(50);
+    }
+    assert.ok(picker, 'recent command did not open an extension tab');
+    tabs.push(picker);
+    await waitFor(picker, '!!document.querySelector("#recent-status")?.textContent');
+    assert.equal(await evaluate(picker, 'document.activeElement === ' + search), true);
+    assert.equal(await evaluate(picker, 'chrome.tabs.getCurrent().then(t => chrome.tabs.get(t.openerTabId)).then(t => t.url)'), opener.url);
+    return picker;
+  }
+  const shortcut = tab => press(tab, 'R', 'KeyR', 82, 1 | 8);
+  const empty = await pickerFrom(viewer, () => shortcut(viewer));
+  assert.equal(await evaluate(empty, 'document.querySelector("#recent-status").textContent'), 'No recent documents.');
+  const viewerTabId = await evaluate(empty, 'chrome.tabs.getCurrent().then(t => t.openerTabId)');
+  await command(empty, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await waitFor(worker, 'chrome.tabs.query({active:true,lastFocusedWindow:true}).then(([t]) => t?.id === ' + viewerTabId + ')');
+  await waitFor(worker, 'chrome.tabs.query({}).then(tabs => !tabs.some(t => t.url === ' + JSON.stringify(pickerUrl) + '))');
+
+  const picker = await pickerFrom(viewer, () => evaluate(viewer, 'document.querySelector("[data-action=recent]").click()'));
+  // Populate while open to also exercise clearing/replacing history from the popup.
+  await evaluate(worker, 'chrome.storage.local.set({recentDocuments:' + JSON.stringify(docs) + '})');
+  await waitFor(picker, list + '.childElementCount === 3');
+  assert.equal(await evaluate(viewer, 'document.body.textContent.includes("onboarding.md") || !!document.querySelector("#recent-list")'), false);
+  assert.equal(await evaluate(viewer, 'typeof window.chrome?.storage'), 'undefined');
+  assert.equal(await evaluate(viewer, 'fetch(' + JSON.stringify(pickerUrl) + ').then(() => true, () => false)'), false);
+  await command(picker, 'Input.insertText', { text: 'missing file' });
+  assert.equal(await evaluate(picker, 'document.querySelector("#recent-status").textContent'), 'No matching documents.');
+  await evaluate(picker, search + '.select()');
+  await command(picker, 'Input.insertText', { text: 'guide.md' });
+  assert.deepEqual(await evaluate(picker, '[...document.querySelectorAll(".recent-item strong")].map(e => e.textContent)'), ['guide.md', 'guide.md']);
+  assert.deepEqual(await evaluate(picker, '[...document.querySelectorAll(".recent-item span")].map(e => e.textContent)'), [docs[2].url, remoteUrl]);
+  await evaluate(picker, search + '.select()');
+  await command(picker, 'Input.insertText', { text: 'Résumé' });
+  assert.equal(await evaluate(picker, list + '.childElementCount'), 1);
+  await press(picker, 'ArrowDown', 'ArrowDown', 40);
+  assert.equal(await evaluate(picker, 'document.activeElement === ' + list + '.firstElementChild'), true);
+  await command(picker, 'Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await command(picker, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await waitFor(picker, 'location.href === ' + JSON.stringify(docs[1].url) + ' && !!document.querySelector("#zig-md-document h1")');
+  assert.equal(await evaluate(viewer, 'location.href'), viewer.url);
+
+  const editor = await open(new URL('/editor.html', worker.url).href);
+  await waitFor(editor, source + '.value.startsWith("# Untitled")');
+  for (const [width, height] of [[320, 640], [760, 320]]) {
+    await command(editor, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, async () => {
+      const clipped = await evaluate(editor, `[...document.querySelectorAll(".zig-editor-actions button:not([hidden])")]
+        .filter(e => {
+          const r = e.getBoundingClientRect();
+          return r.width <= 0 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight;
+        }).map(e => [e.id, e.getBoundingClientRect().toJSON()])`);
+      assert.deepEqual(clipped, [], 'Editor controls fell outside the viewport at ' + width + '×' + height);
+    });
+  }
+  await evaluate(editor, source + '.focus(); ' + source + '.select()');
+  await command(editor, 'Input.insertText', { text: 'Unsaved editor buffer' });
+  const dirty = source + '.value === "Unsaved editor buffer" && document.querySelector("#zig-editor-state").classList.contains("is-dirty")';
+  await waitFor(editor, dirty);
+  const cancelled = await pickerFrom(editor, () => evaluate(editor, 'document.querySelector("#open-recent").click()'));
+  await evaluate(cancelled, 'document.querySelector("#cancel-recent").click()');
+  await waitFor(editor, 'document.hasFocus() && ' + dirty);
+  const local = await pickerFrom(editor, () => shortcut(editor));
+  await command(local, 'Input.insertText', { text: 'onboarding.md' });
+  assert.equal(await evaluate(local, list + '.childElementCount'), 1);
+  await evaluate(local, list + '.firstElementChild.click()');
+  await waitFor(local, 'location.href === ' + JSON.stringify(localUrl) + ' && document.querySelector("#zig-md-document h1")?.textContent.includes("Local onboarding fixture")');
+  assert.equal(await evaluate(editor, dirty), true);
+  console.log('Chromium recent documents: private picker, duplicate paths, local/remote navigation, cancellation and unsaved editor passed');
 }
 
 async function checkFileAccess(worker) {
@@ -245,6 +334,7 @@ try {
   await checkHeadingNavigation();
   worker = (await targets()).find(isWorker);
   await checkFontSize(worker);
+  await checkRecentNavigation(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');
   const redirect = await open('/login.md');

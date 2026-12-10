@@ -88,6 +88,11 @@
     switch (request.effect) {
       case 'recent': return updateRecent(request.current, false);
       case 'clearRecent': return updateRecent(null, true);
+      case 'openRecent':
+        return chrome.tabs.create({
+          url: chrome.runtime.getURL('recent.html'),
+          windowId: sender.tab.windowId, openerTabId: sender.tab.id,
+        }).then(() => ({ ok: true }));
       case 'openEditor': return openEditor(request.url, sender.tab?.id);
       case 'openLocalHtmlEditor': return openLocalHtmlEditor(request.returnTabId ?? sender.tab?.id);
       case 'closeEditor': return closeEditor(sender.tab?.id, request.returnTabId);
