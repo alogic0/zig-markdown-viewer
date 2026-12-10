@@ -1,12 +1,12 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.22.0",
+    .version = "0.23.0",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .markdown_parser = .{
-            .url = "git+https://github.com/alogic0/zig-markdown-parser.git#e23a17c0491424be216089086b80475049b5aed0",
-            .hash = "zig_markdown_parser-0.2.0-Hjn7-EqZAgDqmxLt94BSDPOcupJKnRABYwfn5dxGq3ib",
+            .url = "git+https://github.com/alogic0/zig-markdown-parser.git#abc727a6410f5a3c932f88423ac194acba8c5913",
+            .hash = "zig_markdown_parser-0.3.0-dev-Hjn7-DW9AgBKJn473XXX69w3SpEBiT-NGXujIUoTD0Cc",
         },
         .math_typesetter = .{
             .url = "git+https://github.com/alogic0/zig-math-typesetter.git#3153fba36f08cb4f290a22c0188f3aa6bb5e0746",

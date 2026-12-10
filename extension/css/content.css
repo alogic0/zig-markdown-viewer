@@ -261,6 +261,26 @@ body.zig-md-page {
 
 #zig-md-document blockquote > :last-child { margin-bottom: 0; }
 
+#zig-md-document .zig-md-frontmatter {
+  margin-bottom: 1.15em;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 9px;
+}
+
+.zig-md-frontmatter > summary {
+  cursor: pointer;
+  padding: 0.4em 0.8em;
+  font-weight: 600;
+}
+
+#zig-md-document .zig-md-frontmatter > pre {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--zig-md-border);
+  border-radius: 0 0 9px 9px;
+  white-space: pre-wrap;
+}
+
 #zig-md-document hr {
   height: 1px;
   margin: 2em 0;

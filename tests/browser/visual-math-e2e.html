@@ -7,7 +7,13 @@
   <script>
     'use strict';
 
-    globalThis.visualMathTestSource = String.raw`~~~markdown-viewer
+    globalThis.visualMathTestSource = String.raw`---
+title: Café <guide>
+---
+
+# Equations
+
+~~~markdown-viewer
 math-backend = html
 math-block-alignment = start
 ~~~
@@ -101,6 +107,15 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       );
 
       const documentRoot = document.querySelector('#zig-md-document');
+      const disclosure = documentRoot.querySelector('details.zig-md-frontmatter');
+      invariant(disclosure && !disclosure.open, 'metadata should initially be collapsed');
+      disclosure.querySelector('summary').click();
+      invariant(disclosure.open && disclosure.querySelector('pre').textContent.includes('Café <guide>'),
+        'metadata disclosure lost the original title');
+      invariant(!disclosure.querySelector('guide'), 'metadata was interpreted as HTML');
+      invariant(document.querySelector('#zig-md-toc nav').textContent.trim() === 'Equations',
+        'metadata was included in heading navigation');
+      disclosure.querySelector('summary').click();
       const sanitized = document.createElement('div');
       sanitized.append(ZigMarkdownSanitizer.sanitize(
         '<h2 id="raw">Raw heading</h2><pre data-language="zig"><code>x</code></pre>' +
@@ -318,9 +333,19 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       document.querySelector('[data-action="download"]').click();
       await waitFor(() => globalThis.capturedStandaloneBlob !== null, 'standalone export did not create a Blob');
       const standalone = await globalThis.capturedStandaloneBlob.text();
+      const exported = new DOMParser().parseFromString(standalone, 'text/html');
+      const exportedMetadata = exported.querySelector('details.zig-md-frontmatter');
+      invariant(exportedMetadata && !exportedMetadata.open &&
+        exportedMetadata.querySelector('pre').textContent.includes('Café <guide>'),
+        'standalone export lost the collapsed metadata disclosure');
       invariant(standalone.includes('class="zig-math-composite"'), 'standalone export lost visual math');
       invariant(standalone.includes('data:font/woff2;base64,d09GMg'), 'standalone export did not embed the math font');
       invariant(!standalone.includes('./fonts/ZigMathSTIX.woff2'), 'standalone export retained an external font URL');
+      const rawButton = document.querySelector('[data-action="raw"]');
+      rawButton.click();
+      invariant(documentRoot.querySelector('.zig-md-raw').textContent === globalThis.visualMathTestSource,
+        'raw view changed the original metadata');
+      rawButton.click();
 
       globalThis.visualMathTestSource = String.raw`~~~markdown-viewer
 math-block-alignment = start

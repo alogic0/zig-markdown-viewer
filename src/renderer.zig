@@ -507,7 +507,7 @@ fn renderAllocWithMathSession(
 ) RenderError![]u8 {
     var parser = markdown.Parser.init(gpa) catch return error.OutOfMemory;
     defer parser.deinit();
-    parser.feed(source) catch return error.ParseFailed;
+    parser.feedWithOptions(source, .{ .frontmatter = true }) catch return error.ParseFailed;
 
     var document = parser.endInput() catch return error.ParseFailed;
     defer document.deinit(gpa);
@@ -914,6 +914,11 @@ fn renderNode(
 ) std.Io.Writer.Error!void {
     const view = document.nodeAt(@backingInt(node)).?;
     switch (view.tag) {
+        .frontmatter => {
+            try writer.print("<details class=\"zig-md-frontmatter\"><summary>Document metadata</summary><pre>\n{f}</pre></details>\n", .{
+                markdown.fmtHtml(document.string(view.data.frontmatter.content)),
+            });
+        },
         .heading => {
             const heading = renderer.context.headings.get(node).?;
             const level = view.data.heading.level;

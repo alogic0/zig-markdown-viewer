@@ -7,6 +7,9 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Display leading YAML and TOML frontmatter in a collapsible metadata section
+  in the viewer, editor preview, and standalone HTML. Keep it out of the table of contents.
+
 - Show local-file access instructions on first install and in the popup while
   access is disabled, with a button to open the extension's own settings.
 

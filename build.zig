@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.22.0";
+const release_version = "0.23.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -602,6 +602,8 @@ fn rendererImports(
     native_syntax: *std.Build.Dependency,
     regex: *std.Build.Module,
 ) []const std.Build.Module.Import {
+    // Rendering and Markdown highlighting share the viewer's pinned parser.
+    native_syntax.module("native_syntax_markdown").addImport("markdown", markdown);
     return b.allocator.dupe(std.Build.Module.Import, &.{
         .{ .name = "markdown", .module = markdown },
         .{ .name = "math_typesetter", .module = math_typesetter },

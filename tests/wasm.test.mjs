@@ -15,6 +15,33 @@ const browserRenderer = new Renderer(instance);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+test('frontmatter preserves body heading offsets and the original editable document', () => {
+  for (const newline of ['\n', '\r\n']) {
+    for (const [delimiter, title] of [['---', 'title: Café <guide>'], ['+++', 'title = "Café <guide>"']]) {
+      const heading = '# 本文';
+      const source = [delimiter, title, delimiter, '', heading, ''].join(newline);
+      const html = browserRenderer.render(source);
+      assert.match(html, /<details class="zig-md-frontmatter"><summary>Document metadata<\/summary>/);
+      assert.match(html, /Café &lt;guide&gt;/);
+      assert.deepEqual(browserRenderer.headings.map(h => [h.label, h.start]), [
+        ['本文', Buffer.byteLength(source.slice(0, source.indexOf(heading)))],
+      ]);
+      browserRenderer.documentAction(1, source);
+      try {
+        assert.match(browserRenderer.renderEditor(), /<details class="zig-md-frontmatter">/);
+        assert.equal(browserRenderer.editorFileSource(), source);
+      } finally {
+        browserRenderer.releaseEditor();
+      }
+    }
+  }
+  assert.doesNotMatch(browserRenderer.render('---\n\nA paragraph\n\n---'), /<details/);
+  assert.match(browserRenderer.render('Title\n---'), /<h2 id="title">/);
+  assert.doesNotMatch(browserRenderer.render('+++\ntitle = "Unclosed"\n'), /<details/);
+  assert.match(browserRenderer.render('---\ntitle: Metadata only\n---\n'), /<details /);
+  assert.deepEqual(browserRenderer.headings, []);
+});
+
 test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
   const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
   const html = browserRenderer.render(fixture);
