@@ -519,6 +519,18 @@
     );
     assert(preview.textContent.includes('TargetScroll'), 'substitution did not refresh preview');
 
+    // A burst of ordinary input restores the previous text and caret in one step.
+    source.focus();
+    const groupBase = source.value;
+    source.setSelectionRange(groupBase.length, groupBase.length);
+    for (const data of ['a', 'é', '🌱']) {
+      source.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data, bubbles: true }));
+      source.setRangeText(data, source.selectionStart, source.selectionEnd, 'end');
+      source.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data, bubbles: true }));
+    }
+    source.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyUndo', bubbles: true, cancelable: true }));
+    assert(source.value === groupBase && source.selectionStart === groupBase.length, 'typing burst split into separate undo steps');
+
     // Committed native input and replacements share the Zig undo history.
     const beforeTyping = source.value;
     source.focus();

@@ -46,6 +46,7 @@ pub const State = struct {
     source: []u8 = &.{},
     saved_source: []u8 = &.{},
     history: History = .{},
+    input_group: ?struct { kind: u32, caret: usize, time_ms: f64 } = null,
     line_count: usize = 1,
     newline_style: u8 = 1,
     line_endings: []u8 = &.{},
@@ -79,6 +80,11 @@ pub const State = struct {
         anchor_utf16: usize,
         focus_utf16: usize,
     ) error{ InvalidUtf8, OutOfMemory }!void {
+        self.endInputGroup();
+        return self.replaceSourceUtf16(source, anchor_utf16, focus_utf16, true);
+    }
+
+    fn replaceSourceUtf16(self: *State, source: []const u8, anchor_utf16: usize, focus_utf16: usize, record: bool) error{ InvalidUtf8, OutOfMemory }!void {
         if (!std.unicode.utf8ValidateSlice(source)) return error.InvalidUtf8;
 
         if (std.mem.eql(u8, self.source, source)) {
@@ -98,7 +104,7 @@ pub const State = struct {
         errdefer self.allocator.free(next_endings);
         var next_index = try Index.init(self.allocator, source);
         errdefer next_index.deinit(self.allocator);
-        try self.history.record(self.allocator, self.source, self.line_endings, self.anchor, self.focus);
+        if (record) try self.history.record(self.allocator, self.source, self.line_endings, self.anchor, self.focus);
         if (self.source.len != 0) self.allocator.free(self.source);
         self.source = owned;
         self.allocator.free(self.line_endings);
@@ -111,6 +117,7 @@ pub const State = struct {
     }
 
     pub fn markSaved(self: *State, source: []const u8) !void {
+        self.endInputGroup();
         const copy = try self.allocator.dupe(u8, source);
         errdefer self.allocator.free(copy);
         const copy_endings = try endings.changed(self.allocator, self.source, self.line_endings, source, self.newline_style);
@@ -121,6 +128,7 @@ pub const State = struct {
     }
 
     pub fn markSavedBytes(self: *State, raw: []const u8) !void {
+        self.endInputGroup();
         const saved = try endings.normalize(self.allocator, raw);
         self.allocator.free(self.saved_source);
         self.allocator.free(self.saved_endings);
@@ -151,6 +159,7 @@ pub const State = struct {
     }
 
     pub fn restoreHistory(self: *State, redo: bool) !bool {
+        self.endInputGroup();
         const items = if (redo) self.history.redo_items.items else self.history.undo_items.items;
         if (items.len == 0) return false;
         var next_index = try Index.init(self.allocator, items[items.len - 1].source);
@@ -177,11 +186,22 @@ pub const State = struct {
         anchor_utf16: usize,
         focus_utf16: usize,
     ) void {
-        self.anchor = self.index.byteForUtf16(self.source, anchor_utf16);
-        self.focus = self.index.byteForUtf16(self.source, focus_utf16);
+        const anchor = self.index.byteForUtf16(self.source, anchor_utf16);
+        const focus = self.index.byteForUtf16(self.source, focus_utf16);
+        if (anchor != self.anchor or focus != self.focus) self.endInputGroup();
+        self.anchor = anchor;
+        self.focus = focus;
     }
 
     pub fn applyNativeInput(self: *State, kind: u32, start_utf16: usize, end_utf16: usize, anchor: usize, focus: usize, total_utf16: usize, insertion: []const u8) !bool {
+        return self.applyTimedInput(kind, start_utf16, end_utf16, anchor, focus, total_utf16, insertion, null);
+    }
+
+    pub fn endInputGroup(self: *State) void {
+        self.input_group = null;
+    }
+
+    pub fn applyTimedInput(self: *State, kind: u32, start_utf16: usize, end_utf16: usize, anchor: usize, focus: usize, total_utf16: usize, insertion: []const u8, time_ms: ?f64) !bool {
         if (!std.unicode.utf8ValidateSlice(insertion)) return error.InvalidUtf8;
         const old_total = self.index.utf16ForByte(self.source, self.source.len);
         if (start_utf16 > end_utf16 or end_utf16 > old_total or anchor > total_utf16 or focus > total_utf16) return false;
@@ -211,11 +231,24 @@ pub const State = struct {
         @memcpy(updated[0..start_byte], self.source[0..start_byte]);
         @memcpy(updated[start_byte..][0..insertion.len], insertion);
         @memcpy(updated[start_byte + insertion.len ..], self.source[end_byte..]);
-        try self.setSourceUtf16(updated, anchor, focus);
+        // Replacement, newlines and unclassified input each get their own undo step.
+        const ordinary = time_ms != null and std.math.isFinite(time_ms.?) and start_utf16 == end_utf16 and
+            anchor == focus and focus == start + inserted_units and
+            std.mem.indexOfScalar(u8, insertion, '\n') == null and
+            std.mem.indexOfScalar(u8, self.source[start_byte..end_byte], '\n') == null and
+            (start_byte != end_byte or insertion.len != 0);
+        const merge = if (self.input_group) |group|
+            ordinary and group.kind == kind and group.caret == start_utf16 and
+                time_ms.? >= group.time_ms and time_ms.? - group.time_ms <= 750
+        else
+            false;
+        try self.replaceSourceUtf16(updated, anchor, focus, !merge);
+        self.input_group = if (ordinary) .{ .kind = kind, .caret = focus, .time_ms = time_ms.? } else null;
         return true;
     }
 
     pub fn move(self: *State, command: Command) void {
+        self.endInputGroup();
         const cursor = self.focus;
         const destination = switch (command) {
             .left => previousScalar(self.source, cursor),
@@ -435,6 +468,33 @@ const CaptureReference = struct {
     index: usize,
     end: usize,
 };
+
+test "ordinary native edits group by caret, direction, time and saved revision" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load("a\r\n");
+    state.setSelectionUtf16(1, 1);
+    try std.testing.expect(try state.applyTimedInput(1, 1, 1, 3, 3, 4, "🌱", 100));
+    try std.testing.expect(try state.applyTimedInput(1, 3, 3, 4, 4, 5, "b", 140));
+    try std.testing.expect(try state.applyTimedInput(1, 4, 4, 5, 5, 6, "c", 1000));
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expectEqualStrings("a🌱b\n", state.source);
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expectEqualStrings("a\n", state.source);
+    try std.testing.expectEqual(@as(usize, 1), state.focus);
+    try std.testing.expect(try state.restoreHistory(true));
+    try state.markSaved(state.source);
+    try std.testing.expect(try state.applyTimedInput(2, 4, 4, 3, 3, 4, "", 1400));
+    try std.testing.expect(try state.applyTimedInput(2, 3, 3, 1, 1, 2, "", 1500));
+    try std.testing.expect(try state.applyTimedInput(3, 1, 1, 1, 1, 1, "", 1550));
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expectEqualStrings("a\n", state.source);
+    try std.testing.expect(try state.restoreHistory(false));
+    try std.testing.expect(!state.isDirty());
+    const file = try state.fileSourceAlloc(std.testing.allocator);
+    defer std.testing.allocator.free(file);
+    try std.testing.expectEqualStrings("a🌱b\r\n", file);
+}
 
 test "document history restores directed Unicode selections and saved contents" {
     var state = State.init(std.testing.allocator);

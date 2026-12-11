@@ -732,6 +732,7 @@
   }
 
   function executeCommand(id) {
+    state.renderer?.endInputGroup();
     switch (id) {
       case 'workbench.palette.open': palette.open(); break;
       case 'workbench.shortcuts.open': palette.open(true); break;
@@ -865,11 +866,15 @@
       const selection = textareaSelection();
       state.renderer?.setEditorSelection(selection.anchor, selection.focus);
       if (!state.composing && !event.isComposing) state.pendingNativeEdit = {
-        type: event.inputType, start: sourceInput.selectionStart, end: sourceInput.selectionEnd,
+        type: event.inputType, time: event.timeStamp, start: sourceInput.selectionStart, end: sourceInput.selectionEnd,
         data: ['insertLineBreak', 'insertParagraph'].includes(event.inputType) ? '\n' : event.data,
       };
     });
+    for (const event of ['pointerdown', 'blur']) {
+      sourceInput.addEventListener(event, () => state.renderer?.endInputGroup());
+    }
     sourceInput.addEventListener('compositionstart', () => {
+      state.renderer?.endInputGroup();
       state.composing = true;
       state.pendingNativeEdit = null;
       sourceStack.classList.add('is-composing');

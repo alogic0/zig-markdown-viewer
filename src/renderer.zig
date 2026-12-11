@@ -353,12 +353,16 @@ fn editorHeadingsAlloc(gpa: std.mem.Allocator, state: *const editor.State) ![]u8
 }
 
 export fn editorInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32) u32 {
+    return editorTimedInput(kind, start, end, anchor, focus, total, length, std.math.nan(f64));
+}
+
+export fn editorTimedInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32, time_ms: f64) u32 {
     last_error = .none;
     if (length > input.len) {
         last_error = .invalid_input;
         return 0;
     }
-    return @intFromBool(editor_state.applyNativeInput(kind, start, end, anchor, focus, total, input[0..length]) catch |err| {
+    return @intFromBool(editor_state.applyTimedInput(kind, start, end, anchor, focus, total, input[0..length], time_ms) catch |err| {
         last_error = if (err == error.OutOfMemory) .out_of_memory else .invalid_input;
         return 0;
     });
@@ -396,7 +400,7 @@ fn renderEditorSourceAlloc(gpa: std.mem.Allocator, language: []const u8) ![]u8 {
 }
 
 /// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
-/// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes.
+/// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes, 10 end a native input group.
 /// Load/mark-saved use the shared input buffer; all others require length=0.
 export fn editorDocumentAction(command: u32, length: u32) u32 {
     last_error = .none;
@@ -426,6 +430,10 @@ export fn editorDocumentAction(command: u32, length: u32) u32 {
         5 => return @as(u32, @intFromBool(editor_state.isDirty())) |
             (@as(u32, @intFromBool(editor_state.history.undo_items.items.len > 0)) << 1) |
             (@as(u32, @intFromBool(editor_state.history.redo_items.items.len > 0)) << 2),
+        10 => {
+            editor_state.endInputGroup();
+            return 1;
+        },
         6 => return @intCast(editor_state.line_count),
         7 => return @intFromBool(editor_state.anchor > editor_state.focus),
         8 => {

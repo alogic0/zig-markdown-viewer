@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Undo consecutive typing or same-direction deletions in the editor as a single step.
+
 - Download an editable Word document from rendered or raw Markdown. The export
   preserves heading styles, emphasis, lists, tables, links and code indentation.
   Math and Mermaid diagrams appear as editable source.

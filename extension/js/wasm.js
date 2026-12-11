@@ -89,6 +89,7 @@
     editorFileSource() {
       return this.renderBytes(new Uint8Array(), () => this.exports.editorDocumentAction(9, 0));
     }
+    endInputGroup() { this.exports.editorDocumentAction(10, 0); }
     applyNativeInput(edit, selection, total) {
       const kinds = { insertText: 1, insertLineBreak: 1, insertParagraph: 1,
         deleteContentBackward: 2, deleteContentForward: 3 };
@@ -96,8 +97,8 @@
       if (!kind || (kind === 1 && edit.data === null)) return false;
       const bytes = this.encoder.encode(edit.data || '');
       return this.withInput(bytes, () => {
-        const result = this.exports.editorInput(kind, edit.start, edit.end,
-          selection.anchor, selection.focus, total, bytes.length);
+        const result = this.exports.editorTimedInput(kind, edit.start, edit.end,
+          selection.anchor, selection.focus, total, bytes.length, edit.time ?? NaN);
         if (this.exports.errorCode()) this.throwLastError();
         return result !== 0;
       });

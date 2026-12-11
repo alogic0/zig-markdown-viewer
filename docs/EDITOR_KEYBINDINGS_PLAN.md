@@ -282,8 +282,7 @@ over Undo/Redo:
 - saving marks a revision but does not clear history;
 - undoing back to the saved revision clears the dirty indicator.
 
-Until this history is implemented and tested, leave native Undo/Redo active and do
-not claim that programmatic edits participate in it.
+The editor owns bounded undo and redo. Since 0.35.0, consecutive ordinary insertions or same-direction deletions at the caret share one step when no more than 750 ms elapses between edits. Replacement, paste, line breaks, composition, saving and commands end the group.
 
 ## Multiple-selection model
 
