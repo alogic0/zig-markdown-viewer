@@ -44,6 +44,8 @@ pub fn render(input: Options) ![]u8 {
         "Class diagram"
     else if (std.mem.startsWith(u8, trimmed, "stateDiagram-v2"))
         "State diagram"
+    else if (std.mem.startsWith(u8, trimmed, "erDiagram"))
+        "Entity relationship diagram"
     else
         "Flowchart diagram";
     try output.writer.writeAll(svg[0..opening]);
@@ -91,7 +93,8 @@ test "diagram admission rejects empty unsupported over-limit and oversized graph
     try std.testing.expectError(error.InvalidSyntax, render(.{ .allocator = a, .source = "sequenceDiagram\n A->>", .ordinal = 1 }));
     try std.testing.expectError(error.EmptyDiagram, render(.{ .allocator = a, .source = "classDiagram", .ordinal = 1 }));
     try std.testing.expectError(error.EmptyDiagram, render(.{ .allocator = a, .source = "stateDiagram-v2", .ordinal = 1 }));
-    try std.testing.expectError(error.UnsupportedDiagramType, render(.{ .allocator = a, .source = "erDiagram", .ordinal = 1 }));
+    try std.testing.expectError(error.EmptyDiagram, render(.{ .allocator = a, .source = "erDiagram", .ordinal = 1 }));
+    try std.testing.expectError(error.UnsupportedDiagramType, render(.{ .allocator = a, .source = "gantt", .ordinal = 1 }));
     const large = try a.alloc(u8, max_source_bytes + 1);
     defer a.free(large);
     @memset(large, 'x');

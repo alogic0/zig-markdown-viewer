@@ -25,11 +25,11 @@
   const alert = root.querySelector('blockquote.zig-md-alert-note');
   check(alert?.querySelector('.zig-md-alert-title')?.textContent === 'Note' &&
     alert.querySelector('strong')?.textContent === 'code', 'sanitized alert lost its label or formatted body');
-  check(diagrams.length === 5, `expected five valid diagrams after sanitization, got ${diagrams.length}`);
+  check(diagrams.length === 6, `expected six valid diagrams after sanitization, got ${diagrams.length}`);
   const ids = [...root.querySelectorAll('[id]')].map(node => node.id);
   check(new Set(ids).size === ids.length, 'diagram IDs collide in mixed document');
   const fallback = [...root.querySelectorAll('pre[data-language="mermaid"]')].map(pre => pre.textContent.trim());
-  check(fallback.length === 3 && fallback[0] === 'erDiagram\n  CUSTOMER ||--o{ ORDER : places', 'unsupported, malformed or empty fence did not retain source');
+  check(fallback.length === 3 && fallback[0] === 'gantt\n  title Delivery', 'unsupported, malformed or empty fence did not retain source');
   for (const svg of diagrams) {
     check(svg.getAttribute('role') === 'img' && svg.querySelector('title') && svg.querySelector('desc'), 'diagram accessible metadata missing');
     check([...svg.querySelectorAll('*')].every(node => node.namespaceURI === 'http://www.w3.org/2000/svg'), 'foreign element namespace');
@@ -47,6 +47,17 @@
   check(classNames.length === 3 && parentName, 'class declarations or implicit relationship classes lost');
   const inside = (label, box) => label.x >= box.x - 1 && label.y >= box.y - 1 &&
     label.x + label.width <= box.x + box.width + 1 && label.y + label.height <= box.y + box.height + 1;
+  const er = diagrams.find(svg => svg.getAttribute('aria-label') === 'Entity relationship diagram');
+  const entityNames = Array.from(er.querySelectorAll('.zig-diagram-er-name'), node => node.textContent);
+  const attributes = Array.from(er.querySelectorAll('.zig-diagram-er-attribute'));
+  const boxes = Array.from(er.querySelectorAll('rect.zig-diagram-node-box'));
+  check(['CUSTOMER', 'ORDER', 'INVOICE'].every(name => entityNames.includes(name)) && boxes.length === 3, 'ER entities missing');
+  check(attributes.some(node => node.textContent.includes('customer_id') && node.textContent.includes('FK')) &&
+    attributes.every(node => boxes.some(box => inside(node.getBBox(), box.getBBox()))), 'ER keys missing or outside their entity');
+  check(er.querySelector('.zig-diagram-edge-dotted') &&
+    [...er.querySelectorAll('.zig-diagram-edge-label')].some(node => node.textContent === 'billed <to>'), 'ER relationship lost its label or line style');
+  check(er.querySelectorAll('.zig-diagram-er-zero').length === 2 && er.querySelectorAll('.zig-diagram-er-many').length === 4 &&
+    er.querySelectorAll('.zig-diagram-er-one').length === 4, 'ER endpoint cardinalities changed');
   const states = diagrams.find(svg => svg.getAttribute('aria-label') === 'State diagram');
   check(states?.querySelector('title')?.textContent === 'State diagram' &&
     states.querySelector('desc').textContent.includes('state "Wait <A&B>" as Ready'), 'state diagram lost its title or source');
@@ -143,7 +154,8 @@
   const standalone = ZigMarkdownStandalone.buildHtml({ title:'Diagrams', documentHtml:root.innerHTML, css, tocHtml:'', theme:'light' });
   frame.srcdoc = standalone;
   await new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
-  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 5 &&
+  check(frame.contentDocument.querySelectorAll('.zig-diagram-svg').length === 6 &&
+    frame.contentDocument.querySelector('svg[aria-label="Entity relationship diagram"] .zig-diagram-er-zero') &&
     frame.contentDocument.querySelectorAll('.zig-diagram-class-member').length === 3 &&
     frame.contentDocument.querySelector('svg[aria-label="State diagram"] circle.zig-diagram-state-end-dot'),
     'standalone export lost diagrams, class members or final state marker');

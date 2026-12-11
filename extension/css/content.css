@@ -812,9 +812,11 @@ body.zig-md-page {
   font-weight: 400;
 }
 
-/* Match the advance widths the Mermaid engine uses to size class compartments. */
+/* Match the advance widths the Mermaid engine uses to size entity and class compartments. */
 .zig-diagram-class-name,
-.zig-diagram-class-member {
+.zig-diagram-class-member,
+.zig-diagram-er-name,
+.zig-diagram-er-attribute {
   font-family: Arial, 'Liberation Sans', sans-serif;
 }
 
@@ -825,7 +827,8 @@ body.zig-md-page {
 }
 
 .zig-diagram-inheritance,
-.zig-diagram-state-end {
+.zig-diagram-state-end,
+.zig-diagram-er-zero {
   fill: var(--zig-md-surface-raised, #fff);
   stroke: var(--zig-md-muted, #656d76);
 }
@@ -910,7 +913,7 @@ body.zig-md-page {
   .zig-diagram-container { overflow: visible; }
   .zig-diagram-svg { max-width: 100%; }
   .zig-diagram-state-start, .zig-diagram-state-end-dot { fill: #333; }
-  .zig-diagram-state-end { fill: white; stroke: #333; }
+  .zig-diagram-state-end, .zig-diagram-er-zero { fill: white; stroke: #333; }
 }
 @media (forced-colors: active) {
   :root { scrollbar-color: auto; }

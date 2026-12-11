@@ -57,12 +57,28 @@ stateDiagram-v2
   Done --> [*]
 ```
 
+An order schema with required and optional relationships.
+
+```mermaid
+erDiagram
+  CUSTOMER {
+    int id PK
+    string email UK
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+  }
+  CUSTOMER ||--o{ ORDER : places
+  ORDER }|..o| INVOICE : "billed <to>"
+```
+
 > [!NOTE]
 > Unsupported syntax remains **code**.
 
 ```mermaid
-erDiagram
-  CUSTOMER ||--o{ ORDER : places
+gantt
+  title Delivery
 ```
 
 Malformed syntax remains code.

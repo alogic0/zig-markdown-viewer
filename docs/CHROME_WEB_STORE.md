@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.32.0`
+This document contains the canonical copy and disclosures for the `0.33.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -23,7 +23,8 @@ current Markdown document in the viewer or editor. Use **Open recent** to find
 previously opened files by name or path. Other features include a
 responsive table of contents, light and dark themes, raw source view, and local
 inline and display math rendering with document-local macros. Render Mermaid
-flowcharts, sequence diagrams, class diagrams and flat state diagrams directly in the page and in
+flowcharts, sequence diagrams, class diagrams, flat state diagrams and
+entity-relationship diagrams directly in the page and in
 standalone HTML exports. Print the document, copy code, or enable auto-refresh.
 Download the original source or a plain-text copy with link destinations and
 code indentation.

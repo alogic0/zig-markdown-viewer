@@ -1,7 +1,7 @@
 # Shared Mermaid engine adoption
 
-Viewer 0.31.0 pins Mermaid engine 0.11.0 at commit
-`04e1533fdae24d7fb8d80354d3ab18029093f27f`. The initial adoption used
+Viewer 0.33.0 pins Mermaid engine 0.12.0 at commit
+`ea013f48432bada81760bc365cd272be78607ede`. The initial adoption used
 engine 0.9.0 at `37b4d4960ad85b4455fb03cc45f58164fd48bb46` and viewer
 0.20.1 at `3ed583e`.
 
@@ -18,6 +18,21 @@ existing policy.
 
 Normal builds fetch the engine from its GitHub repository. Zig verifies the
 source at the pinned commit against the package hash in [the viewer manifest](../build.zig.zon).
+
+## Entity-relationship diagrams in 0.33.0
+
+An `erDiagram` fence accepts named entities with optional attribute blocks.
+Rows can carry a type, name, keys (`PK`, `FK`, `UK`) and a quoted comment.
+Cardinality symbols at either end show exactly one, zero or one, one or more,
+or zero or more. The solid `--` line indicates an identifying relationship.
+The dotted `..` line indicates a non-identifying relationship.
+
+The [order schema fixture](../tests/fixtures/diagrams.md) contains two
+relationships, including one with a quoted label. Browser checks cover the
+symbols, box and label bounds, separate marker IDs and theme colors. The
+print fixture checks that entity names, attributes and relationships stay on
+one page. Unsupported directives and incomplete attribute blocks display the
+original Markdown fence as code.
 
 ## State diagrams in 0.31.0
 

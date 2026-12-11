@@ -38,6 +38,7 @@ package hash in `build.zig.zon`. The canonical development repository is
 - **`sequence_parser`**: `src/sequence_parser.zig` (Mermaid sequence diagram AST and parser)
 - **`class_parser`**: `src/class_parser.zig` (Mermaid class declarations, members and relationships)
 - **`state_parser`**: `src/state_parser.zig` (Flat Mermaid states, aliases and transitions)
+- **`er_parser`**: `src/er_parser.zig` (Mermaid entities, attributes, relationships and cardinalities)
 - **`sequence_layout`**: `src/sequence_layout.zig` (1D linear timeline solver)
 - **`sugiyama_layout`**: `src/sugiyama_layout.zig` (Sugiyama layered layout engine)
 - **`mermaid` / `mermaid_viewer`**: `src/root.zig` (Top-level facade)

@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.32.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.33.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -203,7 +203,7 @@ as the extension; it does not instantiate the WebAssembly renderer.
   scripts in the isolated preview, and opening another document resets it to off
 
 Fenced `mermaid` blocks render locally as themed SVG in the viewer, editor
-preview and standalone HTML. The engine supports four diagram types.
+preview and standalone HTML. The engine supports five diagram types.
 
 - `graph` and `flowchart` support wrapped labels, cycles, and self or parallel links.
 - `sequenceDiagram` supports messages, notes and activations.
@@ -214,6 +214,10 @@ preview and standalone HTML. The engine supports four diagram types.
 - `stateDiagram-v2` supports flat states, aliases, labeled transitions, cycles
   and self-loops. Use `[*] --> Ready` for an initial state and `Done --> [*]`
   for a final state. Composite states, parallel regions and notes display as source.
+- `erDiagram` supports entities, attributes, primary/foreign/unique keys, and
+  identifying or non-identifying relationships. For example,
+  `CUSTOMER ||--o{ ORDER : places` draws one customer and zero or more orders
+  with a solid relationship line and crow’s-foot notation.
 
 The viewer also preserves the source of malformed, empty or over-limit diagrams.
 Each diagram has a 32 KiB source limit, up to 128 nodes and 256 links or events,

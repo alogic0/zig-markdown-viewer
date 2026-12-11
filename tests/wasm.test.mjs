@@ -107,22 +107,30 @@ test('GitHub alerts keep the label and formatted body in rendered and editor vie
 test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
   const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
   const html = browserRenderer.render(fixture);
-  assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 5);
+  assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 6);
   assert.equal((html.match(/<pre data-language="mermaid">/g) || []).length, 3);
-  assert.equal(new Set([...html.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1])).size, 20);
+  assert.equal(new Set([...html.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1])).size, 24);
   assert.match(html, /<title>Class diagram<\/title>/);
   assert.match(html, /<title>State diagram<\/title>/);
+  assert.match(html, /<title>Entity relationship diagram<\/title>/);
+  assert.match(html, />billed &lt;to&gt;<\/text>/);
   assert.match(html, />Wait &lt;A&amp;B&gt;<\/text>/);
   browserRenderer.documentAction(1, fixture);
   try {
     const preview = browserRenderer.renderEditor();
     assert.match(preview, /class="zig-diagram-label zig-diagram-class-member">\+render\(\) String<\/text>/);
     assert.match(preview, /<title>State diagram<\/title>/);
+    assert.match(preview, /zig-diagram-er-attribute/);
     assert.match(preview, /<circle [^>]*zig-diagram-state-end-dot/);
   } finally {
     browserRenderer.releaseEditor();
   }
   const fence = source => '```mermaid\n' + source + '\n```';
+  const schema = fence('erDiagram\nCUSTOMER ||--o{ ORDER : places');
+  const repeated = browserRenderer.render(schema + '\n\n' + schema);
+  assert.equal((repeated.match(/<title>Entity relationship diagram<\/title>/g) || []).length, 2);
+  const markerIds = [...repeated.matchAll(/ id="(zig-md-diagram:[^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(markerIds).size, 8);
   const chain = 'flowchart TD\n' + Array.from({ length: 71 }, (_, i) => `N${i}[Node ${i}] --> N${i+1}[Node ${i+1}]`).join('\n');
   const oversizedGraph = 'flowchart TD\n' + Array.from({ length: 129 }, (_, i) => `N${i}[Node]`).join('\n');
   const tooManyEdges = 'flowchart TD\n' + 'A --> B\n'.repeat(257);
@@ -132,7 +140,9 @@ test('shared diagrams retain code fallback and recover within their Wasm scratch
   const tooManyStates = 'stateDiagram-v2\n[*] --> S0\nS0 --> [*]\n' +
     Array.from({ length: 127 }, (_, i) => 'S' + i).join('\n');
   const tooManyTransitions = 'stateDiagram-v2\n' + 'A --> B\n'.repeat(257);
-  for (const source of [oversizedGraph, tooManyEdges, 'flowchart TD\n' + ' '.repeat(32 * 1024),
+  const tooManyEntities = 'erDiagram\n' + Array.from({ length: 129 }, (_, i) => 'E' + i).join('\n');
+  const tooManyErRelationships = 'erDiagram\n' + 'A ||--|| B : related\n'.repeat(257);
+  for (const source of [tooManyEntities, tooManyErRelationships, 'erDiagram\nTABLE {\nint unclosed', oversizedGraph, tooManyEdges, 'flowchart TD\n' + ' '.repeat(32 * 1024),
     tooManyClasses, tooManyRelations, 'classDiagram\nclass A {\n+unclosed()', 'classDiagram\nclass A\nnamespace Domain {',
     tooManyStates, tooManyTransitions, 'stateDiagram-v2\nstate Group {\n  A --> B\n}', 'stateDiagram-v2\n[*] -->']) {
     const fallback = browserRenderer.render(fence(source));

@@ -30,6 +30,7 @@ const markdown = [
   '  PrintBase <|-- PrintDerived', '~~~', '',
   '~~~mermaid', 'stateDiagram-v2', '  state "QueuedState" as Queued', '  [*] --> Queued',
   '  Queued --> Queued : RetryState', '  Queued --> DoneState : FinishState', '  DoneState --> [*]', '~~~', '',
+  '~~~mermaid', 'erDiagram', '  Customer ||--o{ Purchase : PlacesOrder', '  Purchase {', '    int orderNumber PK', '  }', '~~~', '',
   '~~~math', '78901 + 2 = 78903', '~~~', '',
   '# Café', '', 'A **bold** [link](guide.md) and $x_1$.', '',
   '7. Keep order', '   - [x] Nested task', '',
@@ -69,6 +70,9 @@ function checkPdf(bytes) {
   }
   for (const word of ['RetryState', 'FinishState', 'DoneState']) {
     assert.equal(pageOf('QueuedState'), pageOf(word), 'State diagram was clipped or split across pages');
+  }
+  for (const word of ['Purchase', 'PlacesOrder', 'orderNumber']) {
+    assert.equal(pageOf('Customer'), pageOf(word), 'Entity relationship diagram was clipped or split across pages');
   }
   return pages.length;
 }
@@ -143,6 +147,8 @@ try {
     await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));
     assert.ok(await evaluate("!!document.querySelector('#zig-md-document svg[aria-label=\"State diagram\"] .zig-diagram-state-end-dot')"),
       name + ' lost the terminal state marker');
+    assert.ok(await evaluate(`!!document.querySelector('#zig-md-document svg[aria-label="Entity relationship diagram"] .zig-diagram-er-zero')`),
+      name + ' lost the ER cardinality');
     if (name === 'viewer') {
       const textFile = join(temporary, 'print.txt');
       let firstText;
