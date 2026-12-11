@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Move or extend source selections by grapheme, word, logical line, page and document. Jump between Markdown headings and use the command palette for navigation.
+
 - Select the next or all matching occurrences in either source editor and edit them together.
 
 - Format Markdown selections with bold, italic, inline code and links. Apply lists, quotes, fences or heading levels from the command palette.

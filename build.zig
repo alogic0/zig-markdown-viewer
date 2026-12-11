@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.39.1";
+const release_version = "0.40.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -126,6 +126,7 @@ pub fn build(b: *std.Build) void {
     const staged_assets = b.addWriteFiles();
     _ = staged_assets.addCopyDirectory(b.path("extension"), "", .{});
     _ = staged_assets.addCopyFile(app_binary, "app.wasm");
+    _ = staged_assets.addCopyFile(b.path("docs/UNICODE_LICENSE.md"), "licenses/unicode.txt");
     const extension_assets = staged_assets.getDirectory();
 
     b.installDirectory(.{

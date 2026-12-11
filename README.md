@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.39.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.40.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -209,6 +209,10 @@ as the extension; it does not instantiate the WebAssembly renderer.
   inserts a line below, **Ctrl/Cmd+Shift+Enter** inserts above, and **Ctrl/Cmd+Shift+K**
   deletes the selected lines. **Tab** and **Shift+Tab** indent and outdent by two
   spaces. **F6** and **Shift+F6** remain available to move focus to browser controls.
+- In editor source, left and right arrows move by displayed characters. Hold
+  **Shift** to extend a selection. **Ctrl+Left/Right** (**Option** on macOS)
+  moves by word. Up, Down and Page Up/Down use Chromium’s visual lines.
+  **Ctrl/Cmd+Alt+Up/Down** jumps between parsed Markdown headings.
 - **Go to line** in the Markdown and HTML editors. Press **Ctrl/Cmd+G** in the
   source and enter a line number, starting at 1. When Find is open, the same
   shortcut selects the next match.
@@ -416,3 +420,16 @@ in `extension/css/fonts/OFL.txt`.
 
 Changes are recorded in [CHANGELOG.md](CHANGELOG.md). The project is licensed
 under the [MIT License](LICENSE).
+
+### Editor grapheme tables
+
+The grapheme segmenter uses Unicode 16.0.0. To regenerate its compact property
+table and check both movement directions against the official test data, set
+`UCD_DIR` to the extracted Unicode Character Database directory and run
+
+```sh
+python3 tools/gen_editor_graphemes.py "$UCD_DIR"
+zig run --dep grapheme -Mroot=tools/check_grapheme_conformance.zig -Mgrapheme=src/editor_grapheme.zig -- "$UCD_DIR/auxiliary/GraphemeBreakTest.txt"
+```
+
+The extension ships the Unicode license in `licenses/unicode.txt`.

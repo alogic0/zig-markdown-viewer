@@ -29,6 +29,8 @@ pub const Binding = struct {
     mac: ?bool = null,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "ArrowUp", .command = "editor.scroll.up", .context = .source, .primary = true },
+    .{ .key = "ArrowDown", .command = "editor.scroll.down", .context = .source, .primary = true },
     .{ .key = "b", .command = "editor.markdown.toggleStrong", .context = .source, .primary = true },
     .{ .key = "i", .command = "editor.markdown.toggleEmphasis", .context = .source, .primary = true },
     .{ .key = "`", .command = "editor.markdown.inlineCode", .context = .source, .primary = true },
@@ -73,7 +75,7 @@ pub const bindings = [_]Binding{
     .{ .key = "h", .command = "search.openReplace", .primary = true },
     .{ .key = "F3", .command = "search.previous", .shift = true, .search_open = true },
     .{ .key = "F3", .command = "search.next", .search_open = true },
-};
+} ++ movementBindings();
 
 pub fn normalizedKey(key: []const u8, shift: bool) []const u8 {
     if (shift and key.len == 1) return switch (key[0]) {
@@ -100,9 +102,16 @@ pub fn resolveWith(input: Input, current: []const Binding) Result {
         std.mem.eql(u8, input.key, "Unidentified")) return .{};
     const key = normalizedKey(input.key, input.shift);
     for (current) |binding| {
-        if (binding.mac != null and binding.mac.? != input.mac) continue;
-        if (binding.custom and input.foreignPrimary) continue;
         if (!std.ascii.eqlIgnoreCase(binding.key, key)) continue;
+        if (binding.mac != null and binding.mac.? != input.mac) continue;
+        if (input.foreignPrimary) {
+            // Earlier file, search and history commands accept either modifier.
+            // Preserve macOS Control text editing and the Windows/Linux Super key
+            // for the newer source commands and all user-defined shortcuts.
+            const history = std.mem.eql(u8, binding.command, "editor.undo") or std.mem.eql(u8, binding.command, "editor.redo");
+            if (binding.custom or std.mem.startsWith(u8, binding.command, "selection.") or
+                (std.mem.startsWith(u8, binding.command, "editor.") and !history)) continue;
+        }
         if (binding.context) |context| {
             if (context != input.context) continue;
         }
@@ -133,6 +142,8 @@ const Definition = struct {
 };
 
 pub const definitions = [_]Definition{
+    .{ .id = "editor.scroll.up", .label = "Scroll source up", .category = "Navigation", .requirement = .document },
+    .{ .id = "editor.scroll.down", .label = "Scroll source down", .category = "Navigation", .requirement = .document },
     .{ .id = "editor.markdown.toggleStrong", .label = "Toggle bold", .category = "Markdown", .requirement = .markdown },
     .{ .id = "editor.markdown.toggleEmphasis", .label = "Toggle italic", .category = "Markdown", .requirement = .markdown },
     .{ .id = "editor.markdown.inlineCode", .label = "Toggle inline code", .category = "Markdown", .requirement = .markdown },
@@ -179,7 +190,74 @@ pub const definitions = [_]Definition{
     .{ .id = "view.theme.cycle", .label = "Change color theme", .category = "View" },
     .{ .id = "workbench.palette.open", .label = "Command palette", .category = "Commands" },
     .{ .id = "workbench.shortcuts.open", .label = "Keyboard shortcuts", .category = "Commands" },
+} ++ movementDefinitions();
+
+const Motion = struct {
+    suffix: []const u8,
+    label: []const u8,
+    key: []const u8,
+    modifier: enum { none, primary, word, primary_alt } = .none,
 };
+const motions = [_]Motion{
+    .{ .suffix = "graphemePrevious", .label = "previous grapheme", .key = "ArrowLeft" },
+    .{ .suffix = "graphemeNext", .label = "next grapheme", .key = "ArrowRight" },
+    .{ .suffix = "visualUp", .label = "previous visual line", .key = "ArrowUp" },
+    .{ .suffix = "visualDown", .label = "next visual line", .key = "ArrowDown" },
+    .{ .suffix = "lineStart", .label = "logical line start", .key = "Home" },
+    .{ .suffix = "lineEnd", .label = "logical line end", .key = "End" },
+    .{ .suffix = "documentStart", .label = "document start", .key = "Home", .modifier = .primary },
+    .{ .suffix = "documentEnd", .label = "document end", .key = "End", .modifier = .primary },
+    .{ .suffix = "wordPrevious", .label = "previous word", .key = "ArrowLeft", .modifier = .word },
+    .{ .suffix = "wordNext", .label = "next word", .key = "ArrowRight", .modifier = .word },
+    .{ .suffix = "pageUp", .label = "previous page", .key = "PageUp" },
+    .{ .suffix = "pageDown", .label = "next page", .key = "PageDown" },
+    .{ .suffix = "headingPrevious", .label = "previous Markdown heading", .key = "ArrowUp", .modifier = .primary_alt },
+    .{ .suffix = "headingNext", .label = "next Markdown heading", .key = "ArrowDown", .modifier = .primary_alt },
+};
+
+fn movementDefinitions() [motions.len * 2]Definition {
+    var result: [motions.len * 2]Definition = undefined;
+    for (motions, 0..) |motion, i| {
+        for ([_]bool{ false, true }, 0..) |extend, j| {
+            result[2 * i + j] = .{
+                .id = (if (extend) "editor.selection." else "editor.cursor.") ++ motion.suffix,
+                .label = (if (extend) "Select to " else "Move to ") ++ motion.label,
+                .category = "Navigation",
+                .requirement = if (motion.modifier == .primary_alt) .markdown else .document,
+            };
+        }
+    }
+    return result;
+}
+
+// The two word movements each add a macOS binding with and without Shift.
+fn movementBindings() [motions.len * 2 + 4]Binding {
+    var result: [motions.len * 2 + 4]Binding = undefined;
+    var i = 0;
+    for (motions) |motion| {
+        for ([_]bool{ false, true }) |extend| {
+            const word = motion.modifier == .word;
+            result[i] = .{
+                .command = (if (extend) "editor.selection." else "editor.cursor.") ++ motion.suffix,
+                .key = motion.key,
+                .context = .source,
+                .shift = extend,
+                .primary = motion.modifier != .none,
+                .alt = motion.modifier == .primary_alt,
+                .mac = if (word) false else null,
+            };
+            i += 1;
+            if (word) {
+                result[i] = result[i - 1];
+                result[i].mac = true;
+                result[i].primary = false;
+                result[i].alt = true;
+                i += 1;
+            }
+        }
+    }
+    return result;
+}
 
 pub const Facts = struct {
     multiple: bool = false,
@@ -276,4 +354,21 @@ test "commands preserve native input and resolve focused contexts" {
     try std.testing.expect(resolve(.{ .key = "f", .primary = true, .dialogOpen = true }).command == null);
     try std.testing.expect(resolve(.{ .key = "F6" }).command == null);
     try std.testing.expectEqualStrings("search.replaceAll", resolve(.{ .key = "Enter", .context = .replacement, .primary = true }).command.?);
+}
+
+test "platform word navigation and directional selections stay in the source" {
+    for ([_]bool{ false, true }) |mac| {
+        for ([_][]const u8{ "b", "d", "k", "]", "ArrowRight" }) |key| {
+            try std.testing.expect(!resolve(.{ .key = key, .context = .source, .mac = mac, .primary = true, .foreignPrimary = true }).consume);
+        }
+        const keys: Input = .{ .key = "ArrowLeft", .context = .source, .mac = mac, .primary = !mac, .alt = mac, .shift = true };
+        try std.testing.expectEqualStrings("editor.selection.wordPrevious", resolve(keys).command.?);
+        var elsewhere = keys;
+        elsewhere.context = .search;
+        try std.testing.expect(!resolve(elsewhere).consume);
+        var foreign = keys;
+        foreign.primary = mac;
+        foreign.alt = !mac;
+        try std.testing.expect(!resolve(foreign).consume);
+    }
 }

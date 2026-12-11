@@ -68,9 +68,9 @@ available when Chrome intercepts a shortcut.
 
 | Command | Default binding | Context |
 | --- | --- | --- |
-| Open document | `Primary+O` | Editor page |
-| Save | `Primary+S` | Editor page |
-| Save As | `Primary+Shift+S` | Editor page |
+| Open document | `Primary+O` | Source |
+| Save | `Primary+S` | Source |
+| Save As | `Primary+Shift+S` | Source |
 | Find | `Primary+F` | Editor page |
 | Find and replace | `Primary+H` | Editor page, best effort |
 | Next match from query | `Enter` | Search field focused |
@@ -123,7 +123,7 @@ line, word, heading, and document movement; it must not guess browser wrapping.
 | Command | Default binding |
 | --- | --- |
 | Undo | `Primary+Z` |
-| Redo | `Ctrl+Y` on Windows/Linux, `Command+Shift+Z` on macOS |
+| Redo | `Primary+Shift+Z` or `Primary+Y` |
 | Cut/copy/paste/select all | Platform-native `Primary+X/C/V/A` |
 | Delete previous/next grapheme | `Backspace`, `Delete` |
 | Delete previous/next word | `Word+Backspace`, `Word+Delete` |
@@ -207,9 +207,8 @@ until the user explicitly restores defaults.
 
 ## Dispatch and context resolution
 
-Install one capture-phase `keydown` dispatcher for the editor page and remove the
-current scattered global, search, replacement, and source shortcut conditionals.
-The dispatcher performs these steps:
+The editor page installs one capture-phase `keydown` dispatcher for shortcuts.
+It handles keyboard events in the following order.
 
 1. Ignore composing events, `Process`, unidentified keys, and bindings affected by
    active AltGraph.
@@ -234,9 +233,7 @@ and retains priority for protected browser/OS shortcuts.
 
 ## Zig editor-core boundary
 
-Extend `src/editor.zig` from navigation/search state into a command-oriented editing
-core. Zig should own operations whose result depends on document bytes, Unicode,
-selection, or transaction history:
+The Zig editor core owns operations that depend on the document or its history.
 
 - grapheme, word, logical-line, document, and heading navigation;
 - directed and multiple selections;
@@ -245,25 +242,23 @@ selection, or transaction history:
 - search, replacement, and occurrence selection;
 - bounded undo and redo transactions.
 
-JavaScript sends the current source and selection to Zig when native input changes.
-For a Zig-owned command, the Wasm API returns a single coherent result containing
-the new source/selection, whether content changed, and which range must be revealed.
-JavaScript applies that result through one code path, then updates line numbers,
-highlighting, dirty state, search results, preview, and scroll position.
+The browser adapter sends native input deltas and directed selections to Zig.
+After a command, it reads the updated selection and any changed source from the
+renderer, then refreshes highlighting, the gutter, dirty state, search and preview.
 
 Do not add one Wasm export per keyboard shortcut. Prefer stable command enums and a
 small execution ABI, with separate structured arguments only where necessary.
 Validate enum values, buffer lengths, selection offsets, and document-size limits at
 the Wasm boundary. Browser-only commands never enter Zig.
 
-Visual-line and page navigation remain native-backed because they depend on browser
-layout. Their resulting selection is synchronized into Zig. This is command
-ownership rather than blanket event cancellation: the registry recognizes the
-command and intentionally delegates its mechanics to the textarea.
+Chrome handles visual-line and page movement using the textarea layout. The
+editor synchronizes the resulting selection into Zig. Palette commands and
+rebound keys also use browser text layout for wrapped lines.
 
-The current scalar-based cursor movement is an intermediate implementation. It must
-not be presented as complete Unicode cursor behavior until grapheme-cluster tests
-pass.
+Horizontal movement follows Unicode 16 extended grapheme boundaries. Word
+movement uses the existing Unicode letter and number tables with underscores
+and steps over whole graphemes. The conformance checker exercises both
+directions for every case in `GraphemeBreakTest.txt`.
 
 ## Undo and edit transactions
 
@@ -343,6 +338,8 @@ Implemented in 0.32.0. Version 0.39.0 adds rebinding in the same dialog.
   large.
 
 ### Slice 3: Unicode navigation and selection in Zig
+
+Implemented in 0.40.0. The heading commands navigate the parsed Markdown source.
 
 - Add grapheme-aware horizontal movement and logical-line movement in Zig.
 - Add directed selection variants for every movement command.

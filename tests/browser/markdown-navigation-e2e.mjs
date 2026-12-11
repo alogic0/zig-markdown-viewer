@@ -1,3 +1,4 @@
+import { checkEditorNavigation } from './editor-navigation-e2e.mjs';
 import assert from 'node:assert/strict';
 import { checkOccurrences } from './occurrences-e2e.mjs';
 import { checkShortcutSettings } from './shortcut-settings-e2e.mjs';
@@ -528,6 +529,7 @@ try {
   await checkMarkdownFormatting(worker);
   await checkOccurrences({ worker, origin, open, command, evaluate, press, waitFor });
   await checkShortcutSettings(worker, { open, evaluate, command, press, waitFor });
+  await checkEditorNavigation({ worker, open, waitFor, evaluate, command, press });
   await checkCompactPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');

@@ -48,6 +48,7 @@ node --check extension/js/app.js
 node --check extension/js/browser.js
 node --check extension/js/editor.js
 node --check extension/js/command-palette.js
+node --check extension/js/editor-layout.js
 node --check extension/js/editor-occurrences.js
 node --check extension/js/shortcut-settings.js
 node --check extension/js/sanitizer.js
@@ -61,8 +62,8 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.39.1.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.39.1.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.40.0.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.40.0.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.

@@ -204,12 +204,28 @@ fn occurrenceOutput(action: u32, data: []const u8) ![]u8 {
     return &.{};
 }
 
-/// Applies one editor navigation command and collapses the selection at the
-/// resulting cursor position.
+/// Moves the cursor or extends a directed selection using a registered command ID.
 export fn editorMoveNamed(length: u32) u32 {
     if (length > input.len or length > 64) {
         last_error = .invalid_input;
         return 0;
+    }
+    const id = input[0..length];
+    const extend = std.mem.startsWith(u8, id, "editor.selection.");
+    if (extend or std.mem.startsWith(u8, id, "editor.cursor.")) {
+        const names = std.StaticStringMap(editor.Command).initComptime(.{
+            .{ "graphemePrevious", .left },            .{ "graphemeNext", .right },
+            .{ "wordPrevious", .word_backward },       .{ "wordNext", .word_forward },
+            .{ "lineStart", .line_start },             .{ "lineEnd", .line_end },
+            .{ "documentStart", .document_start },     .{ "documentEnd", .document_end },
+            .{ "headingPrevious", .heading_previous }, .{ "headingNext", .heading_next },
+        });
+        const prefix: []const u8 = if (extend) "editor.selection." else "editor.cursor.";
+        const command = names.get(id[prefix.len..]) orelse {
+            last_error = .invalid_input;
+            return 0;
+        };
+        return moveEditorDirected(command, extend);
     }
     var name: [64]u8 = undefined;
     for (input[0..length], name[0..length]) |byte, *target| target.* = if (byte == '-') '_' else byte;
@@ -226,7 +242,33 @@ export fn editorMove(command_value: u32) u32 {
         last_error = .invalid_input;
         return 0;
     };
-    editor_state.move(command);
+    return moveEditorDirected(command, false);
+}
+
+fn moveEditorDirected(command: editor.Command, extend: bool) u32 {
+    last_error = .none;
+    if (command == .heading_previous or command == .heading_next) {
+        // Use the same parsed heading spans as the picker, including Setext
+        // headings and container headings while excluding fenced source.
+        var document = parseMarkdown(allocator, editor_state.source) catch {
+            last_error = .parse;
+            return 0;
+        };
+        defer document.deinit(allocator);
+        const backward = command == .heading_previous;
+        const cursor = editor_state.focus;
+        var target: usize = if (backward) 0 else editor_state.source.len;
+        for (0..document.nodeCount()) |i| {
+            const view = document.nodeAt(i).?;
+            if (view.tag != .heading) continue;
+            if (backward and view.span.start < cursor) target = @max(target, view.span.start);
+            if (!backward and view.span.start > cursor) target = @min(target, view.span.start);
+        }
+        editor_state.endInputGroup();
+        editor_state.clearSelections();
+        if (!extend) editor_state.anchor = target;
+        editor_state.focus = target;
+    } else editor_state.moveDirected(command, extend);
     return 1;
 }
 

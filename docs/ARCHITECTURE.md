@@ -71,6 +71,10 @@ remembers its last directory because Chromium cannot derive a writable directory
 handle from a `file:` URL. Remote and new documents require **Save As**.
 
 The Zig command registry owns defaults, shortcut conflicts and context matching.
+The renderer moves by Unicode 16 extended grapheme, word, logical line and
+document. Markdown heading commands use parser spans, including Setext headings.
+Shift keeps the selection anchor. Chromium handles wrapped-line and page movement
+using textarea layout, including when invoked from the palette or a custom key.
 The [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) describes the command model.
 
 ## Local project boundaries

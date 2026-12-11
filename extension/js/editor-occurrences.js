@@ -14,15 +14,7 @@
       const ranges = core.occurrences();
       const primary = core.editorSelection();
       const code = highlight.querySelector('code') || highlight;
-      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-      let text = walker.nextNode(), offset = 0;
-      function point(position) {
-        while (text && position > offset + text.length) {
-          offset += text.length;
-          text = walker.nextNode();
-        }
-        return text ? [text, position - offset] : [code, code.childNodes.length];
-      }
+      const point = globalThis.ZigEditorLayout.textLocator(code);
       const selection = new Highlight(), carets = [];
       for (const [anchor, focus] of ranges) {
         const start = Math.min(anchor, focus), end = Math.max(anchor, focus);

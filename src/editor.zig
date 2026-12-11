@@ -1,4 +1,5 @@
 const std = @import("std");
+const grapheme = @import("editor_grapheme.zig");
 const unicode_slug = @import("unicode_slug.zig");
 const regex = @import("regex");
 const Index = @import("editor_index.zig").Index;
@@ -269,12 +270,22 @@ pub const State = struct {
     }
 
     pub fn move(self: *State, command: Command) void {
+        self.moveDirected(command, false);
+    }
+
+    pub fn moveDirected(self: *State, command: Command, extend: bool) void {
         self.endInputGroup();
         self.clearSelections();
+        if (!extend and self.anchor != self.focus and (command == .left or command == .right)) {
+            const edge = if (command == .left) @min(self.anchor, self.focus) else @max(self.anchor, self.focus);
+            self.focus = if (grapheme.isBoundary(self.source, edge)) edge else if (command == .left) grapheme.previous(self.source, edge) else grapheme.next(self.source, edge);
+            self.anchor = self.focus;
+            return;
+        }
         const cursor = self.focus;
         const destination = switch (command) {
-            .left => previousScalar(self.source, cursor),
-            .right => nextScalar(self.source, cursor),
+            .left => grapheme.previous(self.source, cursor),
+            .right => grapheme.next(self.source, cursor),
             .up => vertical(self.source, cursor, -1),
             .down => vertical(self.source, cursor, 1),
             .line_start => lineStart(self.source, cursor),
@@ -286,7 +297,7 @@ pub const State = struct {
             .heading_previous => heading(self.source, cursor, -1),
             .heading_next => heading(self.source, cursor, 1),
         };
-        self.anchor = destination;
+        if (!extend) self.anchor = destination;
         self.focus = destination;
     }
 
@@ -736,14 +747,6 @@ fn nextScalar(source: []const u8, offset: usize) usize {
     return cursor + scalarLength(source, cursor);
 }
 
-fn previousScalar(source: []const u8, offset: usize) usize {
-    var cursor = @min(offset, source.len);
-    if (cursor == 0) return 0;
-    cursor -= 1;
-    while (cursor > 0 and source[cursor] & 0xC0 == 0x80) cursor -= 1;
-    return cursor;
-}
-
 pub fn lineStart(source: []const u8, offset: usize) usize {
     var cursor = @min(offset, source.len);
     while (cursor > 0 and source[cursor - 1] != '\n') cursor -= 1;
@@ -784,23 +787,25 @@ pub fn isWordAt(source: []const u8, offset: usize) bool {
 }
 
 fn isWordBoundary(source: []const u8, offset: usize) bool {
-    const before = offset > 0 and isWordAt(source, previousScalar(source, offset));
+    if (!grapheme.isBoundary(source, offset)) return false;
+    const before = offset > 0 and isWordAt(source, grapheme.previous(source, offset));
     const after = offset < source.len and isWordAt(source, offset);
     return before != after;
 }
 
 pub fn wordForward(source: []const u8, offset: usize) usize {
     var cursor = @min(offset, source.len);
-    while (cursor < source.len and isWordAt(source, cursor)) cursor = nextScalar(source, cursor);
-    while (cursor < source.len and !isWordAt(source, cursor)) cursor = nextScalar(source, cursor);
+    if (!grapheme.isBoundary(source, cursor)) cursor = grapheme.previous(source, cursor);
+    while (cursor < source.len and isWordAt(source, cursor)) cursor = grapheme.next(source, cursor);
+    while (cursor < source.len and !isWordAt(source, cursor)) cursor = grapheme.next(source, cursor);
     return cursor;
 }
 
 pub fn wordBackward(source: []const u8, offset: usize) usize {
-    var cursor = previousScalar(source, offset);
-    while (cursor > 0 and !isWordAt(source, cursor)) cursor = previousScalar(source, cursor);
+    var cursor = grapheme.previous(source, offset);
+    while (cursor > 0 and !isWordAt(source, cursor)) cursor = grapheme.previous(source, cursor);
     while (cursor > 0) {
-        const previous = previousScalar(source, cursor);
+        const previous = grapheme.previous(source, cursor);
         if (!isWordAt(source, previous)) break;
         cursor = previous;
     }
@@ -1047,4 +1052,43 @@ test "sparse checkpoints preserve UTF-16 boundaries across long multibyte lines"
         try std.testing.expectEqual(utf16OffsetForByte(source, offset), state.index.utf16ForByte(source, offset));
         try std.testing.expectEqual(byteOffsetForUtf16(source, offset), state.index.byteForUtf16(source, offset));
     }
+}
+
+test "directed movement crosses a fixed anchor without splitting graphemes" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    const text = "e\u{301}👩🏽‍🔧字";
+    try state.load(text);
+    state.setSelectionUtf16(2, 2);
+    state.moveDirected(.right, true);
+    try std.testing.expectEqual("e\u{301}".len, state.anchor);
+    try std.testing.expectEqual("e\u{301}👩🏽‍🔧".len, state.focus);
+    state.moveDirected(.left, true);
+    state.moveDirected(.left, true);
+    try std.testing.expectEqual("e\u{301}".len, state.anchor);
+    try std.testing.expectEqual(@as(usize, 0), state.focus);
+    state.move(.right);
+    try std.testing.expectEqual("e\u{301}".len, state.focus);
+    try std.testing.expectEqual(state.focus, state.anchor);
+    state.moveDirected(.document_end, true);
+    try std.testing.expectEqual(text.len, state.focus);
+    try std.testing.expectEqual("e\u{301}".len, state.anchor);
+}
+
+test "words and whole-word searches keep combining marks with the base" {
+    const source = "cafe\u{301} 56字 next";
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load(source);
+    state.setSelectionUtf16(4, 4); // Between the base letter and its combining mark.
+    state.move(.word_forward);
+    try std.testing.expectEqual("cafe\u{301} ".len, state.focus);
+    const interior = "cafe\u{301}s end";
+    try std.testing.expectEqual("cafe\u{301}s ".len, wordForward(interior, 4));
+    state.move(.word_backward);
+    try std.testing.expectEqual(@as(usize, 0), state.focus);
+    try state.search("cafe", .{ .whole_word = true });
+    try std.testing.expectEqual(@as(usize, 0), state.search_matches.len);
+    try state.search("cafe\u{301}", .{ .whole_word = true });
+    try std.testing.expectEqual(@as(usize, 1), state.search_matches.len);
 }

@@ -194,9 +194,10 @@
   }
 
   function revealSourceOffset(offset) {
-    const lineHeight = Number.parseFloat(getComputedStyle(sourceInput).lineHeight) || 22;
+    const style = getComputedStyle(sourceInput);
+    const lineHeight = Number.parseFloat(style.lineHeight) || 22;
     const line = state.renderer.exports.editorLineForOffset(offset);
-    const targetTop = line * lineHeight;
+    const targetTop = line * lineHeight + Number.parseFloat(style.paddingTop);
     if (targetTop < sourceInput.scrollTop) sourceInput.scrollTop = targetTop;
     else if (targetTop + lineHeight > sourceInput.scrollTop + sourceInput.clientHeight) {
       sourceInput.scrollTop = targetTop - sourceInput.clientHeight + lineHeight;
@@ -747,13 +748,76 @@
     if (!result.consume) return;
     if (state.language !== 'markdown' && (result.command === 'heading.open' || result.command.startsWith('editor.markdown.'))) return;
     if (result.command === 'selection.collapse' && state.renderer?.occurrenceCount() < 2) return;
+    const visualKey = nativeMovementKeys[result.command.split('.').at(-1)];
+    if (visualKey === event.key && !event.altKey && !event.ctrlKey && !event.metaKey &&
+        event.shiftKey === result.command.startsWith('editor.selection.')) {
+      state.renderer?.endInputGroup();
+      return; // Chromium retains its preferred visual column and scrolls the caret.
+    }
     event.preventDefault();
     event.stopPropagation();
     executeCommand(result.command);
   }
 
+  const nativeMovementKeys = Object.freeze({ visualUp: 'ArrowUp', visualDown: 'ArrowDown', pageUp: 'PageUp', pageDown: 'PageDown' });
+
+  const navigationPoint = globalThis.ZigEditorLayout.textLocator(sourceHighlight);
+  function revealNavigationOffset(offset) {
+    revealSourceOffset(offset);
+    if (sourceInput.scrollWidth <= sourceInput.clientWidth) return;
+    const line = state.renderer.exports.editorLineForOffset(offset);
+    if (state.renderer.exports.editorLineStart(line + 1) === offset) {
+      sourceInput.scrollLeft = 0;
+      return;
+    }
+    syncSourceScroll();
+    const range = new Range();
+    range.setStart(...navigationPoint(offset));
+    range.collapse(true);
+    const caret = range.getBoundingClientRect();
+    if (!caret.height) return;
+    const left = sourceLineNumbers.getBoundingClientRect().right + 4;
+    const right = sourceInput.getBoundingClientRect().left + sourceInput.clientWidth - 4;
+    if (caret.left < left) sourceInput.scrollLeft += caret.left - left;
+    else if (caret.right > right) sourceInput.scrollLeft += caret.right - right;
+  }
+
+  function navigateSource(id, savedSelection) {
+    if (!state.renderer || state.composing) return;
+    const [namespace, kind, motion] = id.split('.');
+    if (namespace !== 'editor') return;
+    const extend = kind === 'selection';
+    const selection = savedSelection || textareaSelection();
+    sourceInput.focus({ preventScroll: true });
+    if (savedSelection) sourceInput.setSelectionRange(Math.min(selection.anchor, selection.focus),
+      Math.max(selection.anchor, selection.focus), selection.anchor > selection.focus ? 'backward' : 'forward');
+    if (kind === 'scroll') {
+      const line = parseFloat(getComputedStyle(sourceInput).lineHeight);
+      sourceInput.scrollBy(0, motion === 'up' ? -line : line);
+      return;
+    }
+    occurrences.collapse();
+    if (nativeMovementKeys[motion]) {
+      // Palette and rebound keys use Chromium's text layout for wrapped lines.
+      const line = parseFloat(getComputedStyle(sourceInput).lineHeight);
+      const steps = motion.startsWith('page') ? Math.max(1, Math.floor(sourceInput.clientHeight / line) - 1) : 1;
+      const direction = motion.endsWith('Up') ? 'backward' : 'forward';
+      for (let index = 0; index < steps; index++) window.getSelection().modify(extend ? 'extend' : 'move', direction, 'line');
+      const moved = textareaSelection();
+      state.renderer.setEditorSelection(moved.anchor, moved.focus);
+    } else {
+      state.renderer.setEditorSelection(selection.anchor, selection.focus);
+      const moved = state.renderer.moveEditor(id);
+      const direction = state.renderer.editorSelection().direction;
+      sourceInput.setSelectionRange(moved.start, moved.end, direction);
+      revealNavigationOffset(direction === 'backward' ? moved.start : moved.end);
+    }
+    syncSourceScroll();
+  }
+
   function executeCommand(id, selection) {
     state.renderer?.endInputGroup();
+    if (/^editor\.(cursor|selection|scroll)\./.test(id)) return navigateSource(id, selection);
     if (id.startsWith('editor.markdown.') && state.language !== 'markdown') return;
     if (id.startsWith('editor.line.') || id.startsWith('editor.markdown.')) return runTextCommand(id, selection);
     switch (id) {
