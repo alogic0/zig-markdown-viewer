@@ -67,10 +67,14 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 | 13. Editable Word export | Implemented in 0.34.0. The viewer downloads editable Word headings, lists, links, tables and code. Math and Mermaid remain editable as source. | Chromium downloaded identical files from rendered and raw views, including internal footnote links and merged table cells. LibreOffice opened and resaved the [sample](../tests/fixtures/editable-docx.md). A separate test exported a 42,000-row report. |
 | 14. Community launch materials | [Ziggit draft and replay instructions](COMMUNITY_LAUNCH.md), with a 12-second captioned recording of the tracked moving-average example. | Recorded in Chromium, checked video playback and rebuilt the native HTML example. Publication is a maintainer decision. |
 
-## Remaining work
+## Editor implementation milestones
 
-The [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) covers configurable bindings,
-Unicode-aware navigation and selection, line operations, Markdown formatting
-commands, and multiple selections. Release qualification and publication follow
-the [release checklist](RELEASING.md). The community post is ready for the
-maintainer to publish alongside the release.
+| Milestone | Behavior | Acceptance |
+| --- | --- | --- |
+| 15. Group ordinary input for Undo | Consecutive typing or same-direction deletion at the caret forms one undo step. | Check a pause, changed selection, a save, paste, composition and switching deletion direction. Undo and redo restore the text, caret and saved state. |
+| 16. Edit lines and selections | Insert above or below, move, duplicate, delete, indent or outdent in either editor. | Exercise multiple selected lines, mixed line endings, file boundaries, a final empty line and one-step undo. Verify the preview and gutter update. |
+| 17. Format Markdown | Toggle emphasis, strong emphasis, code, links, lists, quotes, fences and heading levels using editor commands. | Check empty and backward selections, multiline input, toggling existing markup, preview rendering and undo. Expose unbound commands in the palette. |
+| 18. Edit matching occurrences | Select the next or all literal occurrences and edit the selected ranges together. | Check typing, deletion, clipboard operations, visible secondary highlights, undo/redo, Escape and the transition to native IME input. |
+| 19. Customize editor shortcuts | Record and remove bindings, check conflicts in context and restore defaults. | Verify persistence across editor tabs, labels in the palette and toolbar, cancellation, protected keys, invalid stored data and recovery. |
+
+Unicode navigation and directed selection are described in the [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md). Release qualification and publication follow the [release checklist](RELEASING.md).
