@@ -6,7 +6,7 @@
     if (binding.primary) keys.push(mac ? 'Command' : 'Ctrl');
     if (binding.alt) keys.push(mac ? 'Option' : 'Alt');
     if (binding.shift) keys.push('Shift');
-    keys.push(binding.key.length === 1 ? binding.key.toUpperCase() : binding.key);
+    keys.push(binding.key === ' ' ? 'Space' : binding.key.length === 1 ? binding.key.toUpperCase() : binding.key);
     return keys.join('+');
   }
 
@@ -27,7 +27,7 @@
       prefix.slice(0, -1).split('+').sort().join('+') + '+');
   }
 
-  function create({ getCatalog, execute, mac }) {
+  function create({ getCatalog, execute, getSettings, mac }) {
     const dialog = document.querySelector('#command-dialog');
     const input = dialog.querySelector('input');
     const list = dialog.querySelector('#command-results');
@@ -35,6 +35,7 @@
     const output = dialog.querySelector('[role=status]');
     let origin, catalog, reference, active;
     let matches = [];
+    const settingsPanel = globalThis.ZigShortcutSettings.panel({ getSettings, shortcut, context, mac });
 
     function select(index) {
       if (!matches.length) return;
@@ -44,9 +45,10 @@
       option.setAttribute('aria-selected', 'true');
       input.setAttribute('aria-activedescendant', option.id);
       if (dialog.open) option.scrollIntoView({ block: 'nearest' });
+      settingsPanel.show(matches[active], catalog, reference);
     }
 
-    function filter() {
+    function filter(keep) {
       const query = searchKey(input.value);
       matches = catalog.commands.filter(command => command.search.includes(query));
       input.removeAttribute('aria-activedescendant');
@@ -76,12 +78,14 @@
         }
         list.append(option);
       }
-      select(0);
+      if (matches.length) select(Math.max(0, matches.findIndex(command => command.id === keep)));
+      else settingsPanel.show(null, catalog, reference);
       output.textContent = matches.length ? matches.length + (matches.length === 1 ? ' command' : ' commands') : 'No matching commands.';
     }
 
     function close() {
       const selection = origin?.tagName === 'TEXTAREA' ? [origin.selectionStart, origin.selectionEnd, origin.selectionDirection] : null;
+      settingsPanel.leave();
       dialog.close();
       if (origin?.isConnected) {
         origin.focus({ preventScroll: true });
@@ -91,15 +95,14 @@
 
     function choose(index) {
       const command = matches[index];
-      if (reference || !command || command.unavailable) return;
+      if (!command) return;
+      if (reference) { settingsPanel.focus(); return; }
+      if (command.unavailable) return;
       close();
       execute(command.id);
     }
 
-    function open(showReference = false) {
-      if (dialog.open) return;
-      origin = document.activeElement;
-      reference = showReference;
+    function prepare() {
       catalog = getCatalog();
       for (const command of catalog.commands) {
         const bindings = catalog.bindings.filter(binding => binding.command === command.id);
@@ -111,6 +114,20 @@
         });
         command.search = searchKey([command.label, command.category, command.reference].join(' '));
       }
+    }
+
+    function refresh() {
+      if (!dialog.open) return;
+      const keep = matches[active]?.id;
+      prepare();
+      filter(keep);
+    }
+
+    function open(showReference = false) {
+      if (dialog.open) return;
+      origin = document.activeElement;
+      reference = showReference;
+      prepare();
       title.textContent = reference ? 'Keyboard shortcuts' : 'Command palette';
       list.setAttribute('aria-readonly', String(reference));
       input.value = '';
@@ -132,11 +149,11 @@
       const option = event.target.closest('[role=option]');
       if (!option) return;
       select(matches.findIndex(command => command.id === option.dataset.command));
-      choose(active);
+      if (!reference) choose(active);
     });
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-    dialog.querySelector('button').addEventListener('click', close);
-    return { open };
+    dialog.querySelector('[aria-label="Close command dialog"]').addEventListener('click', close);
+    return { open, refresh };
   }
 
   globalThis.ZigEditorPalette = { create, shortcut, searchKey };

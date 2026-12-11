@@ -15,7 +15,7 @@ user's device.
 
 The extension stores these values in `chrome.storage.local`:
 
-- display and refresh preferences;
+- display preferences, refresh settings and custom editor shortcuts;
 - up to 20 recently opened document URLs;
 - each recent document's displayed title and last-opened timestamp.
 
@@ -59,7 +59,7 @@ download button and are saved through the browser's normal download behavior.
 
 ## Permissions
 
-- `storage` stores display settings and the local recent-document list.
+- `storage` stores display settings, custom editor shortcuts and the local recent-document list.
 - `contextMenus` offers explicit editing of local HTML/HTM files from Chrome's
   right-click menu.
 - `declarativeNetRequestWithHostAccess` redirects top-level local `.sh` file

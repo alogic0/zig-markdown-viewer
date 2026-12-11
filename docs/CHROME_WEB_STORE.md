@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.38.0`
+This document contains the canonical copy and disclosures for the `0.39.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -32,7 +32,7 @@ remain editable as source.
 
 Local HTML and HTM files can be opened explicitly in the source editor from the
 browser context menu or extension popup. The editor includes syntax highlighting,
-search, **Go to line**, a command palette, a keyboard shortcut reference,
+search, **Go to line**, line editing, multiple selections, a command palette, customizable shortcuts,
 local saving, and a sandboxed HTML preview with scripts disabled by
 default. A preview button enables scripts for the current document; opening
 another document resets this permission. Preview scripts have no extension APIs.
@@ -45,7 +45,7 @@ remote executable code, CDN dependency, or developer-operated service.
 
 ### storage
 
-Required to retain the user's display preferences, refresh settings, and a
+Required to retain the user's display preferences, custom editor shortcuts, refresh settings, and a
 user-clearable list of up to 20 recently opened developer text files. The data
 remains in `chrome.storage.local` and is not transmitted to the developer.
 

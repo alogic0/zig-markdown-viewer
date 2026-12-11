@@ -28,7 +28,7 @@ dependency repositories first, then refresh the three development pins.
 
 ```sh
 zig fmt --check build.zig src tools
-./build.sh test
+./build.sh test test-editor
 ./build.sh check-wasm-size
 ./build.sh chromium-math-e2e
 ./build.sh chromium-source-e2e
@@ -36,7 +36,7 @@ zig fmt --check build.zig src tools
 ./build.sh chromium-diagrams-e2e
 ./build.sh chromium-print-e2e
 ./build.sh chromium-migration-benchmark
-node --test tests/app.test.cjs tests/editor.test.cjs
+node --test tests/app.test.cjs tests/editor.test.cjs tests/shortcut-settings.test.cjs
 node --test tests/wasm.test.mjs
 node --test tests/standalone.test.cjs
 node --test tests/mathml-policy.test.cjs
@@ -47,6 +47,9 @@ node --test tests/source-languages.test.cjs
 node --check extension/js/app.js
 node --check extension/js/browser.js
 node --check extension/js/editor.js
+node --check extension/js/command-palette.js
+node --check extension/js/editor-occurrences.js
+node --check extension/js/shortcut-settings.js
 node --check extension/js/sanitizer.js
 node --check extension/js/background.js
 node --check extension/js/content.js
@@ -58,8 +61,8 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.38.0.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.38.0.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.39.0.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.39.0.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.

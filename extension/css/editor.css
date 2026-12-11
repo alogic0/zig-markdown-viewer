@@ -702,6 +702,7 @@
 }
 @media (max-height: 300px) {
   #command-dialog[open] { padding: 8px 12px; gap: 4px; }
+  #command-dialog h2 { font-size: 16px; white-space: nowrap; }
   #command-dialog header button, #command-dialog input { padding: 4px 8px; }
 }
 #command-results { min-height: 0; max-height: 45vh; overflow-y: auto; }
@@ -715,3 +716,14 @@
 @media (forced-colors: active) {
   #command-results [aria-selected=true] { outline: 1px solid Highlight; outline-offset: -1px; }
 }
+
+#command-dialog.editing-shortcut > label, #command-dialog.editing-shortcut > input,
+#command-dialog.editing-shortcut > [role=listbox], #command-dialog.editing-shortcut > [role=status] { display: none; }
+#command-dialog header div { display: flex; gap: 4px; }
+#shortcut-settings { min-height: 0; overflow-y: auto; border-top: 1px solid var(--zig-md-border); padding-top: 8px; }
+#shortcut-settings label { display: block; margin-bottom: 4px; }
+#shortcut-slot { width: 100%; color: inherit; background: var(--zig-md-bg); font: inherit; }
+.shortcut-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.shortcut-actions button { border: 1px solid var(--zig-md-border); border-radius: 5px; padding: 5px 8px; color: inherit; background: var(--zig-md-surface); cursor: pointer; }
+.shortcut-actions button:disabled { opacity: .55; cursor: default; }
+#shortcut-feedback { font-size: .9em; }

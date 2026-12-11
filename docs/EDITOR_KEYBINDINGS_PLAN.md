@@ -25,13 +25,12 @@ matched it to a command that takes ownership of the browser's default action.
 ## Migration ownership
 
 [Zig-first migration](ZIG_FIRST_MIGRATION_PLAN.md) governs implementation ownership.
-Zig owns command metadata, binding resolution, context precedence, customization
-validation as those features arrive, and UI state transitions. JavaScript supplies browser facts and executes
-typed effects, including browser-only commands. Native input and layout remain
-browser mechanisms. This supersedes older JS dispatch ownership wording below. Version 0.17.13 ships
-existing command resolution, coherent history, document/newline ownership and input
-deltas. It does not mark unshipped customization, palettes, extended navigation or
-multiple-selection features in this roadmap complete.
+Zig owns command metadata, binding resolution, context precedence, shortcut
+validation and document transactions. JavaScript supplies browser facts and
+applies changes to the DOM. Chrome handles native input, clipboard access,
+storage and text layout. Version 0.17.13 established document ownership,
+selection synchronization and bounded history. The implementation slices
+below record subsequent editor milestones.
 
 ## Design principles
 
@@ -58,14 +57,12 @@ multiple-selection features in this roadmap complete.
 
 `Primary` means Ctrl on Windows/Linux and Command on macOS. `Word` means Ctrl on
 Windows/Linux and Option on macOS. Bindings are matched from `KeyboardEvent.key`
-for semantic shortcuts; physical-key matching is an explicit per-binding option,
-not the default.
+for semantic shortcuts. The recorder stores the key and modifiers.
 
 ## Default keymap
 
-The first complete keymap should use these defaults. Platform-reserved combinations
-are best effort: their toolbar or command-palette equivalent remains authoritative
-when Chrome does not deliver the key event.
+The registry supplies the defaults below. The toolbar and command palette remain
+available when Chrome intercepts a shortcut.
 
 ### Files, search, and editor UI
 
@@ -188,24 +185,25 @@ A command definition contains:
 - zero or more default bindings per platform;
 - optional arguments, such as movement direction or heading level.
 
-A binding contains a normalized key sequence, a platform selector, a `when`
-context, and an optional physical-key flag. Store user overrides separately from
-defaults so new commands can be added without overwriting customization.
+A binding identifies a key, modifiers, context and optional platform. Each
+default has a stable slot ID, so changing one shortcut leaves the same
+command’s other bindings available. Unbound commands use their command ID.
 
-Use a versioned `chrome.storage.local` schema:
+The editor stores overrides under `editorKeybindings` in `chrome.storage.local`.
+For example, this entry assigns the previously unbound theme command to F8.
 
-```text
-editorKeybindings: {
-  version: 1,
-  overrides: [
-    { command: "view.preview.toggle", key: "Primary+\\", when: "editorPage" }
-  ],
-  disabledDefaults: []
+```json
+{
+  "version": 1,
+  "overrides": [
+    { "slot": "view.theme.cycle", "chord": { "key": "F8" } }
+  ]
 }
 ```
 
-The exact serialized form may change during implementation, but migration must be
-explicit and malformed entries must fall back safely instead of disabling input.
+A null chord disables its slot. The editor validates individual records and
+resolves conflicts before activating the map. A newer schema stays in storage
+until the user explicitly restores defaults.
 
 ## Dispatch and context resolution
 
@@ -293,7 +291,7 @@ require an explicit hybrid model rather than repeated calls to `setSelectionRang
 - The textarea mirrors only the primary selection.
 - The highlight layer renders secondary selections without making them interactive.
 - With multiple selections active, mutating `beforeinput` operations are applied as
-  one Zig transaction at every selection, from the end of the document backward.
+  one Zig transaction that copies unchanged spans from the original document.
 - Copy and cut define a stable newline-joined clipboard representation.
 - Starting IME composition collapses to the primary selection so composition remains
   native and predictable.
@@ -312,7 +310,8 @@ Markdown and HTML editors. Both search the command registry by name, category
 and shortcut. They display platform bindings, their contexts and unavailable
 commands. The toolbar and footer use the same registry for their shortcut text.
 
-The remaining customization work includes the following.
+Version 0.39.0 makes the shortcut reference editable. Select a command and
+choose **Edit** to change its binding.
 
 - Capture a new binding without executing it.
 - Check the proposed binding for exact and contextual conflicts.
@@ -325,6 +324,8 @@ Each slice should be independently tested and committed.
 
 ### Slice 1: Command registry and dispatcher
 
+Implemented in 0.17.13.
+
 - Define stable command IDs, contexts, platform normalization, and default bindings.
 - Route the existing Open, Save, Save As, Find, Replace, search movement, and Escape
   behavior through the registry without changing their visible behavior.
@@ -333,7 +334,7 @@ Each slice should be independently tested and committed.
 
 ### Slice 2: Shortcut reference and command palette
 
-Implemented in 0.32.0. Key rebinding is tracked in slice 7.
+Implemented in 0.32.0. Version 0.39.0 adds rebinding in the same dialog.
 
 - Add the searchable command/shortcut reference.
 - Add the command palette and expose all registered commands.
@@ -353,6 +354,8 @@ Implemented in 0.32.0. Key rebinding is tracked in slice 7.
 
 ### Slice 4: Text and line operations
 
+Implemented in 0.36.0.
+
 - Add deletion, insertion, indentation, line movement, and duplication transactions.
 - Preserve selection direction and line endings.
 - Keep native clipboard commands, composition, and ordinary typing intact.
@@ -361,11 +364,15 @@ Implemented in 0.32.0. Key rebinding is tracked in slice 7.
 
 ### Slice 5: Editor-owned undo and redo
 
+Version 0.17.13 established transaction history. Version 0.35.0 added adjacent input grouping.
+
 - Add bounded Zig transaction history and native-input coalescing.
 - Route Undo/Redo through the registry only after all editor mutations participate.
 - Track the saved revision for accurate dirty state across undo and redo.
 
 ### Slice 6: Markdown commands and multiple selections
+
+Markdown formatting shipped in 0.37.0 and occurrence editing in 0.38.0.
 
 - Add strong, emphasis, link, inline-code, list, quote, fence, and heading commands.
 - Add next-occurrence and all-occurrence selections.
@@ -373,6 +380,8 @@ Implemented in 0.32.0. Key rebinding is tracked in slice 7.
   selections before binding them by default.
 
 ### Slice 7: User customization
+
+Implemented in 0.39.0.
 
 - Add binding capture/edit/remove/reset UI.
 - Persist versioned overrides in `chrome.storage.local`.

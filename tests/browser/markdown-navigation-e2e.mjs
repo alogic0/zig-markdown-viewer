@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { checkOccurrences } from './occurrences-e2e.mjs';
+import { checkShortcutSettings } from './shortcut-settings-e2e.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -517,6 +518,7 @@ try {
   await checkLineEditing(worker);
   await checkMarkdownFormatting(worker);
   await checkOccurrences({ worker, origin, open, command, evaluate, press, waitFor });
+  await checkShortcutSettings(worker, { open, evaluate, command, press, waitFor });
   await checkCompactPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');

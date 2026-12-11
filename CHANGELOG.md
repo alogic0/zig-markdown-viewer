@@ -23,8 +23,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
   labeled relationships, and crow’s-foot cardinalities at both ends of each relationship.
 
 - Search and run editor commands from **Commands** or **Ctrl/Cmd+Shift+P**.
-  The **Keyboard shortcuts** reference lists platform shortcuts, contexts, and
-  commands without a binding.
+  **Keyboard shortcuts** shows each binding and its context. Record, remove or
+  restore bindings there. Changes persist in the Chrome profile and update open editors.
 
 - Render flat Mermaid `stateDiagram-v2` diagrams with labeled transitions,
   self-loops, and distinct start and end markers in the viewer, editor, and HTML exports.

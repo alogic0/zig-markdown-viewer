@@ -70,9 +70,8 @@ selected file's name and unchanged contents before overwriting it. The picker
 remembers its last directory because Chromium cannot derive a writable directory
 handle from a `file:` URL. Remote and new documents require **Save As**.
 
-The current Zig command registry implements the existing shortcuts. Extended keymaps,
-customization and further editor features are defined in
-[Editor keybindings and command architecture](EDITOR_KEYBINDINGS_PLAN.md).
+The Zig command registry owns defaults, shortcut conflicts and context matching.
+The [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) describes the command model.
 
 ## Local project boundaries
 
@@ -135,13 +134,16 @@ then count UTF-16 start/end u32 pairs. `0xffffffff` means no active match. Sourc
 line-number and file-content outputs share the explicit renderer output lifetime.
 
 `app.wasm` ABI version 1 accepts UTF-8 JSON through `appAllocate`/`appDispatch` and
-returns UTF-8 JSON for operations 1–17, with explicit status/output length and
+returns UTF-8 JSON for operations 1–17 and 19, with explicit status/output length and
 `appRelease` ownership. JSON inputs are bounded to 8 MiB. Operations 1–7 cover settings, file registry, redirect,
 recent policy, commands, view transitions and request lifecycle; 8–10 presentation/
 standalone/naming; 11–14 tree/MathML/visual/glyph policy; 15–16 UI and message effects.
 Operation 17 returns the command catalog, bindings and availability for the
 current editor state. The palette, shortcut reference, toolbar and footer share
-this catalog.
+this catalog. Operation 19 validates overrides stored under the versioned
+`editorKeybindings` key in `chrome.storage.local`. Each override identifies a
+command and its default binding slot. The editor serializes writes to this key
+with a Web Lock and reloads the active map when another tab changes it.
 For Word exports, `appAllocateDocx` accepts up to 128 MiB of UTF-8 package
 parts. Operation 18 reads their little-endian byte lengths and returns ZIP
 bytes. The JavaScript adapter copies the result before releasing Wasm memory.

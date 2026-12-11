@@ -6,6 +6,9 @@ pub const Input = struct {
     primary: bool = false,
     alt: bool = false,
     shift: bool = false,
+    mac: bool = false,
+    markdown: bool = true,
+    foreignPrimary: bool = false,
     composing: bool = false,
     altGraph: bool = false,
     cancelable: bool = true,
@@ -14,7 +17,7 @@ pub const Input = struct {
     context: Context = .page,
 };
 pub const Result = struct { command: ?[]const u8 = null, consume: bool = false };
-const Binding = struct {
+pub const Binding = struct {
     key: []const u8,
     command: []const u8,
     context: ?Context = null,
@@ -22,6 +25,8 @@ const Binding = struct {
     alt: ?bool = false,
     shift: ?bool = false,
     search_open: ?bool = null,
+    custom: bool = false,
+    mac: ?bool = null,
 };
 pub const bindings = [_]Binding{
     .{ .key = "b", .command = "editor.markdown.toggleStrong", .context = .source, .primary = true },
@@ -70,18 +75,33 @@ pub const bindings = [_]Binding{
     .{ .key = "F3", .command = "search.next", .search_open = true },
 };
 
-pub fn resolve(input: Input) Result {
-    if (input.composing or input.altGraph or !input.cancelable or input.dialogOpen or
-        std.mem.eql(u8, input.key, "Process") or std.mem.eql(u8, input.key, "Dead") or
-        std.mem.eql(u8, input.key, "Unidentified")) return .{};
-    // Shift+/ reports "?" on keyboards such as US English.
-    const key = if (input.shift and input.key.len == 1) switch (input.key[0]) {
+pub fn normalizedKey(key: []const u8, shift: bool) []const u8 {
+    if (shift and key.len == 1) return switch (key[0]) {
         '?' => "/",
         '&' => "7",
         '*' => "8",
-        else => input.key,
-    } else input.key;
-    for (bindings) |binding| {
+        else => key,
+    };
+    return key;
+}
+
+pub fn markdownOnly(command: []const u8) bool {
+    for (definitions) |def| if (std.mem.eql(u8, def.id, command)) return def.requirement == .markdown;
+    return false;
+}
+
+pub fn resolve(input: Input) Result {
+    return resolveWith(input, &bindings);
+}
+
+pub fn resolveWith(input: Input, current: []const Binding) Result {
+    if (input.composing or input.altGraph or !input.cancelable or input.dialogOpen or
+        std.mem.eql(u8, input.key, "Process") or std.mem.eql(u8, input.key, "Dead") or
+        std.mem.eql(u8, input.key, "Unidentified")) return .{};
+    const key = normalizedKey(input.key, input.shift);
+    for (current) |binding| {
+        if (binding.mac != null and binding.mac.? != input.mac) continue;
+        if (binding.custom and input.foreignPrimary) continue;
         if (!std.ascii.eqlIgnoreCase(binding.key, key)) continue;
         if (binding.context) |context| {
             if (context != input.context) continue;
@@ -98,6 +118,7 @@ pub fn resolve(input: Input) Result {
         if (binding.search_open) |open| {
             if (open != input.searchOpen) continue;
         }
+        if (!input.markdown and markdownOnly(binding.command)) continue;
         return .{ .command = binding.command, .consume = true };
     }
     return .{};
@@ -111,7 +132,7 @@ const Definition = struct {
     requirement: Requirement = .always,
 };
 
-const definitions = [_]Definition{
+pub const definitions = [_]Definition{
     .{ .id = "editor.markdown.toggleStrong", .label = "Toggle bold", .category = "Markdown", .requirement = .markdown },
     .{ .id = "editor.markdown.toggleEmphasis", .label = "Toggle italic", .category = "Markdown", .requirement = .markdown },
     .{ .id = "editor.markdown.inlineCode", .label = "Toggle inline code", .category = "Markdown", .requirement = .markdown },
@@ -162,6 +183,7 @@ const definitions = [_]Definition{
 
 pub const Facts = struct {
     multiple: bool = false,
+    mac: bool = false,
     ready: bool = false,
     markdown: bool = true,
     canUndo: bool = false,
@@ -192,9 +214,9 @@ fn unavailable(requirement: Requirement, facts: Facts) ?[]const u8 {
     };
 }
 
-fn overlaps(a: Binding, b: Binding) bool {
+pub fn overlaps(a: Binding, b: Binding) bool {
     if (!std.ascii.eqlIgnoreCase(a.key, b.key)) return false;
-    inline for (.{ "context", "primary", "shift", "alt", "search_open" }) |field| {
+    inline for (.{ "context", "primary", "shift", "alt", "search_open", "mac" }) |field| {
         const left = @field(a, field);
         const right = @field(b, field);
         if (left != null and right != null and left != right) return false;
@@ -203,6 +225,10 @@ fn overlaps(a: Binding, b: Binding) bool {
 }
 
 pub fn catalog(allocator: std.mem.Allocator, facts: Facts) ![]u8 {
+    return catalogWith(allocator, facts, &bindings);
+}
+
+pub fn catalogWith(allocator: std.mem.Allocator, facts: Facts, current: []const Binding) ![]u8 {
     const Entry = struct { id: []const u8, label: []const u8, category: []const u8, unavailable: ?[]const u8 };
     var entries: [definitions.len]Entry = undefined;
     for (definitions, &entries) |def, *entry| entry.* = .{
@@ -214,13 +240,13 @@ pub fn catalog(allocator: std.mem.Allocator, facts: Facts) ![]u8 {
     const Conflict = struct { first: []const u8, second: []const u8, binding: Binding };
     var conflicts: std.ArrayList(Conflict) = .empty;
     defer conflicts.deinit(allocator);
-    for (bindings, 0..) |a, i| {
-        for (bindings[i + 1 ..]) |b| {
+    for (current, 0..) |a, i| {
+        for (current[i + 1 ..]) |b| {
             if (!std.mem.eql(u8, a.command, b.command) and overlaps(a, b))
                 try conflicts.append(allocator, .{ .first = a.command, .second = b.command, .binding = a });
         }
     }
-    return std.json.Stringify.valueAlloc(allocator, .{ .commands = &entries, .bindings = &bindings, .conflicts = conflicts.items }, .{});
+    return std.json.Stringify.valueAlloc(allocator, .{ .commands = &entries, .bindings = current, .conflicts = conflicts.items }, .{});
 }
 
 test "catalog covers every shortcut and distinguishes conflicting and contextual bindings" {

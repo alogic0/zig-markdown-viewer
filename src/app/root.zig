@@ -3,6 +3,8 @@ pub const settings = @import("settings.zig");
 pub const files = @import("files.zig");
 pub const recent = @import("recent.zig");
 pub const commands = @import("commands.zig");
+pub const keymap = @import("keymap.zig");
+var editor_keys: keymap.Map = .{};
 pub const state = @import("state.zig");
 pub const services = @import("services.zig");
 pub const html_policy = @import("html_policy.zig");
@@ -32,7 +34,8 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
         5 => blk: {
             const parsed = try std.json.parseFromValue(commands.Input, allocator, value, .{ .ignore_unknown_fields = true });
             defer parsed.deinit();
-            break :blk std.json.Stringify.valueAlloc(allocator, commands.resolve(parsed.value), .{});
+            var current: keymap.BindingBuffer = undefined;
+            break :blk std.json.Stringify.valueAlloc(allocator, commands.resolveWith(parsed.value, editor_keys.active(&current, parsed.value.mac)), .{});
         },
         6 => blk: {
             if (value != .object) return error.InvalidRequest;
@@ -93,8 +96,10 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
         17 => blk: {
             const parsed = try std.json.parseFromValue(commands.Facts, allocator, value, .{ .ignore_unknown_fields = true });
             defer parsed.deinit();
-            break :blk commands.catalog(allocator, parsed.value);
+            var current: keymap.BindingBuffer = undefined;
+            break :blk commands.catalogWith(allocator, parsed.value, editor_keys.active(&current, parsed.value.mac));
         },
+        19 => keymap.request(allocator, value, &editor_keys),
         else => error.UnknownOperation,
     };
 }

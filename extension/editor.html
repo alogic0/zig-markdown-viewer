@@ -98,13 +98,29 @@
       <dialog id="command-dialog" class="zig-editor-dialog" aria-labelledby="command-dialog-title">
         <header>
           <h2 id="command-dialog-title">Command palette</h2>
-          <button type="button" aria-label="Close command dialog">Close</button>
+          <div>
+            <button type="button" id="shortcut-edit" hidden aria-label="Edit selected shortcut" aria-controls="shortcut-settings" aria-expanded="false">Edit</button>
+            <button type="button" aria-label="Close command dialog">Close</button>
+          </div>
         </header>
         <label for="command-query">Search commands or shortcuts</label>
         <input id="command-query" type="text" role="combobox" aria-autocomplete="list" aria-controls="command-results"
           aria-expanded="true" autocomplete="off" spellcheck="false" autofocus>
         <div id="command-results" role="listbox" aria-label="Commands"></div>
         <p role="status"></p>
+        <section id="shortcut-settings" hidden aria-label="Customize keyboard shortcuts">
+          <label for="shortcut-slot">Shortcut</label>
+          <select id="shortcut-slot"></select>
+          <div class="shortcut-actions">
+            <button type="button" id="shortcut-record">Record shortcut</button>
+            <button type="button" id="shortcut-save" hidden>Save shortcut</button>
+            <button type="button" id="shortcut-cancel" hidden>Cancel recording</button>
+            <button type="button" id="shortcut-remove">Remove shortcut</button>
+            <button type="button" id="shortcut-restore">Restore default</button>
+            <button type="button" id="shortcut-reset">Restore all defaults</button>
+          </div>
+          <p id="shortcut-feedback" role="status"></p>
+        </section>
       </dialog>
 
       <dialog id="line-dialog" class="zig-editor-dialog" aria-labelledby="line-dialog-title">
@@ -151,6 +167,7 @@
     <script src="js/mathml-policy.js"></script>
     <script src="js/html-math-policy.js"></script>
     <script src="js/sanitizer.js"></script>
+    <script src="js/shortcut-settings.js"></script>
     <script src="js/command-palette.js"></script>
     <script src="js/editor-occurrences.js"></script>
     <script src="js/heading-picker.js"></script>

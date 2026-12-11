@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.38.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.39.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -201,7 +201,9 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - **Commands** or **Ctrl/Cmd+Shift+P** opens the editor command palette.
   Search by name, category, or shortcut, then press Enter to run a command.
   Open **Keyboard shortcuts** in the editor footer or press **Ctrl/Cmd+Shift+/**
-  for a searchable reference with the contexts where each binding applies.
+  to see each binding and its context. Select a command and choose **Edit** to
+  record, remove or restore its shortcut. Changes apply to all open editor tabs
+  and persist in this Chrome profile.
 - In Markdown and HTML source, **Alt+Up/Down** moves the current or selected lines.
   **Alt+Shift+Up/Down** duplicates the selection or current line. **Ctrl/Cmd+Enter**
   inserts a line below, **Ctrl/Cmd+Shift+Enter** inserts above, and **Ctrl/Cmd+Shift+K**

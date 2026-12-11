@@ -66,14 +66,15 @@
   function fileName(url) { return sourceInfo(url).fileName; }
 
   const mac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
-  let paletteSelection;
+  let paletteSelection, shortcuts;
   const palette = globalThis.ZigEditorPalette.create({
-    getCatalog: commandCatalog, execute: id => executeCommand(id, paletteSelection), mac,
+    getCatalog: commandCatalog, execute: id => executeCommand(id, paletteSelection), getSettings: () => shortcuts, mac,
   });
 
   function commandCatalog() {
     const history = state.renderer?.documentAction(5) || 0;
     return state.app.commandCatalog({
+      mac,
       ready: !!state.renderer, markdown: state.language === 'markdown',
       multiple: state.renderer?.occurrenceCount() > 1,
       canUndo: !!(history & 2), canRedo: !!(history & 4),
@@ -738,7 +739,7 @@
     const context = active === searchQuery ? 'search'
       : active === replaceQuery ? 'replacement' : active === sourceInput ? 'source' : 'page';
     const result = state.app.command({
-      key: event.key, primary: event.ctrlKey || event.metaKey,
+      key: event.key, primary: event.ctrlKey || event.metaKey, mac, markdown: state.language === 'markdown', foreignPrimary: mac ? event.ctrlKey : event.metaKey,
       alt: event.altKey, shift: event.shiftKey, composing: state.composing || event.isComposing,
       altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
       dialogOpen: !!document.querySelector('dialog[open]'), searchOpen: state.searchOpen, context,
@@ -843,7 +844,7 @@
     scheduleRender();
   }
 
-  function bindActions() {
+  function updateShortcutHints() {
     const { commands, bindings } = commandCatalog();
     function shortcuts(id) {
       return [...new Set(bindings.filter(binding => binding.command === id)
@@ -854,13 +855,20 @@
       const keys = shortcuts(id);
       const hint = keys.length ? ' (' + keys.join(', ') + ')' : '';
       button.dataset.shortcutHint = hint;
-      button.title = (button.title || commands.find(command => command.id === id).label) + hint;
+      button.dataset.baseTitle ??= button.title || commands.find(command => command.id === id).label;
+      button.title = (button === previewToggle ? (state.previewVisible ? 'Hide preview pane' : 'Show preview pane') : button.dataset.baseTitle) + hint;
       if (keys.length) button.setAttribute('aria-keyshortcuts', keys.join(' ')
         .replaceAll('Ctrl+', 'Control+').replaceAll('Command+', 'Meta+').replaceAll('Option+', 'Alt+'));
-      button.addEventListener('click', () => executeCommand(id));
+      else button.removeAttribute('aria-keyshortcuts');
     }
     document.querySelector('#editor-shortcut-hints').textContent = ['search.open', 'search.openReplace', 'file.open', 'file.save']
-      .map(id => shortcuts(id)[0] + ' ' + commands.find(command => command.id === id).label).join(' · ');
+      .filter(id => shortcuts(id).length).map(id => shortcuts(id)[0] + ' ' + commands.find(command => command.id === id).label).join(' · ');
+  }
+
+  function bindActions() {
+    for (const button of document.querySelectorAll('button[data-command]')) {
+      button.addEventListener('click', () => executeCommand(button.dataset.command));
+    }
     const returnDialog = document.querySelector('#return-dialog');
     document.querySelector('#cancel-return').addEventListener('click', () => returnDialog.close());
     document.querySelector('#discard-return').addEventListener('click', () => {
@@ -959,6 +967,11 @@
     const settings = state.app.transition('settings', await storageGet(state.app.settings())).settings;
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
+    shortcuts = globalThis.ZigShortcutSettings.create(state.app, () => {
+      updateShortcutHints();
+      palette.refresh();
+    });
+    await shortcuts.start();
     bindActions();
     try {
       state.renderer = await globalThis.ZigMarkdownRenderer.load();
