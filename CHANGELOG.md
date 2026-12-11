@@ -102,6 +102,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Keep the selected command and its wrapped shortcut visible in short editor windows.
+
 - In native standalone HTML, keep a metadata disclosure separate from the
   copy controls of code blocks later in the document.
 

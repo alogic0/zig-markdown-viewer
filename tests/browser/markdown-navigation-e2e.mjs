@@ -28,6 +28,8 @@ const server = createServer((req, res) => {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'",
     }).end(site);
+  } else if (path === '/compact.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html' }).end(site);
   } else if (path === '/unicode.md') {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('# Café — 東京\r\n\r\nUnlabelled UTF-8.');
   } else if (path === '/headings.md') {
@@ -328,6 +330,43 @@ async function checkCommandPalette(worker) {
   console.log('Chromium editor command palette: reference, keyboard and toolbar routes, contextual commands, focus, execution and dirty return guard passed');
 }
 
+async function checkCompactPalette(worker) {
+  for (const [suffix, language] of [['md', 'Markdown'], ['html', 'HTML']]) {
+    const url = new URL('/editor.html', worker.url);
+    url.searchParams.set('url', origin + '/compact.' + suffix);
+    const editor = await open(url.href);
+    await waitFor(editor, 'document.querySelector("#source-heading").textContent === ' + JSON.stringify(language) +
+      ' && document.querySelector("#zig-editor-name").textContent === "compact.' + suffix + '"');
+
+    for (const width of [320, 640]) {
+      await command(editor, 'Emulation.setDeviceMetricsOverride', { width, height: 240, deviceScaleFactor: 1, mobile: false }, async () => {
+        for (const trigger of ['#open-commands', '#open-shortcuts']) {
+          const button = 'document.querySelector(' + JSON.stringify(trigger) + ')';
+          await evaluate(editor, button + '.scrollIntoView({block:"center"}); ' + button + '.focus(); ' + button + '.click()');
+          await waitFor(editor, 'document.querySelector("#command-dialog").open && document.activeElement.id === "command-query"');
+          const count = await evaluate(editor, 'document.querySelector("#command-results").childElementCount');
+          for (let i = 1; i < count; i++) await press(editor, 'ArrowDown', 'ArrowDown', 40);
+          const result = await evaluate(editor, `(() => {
+            const dialog = document.querySelector('#command-dialog');
+            const list = document.querySelector('#command-results');
+            const frame = dialog.getBoundingClientRect(), viewport = list.getBoundingClientRect();
+            const last = list.lastElementChild, row = last.getBoundingClientRect();
+            return {
+              dialogVisible: frame.top >= 0 && frame.left >= 0 && frame.bottom <= innerHeight && frame.right <= innerWidth,
+              rowsFit: [...list.children].every(item => item.getBoundingClientRect().height <= list.clientHeight + 1),
+              lastVisible: document.querySelector('#command-query').getAttribute('aria-activedescendant') === last.id &&
+                list.scrollTop > 0 && row.top >= viewport.top - 1 && row.bottom <= viewport.bottom + 1,
+            };
+          })()`);
+          assert.deepEqual(result, { dialogVisible: true, rowsFit: true, lastVisible: true }, language + ' ' + trigger + ' at ' + width + '×240');
+          await press(editor, 'Escape', 'Escape', 27);
+          await waitFor(editor, 'document.activeElement === ' + button);
+        }
+      });
+    }
+  }
+}
+
 async function checkFileAccess(worker) {
   const base = new URL(worker.url);
   const settingsUrl = 'chrome://extensions/?id=' + base.hostname;
@@ -399,6 +438,7 @@ try {
   await checkFontSize(worker);
   await checkRecentNavigation(worker);
   await checkCommandPalette(worker);
+  await checkCompactPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');
   const redirect = await open('/login.md');

@@ -684,6 +684,10 @@
   padding: 8px; border: 1px solid var(--zig-md-border); border-radius: 6px;
   background: var(--zig-md-bg); color: inherit; font: inherit;
 }
+@media (max-height: 300px) {
+  #command-dialog[open] { padding: 8px 12px; gap: 4px; }
+  #command-dialog header button, #command-dialog input { padding: 4px 8px; }
+}
 #command-results { min-height: 0; max-height: 45vh; overflow-y: auto; }
 #command-results [role=option] { display: grid; padding: 6px 9px; gap: 2px; cursor: pointer; }
 #command-results [aria-selected=true] {
