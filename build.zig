@@ -452,6 +452,19 @@ pub fn build(b: *std.Build) void {
     run_unicode_generator.setCwd(b.path("."));
     const unicode_step = b.step("generate-unicode", "Regenerate focused Unicode slug tables");
     unicode_step.dependOn(&run_unicode_generator.step);
+
+    const grapheme_generator = b.addExecutable(.{
+        .name = "gen_editor_graphemes",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/gen_editor_graphemes.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    const run_grapheme_generator = b.addRunArtifact(grapheme_generator);
+    run_grapheme_generator.setCwd(b.path("."));
+    run_grapheme_generator.addPassthruArgs();
+    b.step("generate-editor-graphemes", "Regenerate editor grapheme tables from a Unicode 16.0 UCD directory")
+        .dependOn(&run_grapheme_generator.step);
 }
 
 fn formulaLogoModule(

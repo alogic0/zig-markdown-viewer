@@ -428,7 +428,7 @@ table and check both movement directions against the official test data, set
 `UCD_DIR` to the extracted Unicode Character Database directory and run
 
 ```sh
-python3 tools/gen_editor_graphemes.py "$UCD_DIR"
+./build.sh generate-editor-graphemes -- "$UCD_DIR"
 zig run --dep grapheme -Mroot=tools/check_grapheme_conformance.zig -Mgrapheme=src/editor_grapheme.zig -- "$UCD_DIR/auxiliary/GraphemeBreakTest.txt"
 ```
 
