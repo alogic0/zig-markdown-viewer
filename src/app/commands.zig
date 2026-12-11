@@ -24,6 +24,12 @@ const Binding = struct {
     search_open: ?bool = null,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "b", .command = "editor.markdown.toggleStrong", .context = .source, .primary = true },
+    .{ .key = "i", .command = "editor.markdown.toggleEmphasis", .context = .source, .primary = true },
+    .{ .key = "`", .command = "editor.markdown.inlineCode", .context = .source, .primary = true },
+    .{ .key = "k", .command = "editor.markdown.link", .context = .source, .primary = true },
+    .{ .key = "8", .command = "editor.markdown.bulletList", .context = .source, .primary = true, .shift = true },
+    .{ .key = "7", .command = "editor.markdown.orderedList", .context = .source, .primary = true, .shift = true },
     .{ .key = "Enter", .command = "editor.line.insertAbove", .context = .source, .primary = true, .shift = true },
     .{ .key = "Enter", .command = "editor.line.insertBelow", .context = .source, .primary = true },
     .{ .key = "k", .command = "editor.line.delete", .context = .source, .primary = true, .shift = true },
@@ -66,7 +72,12 @@ pub fn resolve(input: Input) Result {
         std.mem.eql(u8, input.key, "Process") or std.mem.eql(u8, input.key, "Dead") or
         std.mem.eql(u8, input.key, "Unidentified")) return .{};
     // Shift+/ reports "?" on keyboards such as US English.
-    const key = if (input.shift and std.mem.eql(u8, input.key, "?")) "/" else input.key;
+    const key = if (input.shift and input.key.len == 1) switch (input.key[0]) {
+        '?' => "/",
+        '&' => "7",
+        '*' => "8",
+        else => input.key,
+    } else input.key;
     for (bindings) |binding| {
         if (!std.ascii.eqlIgnoreCase(binding.key, key)) continue;
         if (binding.context) |context| {
@@ -98,6 +109,20 @@ const Definition = struct {
 };
 
 const definitions = [_]Definition{
+    .{ .id = "editor.markdown.toggleStrong", .label = "Toggle bold", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.toggleEmphasis", .label = "Toggle italic", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.inlineCode", .label = "Toggle inline code", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.link", .label = "Insert or edit link", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.bulletList", .label = "Toggle bulleted list", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.orderedList", .label = "Toggle numbered list", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.quote", .label = "Toggle block quote", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.fence", .label = "Toggle fenced code block", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading1", .label = "Set heading level 1", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading2", .label = "Set heading level 2", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading3", .label = "Set heading level 3", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading4", .label = "Set heading level 4", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading5", .label = "Set heading level 5", .category = "Markdown", .requirement = .markdown },
+    .{ .id = "editor.markdown.heading6", .label = "Set heading level 6", .category = "Markdown", .requirement = .markdown },
     .{ .id = "editor.line.insertAbove", .label = "Insert line above", .category = "Edit", .requirement = .document },
     .{ .id = "editor.line.insertBelow", .label = "Insert line below", .category = "Edit", .requirement = .document },
     .{ .id = "editor.line.delete", .label = "Delete line", .category = "Edit", .requirement = .document },

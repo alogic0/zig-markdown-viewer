@@ -249,6 +249,7 @@ pub const State = struct {
 
     pub fn textCommand(self: *State, id: []const u8) !bool {
         self.endInputGroup();
+        if (std.mem.startsWith(u8, id, "editor.markdown.")) return @import("editor_markdown.zig").execute(self, id);
         return @import("editor_text.zig").execute(self, id);
     }
 

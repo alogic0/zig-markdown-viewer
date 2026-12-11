@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.36.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.37.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -189,6 +189,11 @@ as the extension; it does not instantiate the WebAssembly renderer.
   open a result in the new tab, or Escape to return. The original tab keeps
   its place and any unsaved edits. The extension popup shares this history.
 - optional auto-refresh
+- In Markdown source, select text and use **Ctrl/Cmd+B** for bold,
+  **Ctrl/Cmd+I** for italic, or **Ctrl/Cmd+K** for a link. The link command
+  selects the destination for typing, including when editing an existing link.
+  The command palette also offers inline code, lists, block quotes, fences
+  and heading levels. Each formatting change is one undo step.
 - **Commands** or **Ctrl/Cmd+Shift+P** opens the editor command palette.
   Search by name, category, or shortcut, then press Enter to run a command.
   Open **Keyboard shortcuts** in the editor footer or press **Ctrl/Cmd+Shift+/**

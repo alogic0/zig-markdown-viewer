@@ -210,6 +210,12 @@ alternative text and URL. The exporter maps up to nine list levels and 63 table
 columns. For a wider or overlapping HTML grid, it writes the cell contents in
 reading order.
 
+The editor's line and Markdown commands assemble a transaction from spans of
+the original source and newly inserted text. Each original newline retains its
+recorded file encoding. The renderer applies the transaction with its directed
+selection and history entry before the browser refreshes the source, gutter,
+search matches and preview.
+
 ## Local dependency development workflow
 
 Ongoing viewer development uses the sibling `zig-math-typesetter`,

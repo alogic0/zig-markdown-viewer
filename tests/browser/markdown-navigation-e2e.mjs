@@ -330,6 +330,43 @@ async function checkCommandPalette(worker) {
   console.log('Chromium editor command palette: reference, keyboard and toolbar routes, contextual commands, focus, execution and dirty return guard passed');
 }
 
+async function checkMarkdownFormatting(worker) {
+  for (const ext of ['md', 'html']) {
+    const url = new URL('/editor.html', worker.url);
+    url.searchParams.set('url', origin + '/format.' + ext);
+    const tab = await open(url.href);
+    const source = 'document.querySelector("#zig-editor-source")';
+    await waitFor(tab, 'document.querySelector("#zig-editor-name").textContent === "format.' + ext + '"');
+    const primary = await evaluate(tab, '/mac/i.test(navigator.userAgentData?.platform || navigator.platform)') ? 4 : 2;
+    await evaluate(tab, source + '.focus(); ' + source + '.select()');
+    await command(tab, 'Input.insertText', { text: 'Café & tea' });
+    await evaluate(tab, source + '.setSelectionRange(0, 4, "backward")');
+    await press(tab, 'b', 'KeyB', 66, primary);
+    if (ext === 'html') {
+      assert.equal(await evaluate(tab, source + '.value'), 'Café & tea');
+      continue;
+    }
+    assert.equal(await evaluate(tab, source + '.value'), '**Café** & tea');
+    assert.equal(await evaluate(tab, source + '.selectionDirection'), 'backward');
+    await waitFor(tab, 'document.querySelector("#zig-md-document strong")?.textContent === "Café"');
+    await press(tab, 'b', 'KeyB', 66, primary);
+    assert.equal(await evaluate(tab, source + '.value'), 'Café & tea');
+    await press(tab, 'k', 'KeyK', 75, primary);
+    await command(tab, 'Input.insertText', { text: 'guide.md' });
+    assert.equal(await evaluate(tab, source + '.value'), '[Café](guide.md) & tea');
+    await evaluate(tab, source + '.setSelectionRange(1,1); document.querySelector("#open-commands").click()');
+    await command(tab, 'Input.insertText', { text: 'Set heading level 3' });
+    await press(tab, 'Enter', 'Enter', 13);
+    await waitFor(tab, 'document.querySelector("#zig-md-document h3")?.textContent.includes("Café")');
+    assert.equal(await evaluate(tab, source + '.value'), '### [Café](guide.md) & tea');
+    await press(tab, 'z', 'KeyZ', 90, primary);
+    assert.equal(await evaluate(tab, source + '.value'), '[Café](guide.md) & tea');
+    await press(tab, '&', 'Digit7', 55, primary | 8);
+    assert.equal(await evaluate(tab, source + '.value'), '1. [Café](guide.md) & tea');
+  }
+  console.log('Chromium Markdown formatting: backward selection, link editing, palette headings, preview, undo and HTML pass-through passed');
+}
+
 async function checkLineEditing(worker) {
   for (const suffix of ['md', 'html']) {
     const url = new URL('/editor.html', worker.url);
@@ -477,6 +514,7 @@ try {
   await checkRecentNavigation(worker);
   await checkCommandPalette(worker);
   await checkLineEditing(worker);
+  await checkMarkdownFormatting(worker);
   await checkCompactPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');

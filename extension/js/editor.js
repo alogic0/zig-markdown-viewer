@@ -729,7 +729,8 @@
       altGraph: event.getModifierState('AltGraph'), cancelable: event.cancelable,
       dialogOpen: !!document.querySelector('dialog[open]'), searchOpen: state.searchOpen, context,
     });
-    if (!result.consume || (result.command === 'heading.open' && headingButton.hidden)) return;
+    if (!result.consume) return;
+    if (state.language !== 'markdown' && (result.command === 'heading.open' || result.command.startsWith('editor.markdown.'))) return;
     event.preventDefault();
     event.stopPropagation();
     executeCommand(result.command);
@@ -737,7 +738,8 @@
 
   function executeCommand(id, selection) {
     state.renderer?.endInputGroup();
-    if (id.startsWith('editor.line.')) return runTextCommand(id, selection);
+    if (id.startsWith('editor.markdown.') && state.language !== 'markdown') return;
+    if (id.startsWith('editor.line.') || id.startsWith('editor.markdown.')) return runTextCommand(id, selection);
     switch (id) {
       case 'workbench.palette.open': paletteSelection = textareaSelection(); palette.open(); break;
       case 'workbench.shortcuts.open': palette.open(true); break;
