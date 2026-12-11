@@ -2,6 +2,9 @@ const std = @import("std");
 const app = @import("root.zig");
 const allocator = std.heap.wasm_allocator;
 const max_input = 8 * 1024 * 1024;
+// WordprocessingML expands tabs and formatted runs. This larger allocation
+// is consumed only as four length-prefixed UTF-8 package parts, never as JSON.
+const max_docx_input = 128 * 1024 * 1024;
 var input: []u8 = &.{};
 var output: []u8 = &.{};
 var status: u32 = 0;
@@ -22,9 +25,15 @@ export fn appRelease() void {
     output = &.{};
 }
 export fn appAllocate(length: u32) u32 {
+    return allocate(length, max_input);
+}
+export fn appAllocateDocx(length: u32) u32 {
+    return allocate(length, max_docx_input);
+}
+fn allocate(length: u32, limit: u32) u32 {
     appRelease();
     status = 0;
-    if (length > max_input) {
+    if (length > limit) {
         status = 1;
         return 0;
     }
@@ -38,9 +47,16 @@ export fn appDispatch(operation: u32, length: u32) u32 {
     allocator.free(output);
     output = &.{};
     status = 0;
-    if (length > input.len) {
+    if (length > input.len or (operation != 18 and length > max_input)) {
         status = 1;
         return 0;
+    }
+    if (operation == 18) {
+        output = @import("docx.zig").package(allocator, input[0..length]) catch {
+            status = 4;
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
     }
     const parsed = std.json.parseFromSlice(std.json.Value, allocator, input[0..length], .{ .max_value_len = max_input }) catch {
         status = 3;

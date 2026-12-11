@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.33.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.34.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -179,6 +179,11 @@ as the extension; it does not instantiate the WebAssembly renderer.
 - **Download plain text** saves a UTF-8 `.txt` file from rendered or raw view.
   It preserves list nesting and numbering, code indentation, link destinations,
   and tab-separated table cells. Math and diagrams appear in their source form.
+- **Download Word document (.docx)** saves an editable document from either
+  view. Headings, formatted text, lists, links, and tables become Word elements.
+  Code keeps its indentation, TeX and Mermaid stay editable as source, and images
+  become text links. Footnote links navigate within the exported file.
+  [Example Markdown](tests/fixtures/editable-docx.md)
 - **Open recent document** in the viewer or editor with the toolbar button or
   **Alt+Shift+R**. Search by filename or path. Use the arrow keys and Enter to
   open a result in the new tab, or Escape to return. The original tab keeps

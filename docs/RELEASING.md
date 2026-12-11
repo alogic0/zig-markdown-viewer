@@ -58,13 +58,15 @@ node --check extension/js/source.js
 node --check extension/js/standalone.js
 node --check extension/js/wasm.js
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.33.1.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.33.1.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.34.0.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.34.0.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
 The print check uses Poppler's `pdftotext` to inspect Chromium's PDFs from
-the viewer and the standalone export.
+the viewer and the standalone export. It also verifies downloaded text and
+Word files. Open `zig-out/print/editable.docx` in a word processor to check
+editing, merged cells and internal links against `tests/fixtures/editable-docx.md`.
 Release builds package the checked-in files from `extension/icons`; they do not
 regenerate the logo. Run `./build.sh update-logo` only when intentionally
 changing the logo formula or colors, and review and commit the resulting icon

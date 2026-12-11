@@ -24,6 +24,24 @@
       } finally { this.exports.appRelease(); }
     }
     ui(event, value = {}) { return this.call(15, { ...value, event }); }
+    docx(parts) {
+      const entries = ['relationships', 'document', 'numbering', 'styles'].map(key => this.encoder.encode(parts[key]));
+      const length = entries.reduce((sum, part) => sum + 4 + part.length, 0);
+      try {
+        const pointer = this.exports.appAllocateDocx(length);
+        if (this.exports.appStatus()) throw new Error('Word document exceeds export memory limits.');
+        const frame = new DataView(this.exports.memory.buffer, pointer, length);
+        let offset = 0;
+        for (const entry of entries) {
+          frame.setUint32(offset, entry.length, true);
+          new Uint8Array(frame.buffer, pointer + offset + 4, entry.length).set(entry);
+          offset += 4 + entry.length;
+        }
+        const result = this.exports.appDispatch(18, length);
+        if (this.exports.appStatus()) throw new Error('Unable to package Word document.');
+        return new Uint8Array(this.exports.memory.buffer, result, this.exports.appOutputLength()).slice();
+      } finally { this.exports.appRelease(); }
+    }
     message(value) { return this.call(16, value); }
     presentation(value) { return this.call(8, value); }
     settings(value = {}) { return this.call(1, value); }

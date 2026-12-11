@@ -704,7 +704,7 @@ body.zig-md-page {
   .zig-md-heading-picker [aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
-@media (min-width: 1100px) and (min-height: 535px) {
+@media (min-width: 1100px) and (min-height: 575px) {
   #zig-md-toolbar {
     position: fixed;
     top: auto;
@@ -743,7 +743,8 @@ body.zig-md-page {
 
 @media (max-width: 440px) {
   #zig-md-toolbar { padding-inline: 6px; }
-  .zig-md-actions { min-width: 0; gap: 3px; }
+  .zig-md-actions { min-width: 0; gap: 1px; overflow-x: auto; }
+  .zig-md-actions button { min-width: 24px; }
 }
 
 @media print {

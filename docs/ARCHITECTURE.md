@@ -130,13 +130,16 @@ then count UTF-16 start/end u32 pairs. `0xffffffff` means no active match. Sourc
 line-number and file-content outputs share the explicit renderer output lifetime.
 
 `app.wasm` ABI version 1 accepts UTF-8 JSON through `appAllocate`/`appDispatch` and
-returns UTF-8 JSON, with explicit status/output length and `appRelease` ownership.
-Inputs are bounded to 8 MiB. Operations 1–7 cover settings, file registry, redirect,
+returns UTF-8 JSON for operations 1–17, with explicit status/output length and
+`appRelease` ownership. JSON inputs are bounded to 8 MiB. Operations 1–7 cover settings, file registry, redirect,
 recent policy, commands, view transitions and request lifecycle; 8–10 presentation/
 standalone/naming; 11–14 tree/MathML/visual/glyph policy; 15–16 UI and message effects.
 Operation 17 returns the command catalog, bindings and availability for the
 current editor state. The palette, shortcut reference, toolbar and footer share
 this catalog.
+For Word exports, `appAllocateDocx` accepts up to 128 MiB of UTF-8 package
+parts. Operation 18 reads their little-endian byte lengths and returns ZIP
+bytes. The JavaScript adapter copies the result before releasing Wasm memory.
 No native Zig struct layout crosses either ABI. Memory views are reacquired after
 calls that can grow memory. `browser.js` shares browser mechanisms across pages.
 
@@ -197,6 +200,15 @@ The renderer returns semantic HTML with code, TeX and diagram source intact.
 The browser reads paragraphs, links, lists and table cells from a detached,
 sanitized fragment and saves the result as UTF-8. This also handles inline HTML
 and character references without adding a second HTML parser.
+
+Word downloads read the same sanitized fragment. The browser maps paragraphs,
+runs, links, lists and tables to WordprocessingML. Math, diagram source and
+code stay editable. The Wasm module packages the XML parts with the same
+deterministic ZIP writer used by the extension packaging tool.
+Footnote links and backlinks refer to internal Word bookmarks. Images use their
+alternative text and URL. The exporter maps up to nine list levels and 63 table
+columns. For a wider or overlapping HTML grid, it writes the cell contents in
+reading order.
 
 ## Local dependency development workflow
 

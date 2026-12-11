@@ -42,6 +42,24 @@ test('application ABI rejects malformed requests and recovers after memory growt
   assert.equal(app.settings().theme, 'auto');
 });
 
+test('Word packaging rejects truncated frames and keeps the JSON request limit', async () => {
+  const { exports } = await ready;
+  try {
+    for (const frame of [[3, 0, 0], [255, 255, 255, 255], Array(17).fill(0)]) {
+      const pointer = exports.appAllocateDocx(frame.length);
+      new Uint8Array(exports.memory.buffer, pointer, frame.length).set(frame);
+      assert.equal(exports.appDispatch(18, frame.length), 0);
+      assert.equal(exports.appStatus(), 4);
+    }
+    const large = 8 * 1024 * 1024 + 1;
+    assert.ok(exports.appAllocateDocx(large));
+    assert.equal(exports.appDispatch(1, large), 0);
+    assert.equal(exports.appStatus(), 1);
+    assert.equal(exports.appAllocateDocx(128 * 1024 * 1024 + 1), 0);
+    assert.equal(exports.appStatus(), 1);
+  } finally { exports.appRelease(); }
+});
+
 test('recent policy bounds, deduplicates, filters Unicode and discards malformed entries', async () => {
   const app = await ready;
   const documents = Array.from({ length: 25 }, (_, i) => ({

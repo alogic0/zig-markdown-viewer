@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.33.1`
+This document contains the canonical copy and disclosures for the `0.34.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -26,8 +26,9 @@ inline and display math rendering with document-local macros. Render Mermaid
 flowcharts, sequence diagrams, class diagrams, flat state diagrams and
 entity-relationship diagrams directly in the page and in
 standalone HTML exports. Print the document, copy code, or enable auto-refresh.
-Download the original source or a plain-text copy with link destinations and
-code indentation.
+Download the original source, a plain-text copy or an editable Word document.
+Word export preserves headings, lists, tables and links. Math and diagrams
+remain editable as source.
 
 Local HTML and HTM files can be opened explicitly in the source editor from the
 browser context menu or extension popup. The editor includes syntax highlighting,

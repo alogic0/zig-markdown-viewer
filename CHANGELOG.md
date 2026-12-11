@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Download an editable Word document from rendered or raw Markdown. The export
+  preserves heading styles, emphasis, lists, tables, links and code indentation.
+  Math and Mermaid diagrams appear as editable source.
+
 - Render Mermaid entity-relationship diagrams with entity attributes and keys,
   labeled relationships, and crow’s-foot cardinalities at both ends of each relationship.
 

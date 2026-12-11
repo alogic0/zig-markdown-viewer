@@ -694,7 +694,12 @@ export fn renderTextExportHtml(length: u32) u32 {
     defer document.deinit(allocator);
     var buffer: std.Io.Writer.Allocating = .init(allocator);
     defer buffer.deinit();
-    const renderer: markdown.Renderer(bool) = .{ .context = collectDocumentSettings(document).hide_fence, .renderFn = renderTextExportNode };
+    var headings = HeadingIndex.init(allocator, document) catch {
+        last_error = .out_of_memory;
+        return 0;
+    };
+    defer headings.deinit();
+    const renderer: TextExportRenderer = .{ .context = .{ .hide_fence = collectDocumentSettings(document).hide_fence, .headings = &headings }, .renderFn = renderTextExportNode };
     renderer.render(document, &buffer.writer) catch {
         last_error = .render;
         return 0;
@@ -706,13 +711,21 @@ export fn renderTextExportHtml(length: u32) u32 {
     return @intCast(@intFromPtr(output.ptr));
 }
 
-fn renderTextExportNode(renderer: markdown.Renderer(bool), document: markdown.Document, node: markdown.Document.Node.Index, out: *std.Io.Writer) std.Io.Writer.Error!void {
+const TextExportRenderer = markdown.Renderer(struct { hide_fence: bool, headings: *const HeadingIndex });
+fn renderTextExportNode(renderer: TextExportRenderer, document: markdown.Document, node: markdown.Document.Node.Index, out: *std.Io.Writer) std.Io.Writer.Error!void {
     const view = document.nodeAt(@backingInt(node)).?;
+    if (renderer.context.headings.get(node)) |heading| {
+        const level = view.data.heading.level;
+        try out.print("<h{d} id=\"{f}\">", .{ level, markdown.fmtHtml(heading.slug) });
+        for (document.children(node)) |child| try renderer.renderFn(renderer, document, child, out);
+        try out.print("</h{d}>\n", .{level});
+        return;
+    }
     if (view.tag == .math_inline) {
         try out.print("<code>{f}</code>", .{markdown.fmtHtml(document.string(view.data.text.content))});
         return;
     }
-    if (renderer.context and view.tag == .code_block and std.mem.eql(u8, document.string(view.data.code_block.tag), "markdown-viewer")) return;
+    if (renderer.context.hide_fence and view.tag == .code_block and std.mem.eql(u8, document.string(view.data.code_block.tag), "markdown-viewer")) return;
     try renderer.renderDefault(document, node, out);
 }
 

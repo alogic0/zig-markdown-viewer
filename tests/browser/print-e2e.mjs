@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const [assets, wasm, outputDir] = process.argv.slice(2);
 const browserName = process.env.CHROME_EXE || ['google-chrome', 'chromium', 'chromium-browser']
@@ -88,7 +88,15 @@ async function waitFor(description, operation) {
 }
 
 const temporary = await mkdtemp(join(tmpdir(), 'zig-markdown-print-'));
+const docxPath = '/Caf%C3%A9%20%26%20notes.md';
+const docxFixture = await readFile(new URL('../fixtures/editable-docx.md', import.meta.url), 'utf8');
 const server = createServer((req, res) => {
+  if (req.url === docxPath) { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(docxFixture); return; }
+  if (req.url === '/readings.md') {
+    const readings = '2026-12-01\tok\t1.02\t3.04\t5.06\t7.08\n'.repeat(42000);
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('~~~\n' + readings + 'EndOfReadings\n~~~');
+    return;
+  }
   if (req.url !== '/print.md') { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(markdown);
 });
@@ -142,6 +150,45 @@ try {
   };
   const exported = join(temporary, 'print.html');
   const viewer = 'http://127.0.0.1:' + server.address().port + '/print.md';
+  const docxUrl = new URL(docxPath, viewer).href;
+  await page('Page.navigate', { url: docxUrl });
+  await waitFor('styled Word export toolbar', () => evaluate("document.querySelector('[data-action=download-docx]') && getComputedStyle(document.querySelector('#zig-md-toolbar')).position !== 'static'"));
+  for (const [width, height] of [[320, 600], [1120, 535], [1120, 580]]) {
+    await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    const clipped = await evaluate(`[...document.querySelectorAll('.zig-md-actions button')].filter(button => {
+      const r = button.getBoundingClientRect();
+      return r.width < 24 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight ||
+        !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }).map(b => b.dataset.action)`);
+    assert.deepEqual(clipped, [], 'Clipped toolbar controls at ' + width + '×' + height);
+  }
+  await page('Emulation.clearDeviceMetricsOverride');
+  const docxFile = join(temporary, 'Café & notes.docx');
+  function verifyDocx(path, fixture) {
+    const result = spawnSync('python3', [fileURLToPath(new URL('./check_docx.py', import.meta.url)), path, fixture], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  }
+  let renderedDocx;
+  for (const raw of [false, true]) {
+    if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
+    await evaluate("document.querySelector('[data-action=download-docx]').click()");
+    await waitFor('Word download', () => access(docxFile).then(() => true, () => false));
+    const bytes = await readFile(docxFile);
+    if (raw) assert.deepEqual(bytes, renderedDocx, 'Raw mode changed the OOXML package');
+    else {
+      verifyDocx(docxFile, docxUrl);
+      await copyFile(docxFile, join(outputDir, 'editable.docx'));
+    }
+    renderedDocx = bytes;
+    await unlink(docxFile);
+  }
+  console.log('DOCX downloads from rendered and raw Markdown match and contain editable Word content');
+  await page('Page.navigate', { url: new URL('/readings.md', viewer).href });
+  await waitFor('large readings document', () => evaluate("document.querySelector('#zig-md-document code')?.textContent.includes('EndOfReadings')"));
+  await evaluate("document.querySelector('[data-action=download-docx]').click()");
+  const largeDocx = join(temporary, 'readings.docx');
+  await waitFor('large Word download', () => access(largeDocx).then(() => true, () => false));
+  verifyDocx(largeDocx, '--large');
   for (const [name, url] of [['viewer', viewer], ['standalone', pathToFileURL(exported).href]]) {
     await page('Page.navigate', { url });
     await waitFor(name + ' document', () => evaluate(`location.href === ${JSON.stringify(url)} && !!document.querySelector('#zig-md-document .zig-diagram-class-member')`));

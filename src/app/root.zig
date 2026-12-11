@@ -72,7 +72,8 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             break :blk std.json.Stringify.valueAlloc(allocator, html, .{});
         },
         10 => blk: {
-            const name = try standalone.downloadName(allocator, string(value, "name"), std.mem.eql(u8, string(value, "format"), "txt"));
+            const format = std.meta.stringToEnum(standalone.DownloadFormat, string(value, "format")) orelse .html;
+            const name = try standalone.downloadName(allocator, string(value, "name"), format);
             defer allocator.free(name);
             break :blk std.json.Stringify.valueAlloc(allocator, name, .{});
         },

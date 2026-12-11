@@ -56,11 +56,12 @@ pub fn build(allocator: std.mem.Allocator, options: Options) ![]u8 {
     return writer.toOwnedSlice();
 }
 
-pub fn downloadName(allocator: std.mem.Allocator, input: []const u8, plain_text: bool) ![]u8 {
+pub const DownloadFormat = enum { html, txt, docx };
+pub fn downloadName(allocator: std.mem.Allocator, input: []const u8, format: DownloadFormat) ![]u8 {
     const name = if (@import("files.zig").markdownExtension(input)) |ext| input[0 .. input.len - ext.len] else input;
     const cleaned = try @import("services.zig").cleanName(allocator, name);
     defer allocator.free(cleaned);
-    return std.fmt.allocPrint(allocator, "{s}.{s}", .{ if (cleaned.len == 0) "markdown-document" else cleaned, if (plain_text) "txt" else "html" });
+    return std.fmt.allocPrint(allocator, "{s}.{s}", .{ if (cleaned.len == 0) "markdown-document" else cleaned, @tagName(format) });
 }
 fn positive(value: std.json.Value, name: []const u8, fallback: f64) f64 {
     const v = value.object.get(name) orelse return fallback;
@@ -92,7 +93,7 @@ pub fn fromValue(value: std.json.Value) !Options {
     return result;
 }
 test "standalone filename rules" {
-    const name = try downloadName(std.testing.allocator, "My:/Roadmap.MARKDOWN", false);
+    const name = try downloadName(std.testing.allocator, "My:/Roadmap.MARKDOWN", .html);
     defer std.testing.allocator.free(name);
     try std.testing.expectEqualStrings("My-Roadmap.html", name);
 }

@@ -14,7 +14,7 @@ To try it, build with Zig 0.17.1, load the unpacked extension and open `docs/exa
 
 ## Replay the demo
 
-[Watch the captioned recording](images/reader-demo.mp4) · [Open the example Markdown](examples/moving-average.md)
+The recording uses the unpacked 0.34.0 extension in Chromium. [Watch the captioned recording](images/reader-demo.mp4) · [Open the example Markdown](examples/moving-average.md)
 
 1. From the repository root, run `./build.sh --release=small`. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `zig-out/extension`.
 2. Open the extension details and enable **Allow access to file URLs**. Open `docs/examples/moving-average.md` in Chromium. The page shows the equation for 20 °C and the flowchart from **Probe** to **Mean**.

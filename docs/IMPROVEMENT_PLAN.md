@@ -1,10 +1,10 @@
 # Zig Markdown Viewer improvement plan
 
-The six numbered improvements from the 2026-12-10 review are complete in version 0.24.3. Heading search, Mermaid class diagrams and reading font controls followed through 0.27.0. Versions 0.28.0 through 0.31.0 added the four milestones below. [Rendering measurements](RENDERING_BENCHMARK.md)
+The six numbered improvements from the 2026-12-10 review were complete by 0.24.3. Their entries below record the original findings and acceptance criteria. Heading search, Mermaid class diagrams and reading font controls followed through 0.27.0. Versions 0.28.0 through 0.31.0 added the four milestones below. [Rendering measurements](RENDERING_BENCHMARK.md)
 
 ## 1. Help users enable local-file access
 
-The popup always tells users to enable file access, even after they have enabled it. A user who opens a local Markdown file before granting access sees the original document and gets no guidance there.
+At review time, the popup asked users to enable file access even after they had enabled it. Opening a local Markdown file before granting access showed the original document without guidance.
 
 - Check file access from the extension on first install and whenever the popup opens. On a fresh install with access disabled, show a short welcome page explaining the **Allow access to file URLs** toggle. Put an **Open extension settings** button on that page and in the popup while access is disabled. Use the installed extension's ID to open its details page.
 - Keep enabling access optional for people who only read remote Markdown. Show the welcome page once. Recheck permission when the user returns from settings.
@@ -12,7 +12,7 @@ The popup always tells users to enable file access, even after they have enabled
 
 ## 2. Show the reading experience in the README
 
-The README starts with architecture and build instructions. The current build has a 1280×800 store image and desktop and mobile diagram captures under `zig-out/`. These provide candidates for the first screenshot.
+At review time, the README started with architecture and build instructions. A 1280×800 store image and desktop and mobile diagram captures under `zig-out/` provided candidates for the first screenshot.
 
 - Review the existing images at README width. Choose or recapture one that shows a readable document with math, a diagram, and its table of contents. Track the selected image under `docs/`, add descriptive alt text, and place it after the opening description.
 - Use the same fixture for store screenshots. A second image can show the editor with a regex match and live preview if those features would otherwise be invisible. Keep store copy aligned with the shipped build. [Store submission guide](CHROME_WEB_STORE.md)
@@ -28,7 +28,7 @@ In 0.21.13, a YAML header containing `title: Example` produces a level-two headi
 
 ## 4. Render GitHub alerts
 
-All five markers currently appear literally inside ordinary blockquotes. Implement recognition in the Markdown parser and presentation in the shared renderer and stylesheet.
+At review time, all five markers appeared literally inside ordinary blockquotes. This work added recognition in the Markdown parser and presentation in the shared renderer and stylesheet.
 
 - Recognize `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` on the opening line of an eligible quote. Give each alert a visible text label and preserve Markdown inside its body.
 - **Acceptance.** Add fixtures for all five kinds, multiple paragraphs, lists, ordinary quotes, unknown markers, and quoted examples inside code fences. Verify that labels survive sanitization and remain readable in light, dark, and print views. Check browser and native standalone exports with the same fixture.
@@ -58,13 +58,19 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 | 9. Plain-text export | 0.30.0 | The viewer downloads UTF-8 text with paragraphs, lists, link destinations, code indentation and tab-separated table cells. Math and diagrams retain their source. | Chromium downloads identical text from rendered and raw views. The fixture checks the filename, Unicode, text structure and absence of viewer controls. |
 | 10. Mermaid state diagrams | 0.31.0 | The viewer pins Mermaid engine 0.11.0 for flat `stateDiagram-v2` diagrams with aliases, start/end markers and labeled transitions. | Escaped labels, distinct marker geometry, source fallback for unsupported or over-limit input, editor preview, native and browser HTML exports, and print. |
 
-## Milestones after 0.31.0
+## Completed milestones after 0.31.0
 
 | Slice | Deliverable | Acceptance |
 | --- | --- | --- |
 | 11. Command palette and keyboard shortcuts | Implemented in 0.32.0. The editor toolbar opens the searchable command palette and the footer opens the read-only shortcut reference. Both use the command registry. | Chromium covered keyboard access, command availability, execution on unsaved text and focus restoration. The reference shows platform bindings and where they apply. |
 | 12. Mermaid entity-relationship diagrams | Implemented in 0.33.0 using Mermaid engine 0.12.0. The [order schema](../tests/fixtures/diagrams.md) exercises entity attributes, keys and the cardinality at each end of a relationship. | Verified repeated diagrams, literal fallback, live editor preview, native and browser HTML exports, theme colors and printed PDFs. |
-| 13. Editable Word export | Download a local `.docx` with Word paragraphs, headings, lists, links, tables and code. Represent math and Mermaid as editable source. | Open an exported file in an office suite, inspect its document structure and relationships, and compare downloads from rendered and raw views. |
+| 13. Editable Word export | Implemented in 0.34.0. The viewer downloads editable Word headings, lists, links, tables and code. Math and Mermaid remain editable as source. | Chromium downloaded identical files from rendered and raw views, including internal footnote links and merged table cells. LibreOffice opened and resaved the [sample](../tests/fixtures/editable-docx.md). A separate test exported a 42,000-row report. |
 | 14. Community launch materials | [Ziggit draft and replay instructions](COMMUNITY_LAUNCH.md), with a 12-second captioned recording of the tracked moving-average example. | Recorded in Chromium, checked video playback and rebuilt the native HTML example. Publication is a maintainer decision. |
 
-The [longer-term editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) also covers configurable bindings, Unicode-aware navigation and selection, line operations, Markdown formatting commands, and multiple selections.
+## Remaining work
+
+The [editor roadmap](EDITOR_KEYBINDINGS_PLAN.md) covers configurable bindings,
+Unicode-aware navigation and selection, line operations, Markdown formatting
+commands, and multiple selections. Release qualification and publication follow
+the [release checklist](RELEASING.md). The community post is ready for the
+maintainer to publish alongside the release.

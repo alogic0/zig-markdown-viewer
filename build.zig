@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.33.1";
+const release_version = "0.34.0";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -117,7 +117,7 @@ pub fn build(b: *std.Build) void {
         .strip = true,
     });
     app_module.addImport("viewer_assets", assets_module);
-    app_module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appDispatch" };
+    app_module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appAllocateDocx", "appDispatch" };
     const app_wasm = b.addExecutable(.{ .name = "app", .root_module = app_module });
     app_wasm.entry = .disabled;
     const app_strip = b.addRunArtifact(strip_wasm_names);
@@ -227,10 +227,12 @@ pub fn build(b: *std.Build) void {
     );
     update_size_step.dependOn(&update_size_baseline.step);
 
+    const archive_writer = b.createModule(.{ .root_source_file = b.path("src/app/archive.zig") });
     const extension_packager = b.addExecutable(.{
         .name = "package-extension",
         .root_module = b.createModule(.{
             .root_source_file = b.path("tools/package_extension.zig"),
+            .imports = &.{.{ .name = "archive_writer", .module = archive_writer }},
             .target = b.graph.host,
             .optimize = .safe,
         }),
@@ -393,6 +395,7 @@ pub fn build(b: *std.Build) void {
     const extension_packager_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("tools/package_extension.zig"),
+            .imports = &.{.{ .name = "archive_writer", .module = archive_writer }},
             .target = b.graph.host,
             .optimize = .debug,
         }),

@@ -124,6 +124,9 @@
             <button type="button" data-action="download-text" title="Download plain text" aria-label="Download plain text">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13M4 8h9M4 12h6M16 11v9m-4-4 4 4 4-4"/></svg>
             </button>
+            <button type="button" data-action="download-docx" title="Download Word document (.docx)" aria-label="Download Word document (.docx)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M8 11l2 6 2-4 2 4 2-6"/></svg>
+            </button>
           </div>
         </header>
         <main id="zig-md-document" tabindex="-1"></main>
@@ -178,6 +181,18 @@
       } catch (error) {
         console.error('Unable to export plain text:', error);
         notify('Unable to download plain text', true);
+      }
+    });
+    shell.querySelector('[data-action="download-docx"]').addEventListener('click', () => {
+      try {
+        const fragment = sanitize(state.renderer.textExportHtml(state.source));
+        const bytes = app.docx(globalThis.ZigMarkdownDocx.parts(fragment, location.href));
+        const name = globalThis.ZigMarkdownStandalone.downloadName(location.href, 'docx');
+        globalThis.ZigBrowser.download(bytes, globalThis.ZigMarkdownDocx.mime, name);
+        notify(`Downloaded ${name}`);
+      } catch (error) {
+        console.error('Unable to export Word document:', error);
+        notify('Unable to download Word document', true);
       }
     });
     shell.querySelector('#zig-md-scroll-top').addEventListener('click', () => {
