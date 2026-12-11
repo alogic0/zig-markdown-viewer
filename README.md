@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.31.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.32.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -184,6 +184,10 @@ as the extension; it does not instantiate the WebAssembly renderer.
   open a result in the new tab, or Escape to return. The original tab keeps
   its place and any unsaved edits. The extension popup shares this history.
 - optional auto-refresh
+- **Commands** or **Ctrl/Cmd+Shift+P** opens the editor command palette.
+  Search by name, category, or shortcut, then press Enter to run a command.
+  Open **Keyboard shortcuts** in the editor footer or press **Ctrl/Cmd+Shift+/**
+  for a searchable reference with the contexts where each binding applies.
 - **Go to line** in the Markdown and HTML editors. Press **Ctrl/Cmd+G** in the
   source and enter a line number, starting at 1. When Find is open, the same
   shortcut selects the next match.

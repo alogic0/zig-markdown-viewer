@@ -7,6 +7,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Search and run editor commands from **Commands** or **Ctrl/Cmd+Shift+P**.
+  The **Keyboard shortcuts** reference lists platform shortcuts, contexts, and
+  commands without a binding.
+
 - Render flat Mermaid `stateDiagram-v2` diagrams with labeled transitions,
   self-loops, and distinct start and end markers in the viewer, editor, and HTML exports.
 

@@ -65,6 +65,19 @@
   function sourceFileName(url) { return sourceInfo(url).sourceName; }
   function fileName(url) { return sourceInfo(url).fileName; }
 
+  const mac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+  const palette = globalThis.ZigEditorPalette.create({ getCatalog: commandCatalog, execute: executeCommand, mac });
+
+  function commandCatalog() {
+    const history = state.renderer?.documentAction(5) || 0;
+    return state.app.commandCatalog({
+      ready: !!state.renderer, markdown: state.language === 'markdown',
+      canUndo: !!(history & 2), canRedo: !!(history & 4),
+      searchOpen: state.searchOpen, hasMatches: state.searchMatches.length > 0,
+      replaceOpen: !replaceRow.hidden, truncated: state.searchTruncated,
+    });
+  }
+
   const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
   const headingPicker = globalThis.ZigHeadingPicker.create({
     getHeadings: () => state.renderer.editorHeadings(),
@@ -146,7 +159,7 @@
     previewPane.hidden = !visible;
     workspace.classList.toggle('is-preview-hidden', !visible);
     previewToggle.textContent = visible ? 'Hide Preview' : 'Show Preview';
-    previewToggle.title = visible ? 'Hide preview pane' : 'Show preview pane';
+    previewToggle.title = (visible ? 'Hide preview pane' : 'Show preview pane') + (previewToggle.dataset.shortcutHint || '');
     previewToggle.setAttribute('aria-expanded', String(visible));
     previewToggle.setAttribute('aria-pressed', String(!visible));
 
@@ -715,7 +728,16 @@
     if (!result.consume || (result.command === 'heading.open' && headingButton.hidden)) return;
     event.preventDefault();
     event.stopPropagation();
-    switch (result.command) {
+    executeCommand(result.command);
+  }
+
+  function executeCommand(id) {
+    switch (id) {
+      case 'workbench.palette.open': palette.open(); break;
+      case 'workbench.shortcuts.open': palette.open(true); break;
+      case 'view.preview.toggle': setPreviewVisible(!state.previewVisible); break;
+      case 'view.theme.cycle': cycleTheme(); break;
+      case 'view.return': requestReturnToViewer(); break;
       case 'editor.undo': restoreHistory(false); break;
       case 'editor.redo': restoreHistory(true); break;
       case 'file.open': requestOpenFile(); break;
@@ -781,8 +803,24 @@
   }
 
   function bindActions() {
+    const { commands, bindings } = commandCatalog();
+    function shortcuts(id) {
+      return [...new Set(bindings.filter(binding => binding.command === id)
+        .map(binding => globalThis.ZigEditorPalette.shortcut(binding, mac)))];
+    }
+    for (const button of document.querySelectorAll('button[data-command]')) {
+      const id = button.dataset.command;
+      const keys = shortcuts(id);
+      const hint = keys.length ? ' (' + keys.join(', ') + ')' : '';
+      button.dataset.shortcutHint = hint;
+      button.title = (button.title || commands.find(command => command.id === id).label) + hint;
+      if (keys.length) button.setAttribute('aria-keyshortcuts', keys.join(' ')
+        .replaceAll('Ctrl+', 'Control+').replaceAll('Command+', 'Meta+').replaceAll('Option+', 'Alt+'));
+      button.addEventListener('click', () => executeCommand(id));
+    }
+    document.querySelector('#editor-shortcut-hints').textContent = ['search.open', 'search.openReplace', 'file.open', 'file.save']
+      .map(id => shortcuts(id)[0] + ' ' + commands.find(command => command.id === id).label).join(' · ');
     const returnDialog = document.querySelector('#return-dialog');
-    document.querySelector('#return-viewer').addEventListener('click', requestReturnToViewer);
     document.querySelector('#cancel-return').addEventListener('click', () => returnDialog.close());
     document.querySelector('#discard-return').addEventListener('click', () => {
       returnDialog.close();
@@ -792,9 +830,6 @@
       returnDialog.close();
       if (await save() && !isDirty()) returnToViewer();
     });
-    document.querySelector('#open-file').addEventListener('click', requestOpenFile);
-    document.querySelector('#save-file').addEventListener('click', save);
-    document.querySelector('#save-file-as').addEventListener('click', saveAs);
     document.querySelector('#cancel-open-file').addEventListener('click', () => {
       openFileDialog.close();
       sourceInput.focus();
@@ -803,10 +838,6 @@
       openFileDialog.close();
       chooseFileToOpen();
     });
-    previewToggle.addEventListener('click', () => setPreviewVisible(!state.previewVisible));
-    document.querySelector('#open-recent').addEventListener('click', globalThis.ZigBrowser.openRecent);
-    headingButton.addEventListener('click', openHeadingSearch);
-    lineButton.addEventListener('click', openLineDialog);
     lineDialog.querySelector('form').addEventListener('submit', goToLine);
     lineInput.addEventListener('input', resetLineHint);
     document.querySelector('#cancel-line').addEventListener('click', () => lineDialog.close());
@@ -815,20 +846,14 @@
       updatePreviewScriptToggle();
       renderNow();
     });
-    document.querySelector('#toggle-theme').addEventListener('click', cycleTheme);
     searchBar.addEventListener('submit', event => event.preventDefault());
     searchQuery.addEventListener('input', () => updateSearch());
     for (const option of searchBar.querySelectorAll('.zig-editor-search-option input')) {
       option.addEventListener('change', () => updateSearch());
     }
-    searchPrevious.addEventListener('click', () => moveSearch(true));
-    searchNext.addEventListener('click', () => moveSearch(false));
     replaceToggle.addEventListener('click', () => {
       setReplacementOpen(replaceRow.hidden, replaceRow.hidden);
     });
-    replaceOne.addEventListener('click', () => substitute(false));
-    replaceAll.addEventListener('click', () => substitute(true));
-    document.querySelector('#editor-search-close').addEventListener('click', closeSearch);
     sourceInput.addEventListener('beforeinput', event => {
       state.pendingNativeEdit = null;
       if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {

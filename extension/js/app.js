@@ -27,6 +27,7 @@
     message(value) { return this.call(16, value); }
     presentation(value) { return this.call(8, value); }
     settings(value = {}) { return this.call(1, value); }
+    commandCatalog(facts) { return this.call(17, facts); }
     command(input) { return this.call(5, input); }
     transition(event, value = null) { return this.call(6, { event, value }); }
     begin(scope) { return this.call(7, { event: 'begin', scope }); }

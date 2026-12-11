@@ -73,6 +73,42 @@ test('command registry keeps native input and consumes only matching contexts', 
   assert.equal(app.command({ key: 'Enter', primary: true, context: 'replacement' }).command, 'search.replaceAll');
 });
 
+test('command catalog shares dispatch bindings, platform labels and contextual availability', async () => {
+  const app = await ready;
+  const { shortcut, searchKey } = require('../extension/js/command-palette.js');
+  const facts = { ready: true, markdown: false, canUndo: true, searchOpen: true, hasMatches: true };
+  const registry = app.commandCatalog(facts);
+  const byId = new Map(registry.commands.map(command => [command.id, command]));
+  assert.equal(byId.size, registry.commands.length);
+  assert.deepEqual(registry.conflicts, []);
+  assert.ok(byId.get('heading.open').unavailable);
+  assert.ok(byId.get('editor.redo').unavailable);
+  assert.equal(byId.get('editor.undo').unavailable, null);
+  assert.equal(byId.get('search.next').unavailable, null);
+  assert.ok(byId.get('search.replaceAll').unavailable);
+  for (const binding of registry.bindings) {
+    assert.ok(byId.has(binding.command));
+    assert.equal(app.command({
+      key: binding.key, primary: !!binding.primary, shift: !!binding.shift, alt: !!binding.alt,
+      context: binding.context || 'page', searchOpen: !!binding.search_open,
+    }).command, binding.command);
+  }
+  const palette = registry.bindings.find(b => b.command === 'workbench.palette.open');
+  assert.equal(shortcut(palette, false), 'Ctrl+Shift+P');
+  assert.equal(shortcut(palette, true), 'Command+Shift+P');
+  assert.equal(searchKey('⇧⌘P'), searchKey(shortcut(palette, true)));
+  assert.equal(searchKey('⌘⇧P'), searchKey(shortcut(palette, true)));
+  assert.equal(searchKey('cmd + Shift + P'), searchKey(shortcut(palette, true)));
+  assert.equal(searchKey('control+shift+p'), searchKey(shortcut(palette, false)));
+  assert.equal(shortcut(registry.bindings.find(b => b.command === 'heading.open'), true), 'Option+Shift+H');
+  assert.ok(!registry.bindings.some(b => b.command === 'view.return' || b.command === 'view.theme.cycle'));
+  assert.equal(app.command({ key: '/', primary: true, shift: true }).command, 'workbench.shortcuts.open');
+  assert.equal(app.command({ key: '?', primary: true, shift: true }).command, 'workbench.shortcuts.open');
+  for (const guard of [{ composing: true }, { altGraph: true }, { cancelable: false }, { dialogOpen: true }]) {
+    assert.equal(app.command({ key: 'P', primary: true, shift: true, ...guard }).consume, false);
+  }
+});
+
 test('Zig view state keeps responsive settings and rejects invalid transitions atomically', async () => {
   const app = await ready;
   app.transition('settings', { theme: 'dark', autoRefresh: true, autoRefreshInterval: 5 });

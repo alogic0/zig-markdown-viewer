@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.31.0`
+This document contains the canonical copy and disclosures for the `0.32.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -30,7 +30,8 @@ code indentation.
 
 Local HTML and HTM files can be opened explicitly in the source editor from the
 browser context menu or extension popup. The editor includes syntax highlighting,
-search, **Go to line**, local saving, and a sandboxed HTML preview with scripts disabled by
+search, **Go to line**, a command palette, a keyboard shortcut reference,
+local saving, and a sandboxed HTML preview with scripts disabled by
 default. A preview button enables scripts for the current document; opening
 another document resets this permission. Preview scripts have no extension APIs.
 

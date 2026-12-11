@@ -134,6 +134,9 @@ returns UTF-8 JSON, with explicit status/output length and `appRelease` ownershi
 Inputs are bounded to 8 MiB. Operations 1–7 cover settings, file registry, redirect,
 recent policy, commands, view transitions and request lifecycle; 8–10 presentation/
 standalone/naming; 11–14 tree/MathML/visual/glyph policy; 15–16 UI and message effects.
+Operation 17 returns the command catalog, bindings and availability for the
+current editor state. The palette, shortcut reference, toolbar and footer share
+this catalog.
 No native Zig struct layout crosses either ABI. Memory views are reacquired after
 calls that can grow memory. `browser.js` shares browser mechanisms across pages.
 

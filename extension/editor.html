@@ -28,15 +28,16 @@
           </div>
         </div>
         <div class="zig-editor-actions">
-          <button id="return-viewer" type="button">Back to viewer</button>
-          <button id="open-file" type="button" title="Open Markdown or HTML (Ctrl/Command+O)">Open</button>
-          <button id="open-recent" type="button" title="Open recent document (Alt+Shift+R)" aria-keyshortcuts="Alt+Shift+R">Open recent</button>
-          <button id="save-file" type="button" hidden title="Save (Ctrl/Command+S)">Save</button>
-          <button id="save-file-as" type="button" title="Save as (Ctrl/Command+Shift+S)">Save as</button>
-          <button id="find-heading" type="button" hidden aria-haspopup="dialog" title="Find a heading (Alt+Shift+H)">Find heading</button>
-          <button id="go-to-line" type="button" disabled aria-haspopup="dialog" title="Go to line (Ctrl/Command+G)">Go to line</button>
-          <button id="toggle-preview" type="button" aria-controls="editor-preview-pane" aria-expanded="true" aria-pressed="false" title="Hide preview pane">Hide Preview</button>
-          <button id="toggle-theme" type="button" title="Cycle color theme">Theme</button>
+          <button id="return-viewer" type="button" data-command="view.return">Back to viewer</button>
+          <button id="open-file" type="button" data-command="file.open" title="Open Markdown or HTML">Open</button>
+          <button id="open-recent" type="button" data-command="recent.open" title="Open recent document">Open recent</button>
+          <button id="save-file" type="button" data-command="file.save" hidden title="Save">Save</button>
+          <button id="save-file-as" type="button" data-command="file.saveAs" title="Save as">Save as</button>
+          <button id="find-heading" type="button" data-command="heading.open" hidden aria-haspopup="dialog" title="Find a heading">Find heading</button>
+          <button id="go-to-line" type="button" data-command="line.open" disabled aria-haspopup="dialog" title="Go to line">Go to line</button>
+          <button id="toggle-preview" type="button" data-command="view.preview.toggle" aria-controls="editor-preview-pane" aria-expanded="true" aria-pressed="false" title="Hide preview pane">Hide Preview</button>
+          <button type="button" id="open-commands" data-command="workbench.palette.open" aria-haspopup="dialog">Commands</button>
+          <button id="toggle-theme" type="button" data-command="view.theme.cycle" title="Cycle color theme">Theme</button>
         </div>
       </header>
 
@@ -46,8 +47,8 @@
             <input id="editor-search-query" type="search" aria-label="Find in Markdown" autocomplete="off" spellcheck="false" placeholder="Find in Markdown">
           </label>
           <output id="editor-search-status" aria-live="polite">Type to search</output>
-          <button id="editor-search-previous" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
-          <button id="editor-search-next" type="button" title="Next match (Enter)" aria-label="Next match">↓</button>
+          <button id="editor-search-previous" type="button" data-command="search.previous" title="Previous match" aria-label="Previous match">↑</button>
+          <button id="editor-search-next" type="button" data-command="search.next" title="Next match" aria-label="Next match">↓</button>
           <label class="zig-editor-search-option" title="Match uppercase and lowercase exactly">
             <input id="editor-search-case" type="checkbox">
             <span>Case</span>
@@ -61,14 +62,14 @@
             <span>Regex</span>
           </label>
           <button id="editor-replace-toggle" type="button" aria-controls="editor-replace-row" aria-expanded="false" aria-pressed="false" title="Show replacement controls">Substitute</button>
-          <button id="editor-search-close" type="button" title="Close search (Escape)" aria-label="Close search">×</button>
+          <button id="editor-search-close" type="button" data-command="search.close" title="Close search" aria-label="Close search">×</button>
         </div>
         <div id="editor-replace-row" class="zig-editor-replace-row" hidden>
           <label class="zig-editor-replace-field">
             <input id="editor-replace-query" type="text" aria-label="Replace; use dollar one, dollar two, and so on for regex groups" autocomplete="off" spellcheck="false" placeholder="Replace ($1, $2, …)" title="Use $1, $2, and so on for regex groups; $$ inserts a literal dollar sign">
           </label>
-          <button id="editor-replace-one" type="button" title="Replace current match (Enter in replacement field)">Replace</button>
-          <button id="editor-replace-all" type="button" title="Replace every match (Ctrl/Command+Enter in replacement field)">Replace All</button>
+          <button id="editor-replace-one" type="button" data-command="search.replace" title="Replace current match">Replace</button>
+          <button id="editor-replace-all" type="button" data-command="search.replaceAll" title="Replace every match">Replace All</button>
         </div>
       </form>
 
@@ -90,6 +91,18 @@
           <iframe id="zig-html-preview" title="HTML preview (scripts disabled)" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
         </section>
       </main>
+
+      <dialog id="command-dialog" class="zig-editor-dialog" aria-labelledby="command-dialog-title">
+        <header>
+          <h2 id="command-dialog-title">Command palette</h2>
+          <button type="button" aria-label="Close command dialog">Close</button>
+        </header>
+        <label for="command-query">Search commands or shortcuts</label>
+        <input id="command-query" type="text" role="combobox" aria-autocomplete="list" aria-controls="command-results"
+          aria-expanded="true" autocomplete="off" spellcheck="false" autofocus>
+        <div id="command-results" role="listbox" aria-label="Commands"></div>
+        <p role="status"></p>
+      </dialog>
 
       <dialog id="line-dialog" class="zig-editor-dialog" aria-labelledby="line-dialog-title">
         <form novalidate>
@@ -124,7 +137,8 @@
       </dialog>
 
       <footer class="zig-editor-help">
-        <span>Ctrl/⌘+F search · Ctrl/⌘+H substitute · Ctrl/⌘+O open · Ctrl/⌘+S save</span>
+        <button type="button" id="open-shortcuts" data-command="workbench.shortcuts.open" aria-haspopup="dialog">Keyboard shortcuts</button>
+        <span id="editor-shortcut-hints"></span>
       </footer>
     </div>
 
@@ -134,6 +148,7 @@
     <script src="js/mathml-policy.js"></script>
     <script src="js/html-math-policy.js"></script>
     <script src="js/sanitizer.js"></script>
+    <script src="js/command-palette.js"></script>
     <script src="js/heading-picker.js"></script>
     <script src="js/editor.js"></script>
   </body>

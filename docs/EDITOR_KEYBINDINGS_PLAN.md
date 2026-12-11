@@ -309,21 +309,17 @@ reserved but inactive and the commands are visibly unavailable.
 
 ## Discoverability and customization UI
 
-Add a keyboard-shortcut dialog backed by the same registry used for dispatch. It
-must support:
+Version 0.32.0 adds the command palette and read-only shortcut reference in the
+Markdown and HTML editors. Both search the command registry by name, category
+and shortcut. They display platform bindings, their contexts and unavailable
+commands. The toolbar and footer use the same registry for their shortcut text.
 
-- search by command name, category, or current key;
-- platform-rendered key labels;
-- commands with no binding;
-- recording a new binding without executing it;
-- exact and contextual conflict warnings;
-- removing an override and restoring all defaults;
-- disclosure when a requested key is normally reserved by Chrome or the OS.
+The remaining customization work includes the following.
 
-Add a command palette that filters the registry by label and executes commands. It
-is both a productivity feature and the fallback for unbound or unavailable keys.
-Toolbar tooltips and the editor footer must read current bindings from the registry,
-not duplicate hard-coded shortcut strings.
+- Capture a new binding without executing it.
+- Check the proposed binding for exact and contextual conflicts.
+- Remove an override or restore all defaults.
+- Identify requested keys normally reserved by Chrome or the operating system.
 
 ## Implementation slices
 
@@ -338,6 +334,8 @@ Each slice should be independently tested and committed.
 - Replace hard-coded tooltip/footer shortcut text with registry-derived labels.
 
 ### Slice 2: Shortcut reference and command palette
+
+Implemented in 0.32.0. Key rebinding is tracked in slice 7.
 
 - Add the searchable command/shortcut reference.
 - Add the command palette and expose all registered commands.

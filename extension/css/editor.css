@@ -312,7 +312,8 @@
   gap: 8px;
 }
 
-.zig-editor-dialog-actions button {
+.zig-editor-dialog-actions button,
+#command-dialog header button {
   padding: 8px 12px;
   border: 1px solid var(--zig-md-border);
   border-radius: 7px;
@@ -673,4 +674,24 @@
     color: CanvasText;
     -webkit-text-fill-color: CanvasText;
   }
+}
+
+#command-dialog { width: min(32rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+#command-dialog[open] { display: flex; flex-direction: column; gap: 8px; }
+#command-dialog header { display: flex; align-items: center; justify-content: space-between; }
+#command-dialog h2, #command-dialog p { margin: 0; }
+#command-dialog input {
+  padding: 8px; border: 1px solid var(--zig-md-border); border-radius: 6px;
+  background: var(--zig-md-bg); color: inherit; font: inherit;
+}
+#command-results { min-height: 0; max-height: 45vh; overflow-y: auto; }
+#command-results [role=option] { display: grid; padding: 6px 9px; gap: 2px; cursor: pointer; }
+#command-results [aria-selected=true] {
+  background: var(--zig-md-accent-soft); box-shadow: inset 3px 0 var(--zig-md-accent);
+}
+#command-results span, #command-results small { color: var(--zig-md-muted); }
+#command-results [aria-disabled=true] { cursor: default; }
+.zig-editor-help button { background: none; border: 0; padding: 4px; color: var(--zig-md-accent); font: inherit; cursor: pointer; }
+@media (forced-colors: active) {
+  #command-results [aria-selected=true] { outline: 1px solid Highlight; outline-offset: -1px; }
 }

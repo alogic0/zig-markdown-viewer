@@ -89,6 +89,11 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
         14 => std.json.Stringify.valueAlloc(allocator, html_policy.math.glyph(string(value, "text")), .{}),
         15 => services.ui(allocator, value),
         16 => services.message(allocator, value),
+        17 => blk: {
+            const parsed = try std.json.parseFromValue(commands.Facts, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk commands.catalog(allocator, parsed.value);
+        },
         else => error.UnknownOperation,
     };
 }

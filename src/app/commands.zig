@@ -24,6 +24,9 @@ const Binding = struct {
     search_open: ?bool = null,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "p", .command = "workbench.palette.open", .primary = true, .shift = true },
+    .{ .key = "/", .command = "workbench.shortcuts.open", .primary = true, .shift = true },
+    .{ .key = "\\", .command = "view.preview.toggle", .primary = true },
     .{ .key = "r", .command = "recent.open", .alt = true, .shift = true },
     .{ .key = "h", .command = "heading.open", .alt = true, .shift = true },
     .{ .key = "z", .command = "editor.undo", .context = .source, .primary = true },
@@ -39,6 +42,7 @@ pub const bindings = [_]Binding{
     .{ .key = "s", .command = "file.save", .context = .source, .primary = true },
     .{ .key = "o", .command = "file.open", .context = .source, .primary = true },
     .{ .key = "f", .command = "search.open", .primary = true },
+    .{ .key = "g", .command = "search.previous", .primary = true, .shift = true, .search_open = true },
     .{ .key = "g", .command = "search.next", .primary = true, .search_open = true },
     .{ .key = "g", .command = "line.open", .context = .source, .primary = true, .search_open = false },
     .{ .key = "h", .command = "search.openReplace", .primary = true },
@@ -50,8 +54,10 @@ pub fn resolve(input: Input) Result {
     if (input.composing or input.altGraph or !input.cancelable or input.dialogOpen or
         std.mem.eql(u8, input.key, "Process") or std.mem.eql(u8, input.key, "Dead") or
         std.mem.eql(u8, input.key, "Unidentified")) return .{};
+    // Shift+/ reports "?" on keyboards such as US English.
+    const key = if (input.shift and std.mem.eql(u8, input.key, "?")) "/" else input.key;
     for (bindings) |binding| {
-        if (!std.ascii.eqlIgnoreCase(binding.key, input.key)) continue;
+        if (!std.ascii.eqlIgnoreCase(binding.key, key)) continue;
         if (binding.context) |context| {
             if (context != input.context) continue;
         }
@@ -70,6 +76,109 @@ pub fn resolve(input: Input) Result {
         return .{ .command = binding.command, .consume = true };
     }
     return .{};
+}
+
+const Requirement = enum { always, document, undo, redo, markdown, search, matches, replacement, replace_all };
+const Definition = struct {
+    id: []const u8,
+    label: []const u8,
+    category: []const u8,
+    requirement: Requirement = .always,
+};
+
+const definitions = [_]Definition{
+    .{ .id = "file.open", .label = "Open document", .category = "File" },
+    .{ .id = "recent.open", .label = "Open recent document", .category = "File" },
+    .{ .id = "file.save", .label = "Save", .category = "File", .requirement = .document },
+    .{ .id = "file.saveAs", .label = "Save as", .category = "File", .requirement = .document },
+    .{ .id = "view.return", .label = "Back to viewer", .category = "File" },
+    .{ .id = "editor.undo", .label = "Undo", .category = "Edit", .requirement = .undo },
+    .{ .id = "editor.redo", .label = "Redo", .category = "Edit", .requirement = .redo },
+    .{ .id = "search.open", .label = "Find", .category = "Search", .requirement = .document },
+    .{ .id = "search.openReplace", .label = "Find and replace", .category = "Search", .requirement = .document },
+    .{ .id = "search.next", .label = "Next match", .category = "Search", .requirement = .matches },
+    .{ .id = "search.previous", .label = "Previous match", .category = "Search", .requirement = .matches },
+    .{ .id = "search.replace", .label = "Replace current match", .category = "Search", .requirement = .replacement },
+    .{ .id = "search.replaceAll", .label = "Replace all matches", .category = "Search", .requirement = .replace_all },
+    .{ .id = "search.close", .label = "Close search", .category = "Search", .requirement = .search },
+    .{ .id = "line.open", .label = "Go to line", .category = "Navigation", .requirement = .document },
+    .{ .id = "heading.open", .label = "Go to heading", .category = "Navigation", .requirement = .markdown },
+    .{ .id = "view.preview.toggle", .label = "Toggle preview", .category = "View" },
+    .{ .id = "view.theme.cycle", .label = "Change color theme", .category = "View" },
+    .{ .id = "workbench.palette.open", .label = "Command palette", .category = "Commands" },
+    .{ .id = "workbench.shortcuts.open", .label = "Keyboard shortcuts", .category = "Commands" },
+};
+
+pub const Facts = struct {
+    ready: bool = false,
+    markdown: bool = true,
+    canUndo: bool = false,
+    canRedo: bool = false,
+    searchOpen: bool = false,
+    hasMatches: bool = false,
+    replaceOpen: bool = false,
+    truncated: bool = false,
+};
+
+fn unavailable(requirement: Requirement, facts: Facts) ?[]const u8 {
+    if (requirement != .always and !facts.ready) return "Editor is loading";
+    return switch (requirement) {
+        .always, .document => null,
+        .undo => if (!facts.canUndo) "Nothing to undo" else null,
+        .redo => if (!facts.canRedo) "Nothing to redo" else null,
+        .markdown => if (!facts.markdown) "Markdown documents only" else null,
+        .search => if (!facts.searchOpen) "Open Find first" else null,
+        .matches, .replacement, .replace_all => reason: {
+            if (!facts.searchOpen) break :reason "Open Find first";
+            if (!facts.hasMatches) break :reason "No search matches";
+            if (requirement != .matches and !facts.replaceOpen) break :reason "Open replacement controls first";
+            if (requirement == .replace_all and facts.truncated) break :reason "Too many search matches";
+            break :reason null;
+        },
+    };
+}
+
+fn overlaps(a: Binding, b: Binding) bool {
+    if (!std.ascii.eqlIgnoreCase(a.key, b.key)) return false;
+    inline for (.{ "context", "primary", "shift", "alt", "search_open" }) |field| {
+        const left = @field(a, field);
+        const right = @field(b, field);
+        if (left != null and right != null and left != right) return false;
+    }
+    return true;
+}
+
+pub fn catalog(allocator: std.mem.Allocator, facts: Facts) ![]u8 {
+    const Entry = struct { id: []const u8, label: []const u8, category: []const u8, unavailable: ?[]const u8 };
+    var entries: [definitions.len]Entry = undefined;
+    for (definitions, &entries) |def, *entry| entry.* = .{
+        .id = def.id,
+        .label = def.label,
+        .category = def.category,
+        .unavailable = unavailable(def.requirement, facts),
+    };
+    const Conflict = struct { first: []const u8, second: []const u8, binding: Binding };
+    var conflicts: std.ArrayList(Conflict) = .empty;
+    defer conflicts.deinit(allocator);
+    for (bindings, 0..) |a, i| {
+        for (bindings[i + 1 ..]) |b| {
+            if (!std.mem.eql(u8, a.command, b.command) and overlaps(a, b))
+                try conflicts.append(allocator, .{ .first = a.command, .second = b.command, .binding = a });
+        }
+    }
+    return std.json.Stringify.valueAlloc(allocator, .{ .commands = &entries, .bindings = &bindings, .conflicts = conflicts.items }, .{});
+}
+
+test "catalog covers every shortcut and distinguishes conflicting and contextual bindings" {
+    for (bindings) |binding| {
+        for (definitions) |def| {
+            if (std.mem.eql(u8, def.id, binding.command)) break;
+        } else return error.UnknownCommand;
+    }
+    const a = Binding{ .command = "a", .key = "g", .primary = true, .search_open = true };
+    try std.testing.expect(overlaps(a, .{ .command = "b", .key = "G", .primary = true, .context = .source }));
+    try std.testing.expect(!overlaps(a, .{ .command = "b", .key = "g", .primary = true, .search_open = false }));
+    try std.testing.expectEqualStrings("workbench.shortcuts.open", resolve(.{ .key = "?", .primary = true, .shift = true }).command.?);
 }
 
 test "commands preserve native input and resolve focused contexts" {

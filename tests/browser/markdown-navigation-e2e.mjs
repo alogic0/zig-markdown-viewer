@@ -266,6 +266,68 @@ async function checkRecentNavigation(worker) {
   console.log('Chromium recent documents: private picker, duplicate paths, local/remote navigation, cancellation and unsaved editor passed');
 }
 
+async function checkCommandPalette(worker) {
+  const editor = await open(new URL('/editor.html', worker.url).href);
+  const source = 'document.querySelector("#zig-editor-source")';
+  const dialog = 'document.querySelector("#command-dialog")';
+  const input = 'document.querySelector("#command-query")';
+  const rows = 'document.querySelector("#command-results")';
+  const ref = 'document.querySelector("#open-shortcuts")';
+  const button = 'document.querySelector("#open-commands")';
+  await waitFor(editor, source + '.value.startsWith("# Untitled")');
+  const mac = await evaluate(editor, '/mac/i.test(navigator.userAgentData?.platform || navigator.platform)');
+  const primary = mac ? 4 : 2;
+  const key = mac ? 'Command' : 'Ctrl';
+  const palette = () => press(editor, 'P', 'KeyP', 80, primary | 8);
+  async function search(text) {
+    await evaluate(editor, input + '.focus(); ' + input + '.select()');
+    await command(editor, 'Input.insertText', { text });
+  }
+  assert.ok((await evaluate(editor, button + '.title')).includes(key + '+Shift+P'));
+  await evaluate(editor, ref + '.focus(); ' + ref + '.click()');
+  await waitFor(editor, dialog + '.open && document.activeElement === ' + input);
+  await search(key + '+G');
+  const references = await evaluate(editor, rows + '.innerText');
+  assert.match(references, /Go to line/);
+  assert.match(references, /Next match/);
+  assert.match(references, /Find closed/);
+  assert.match(references, /Find open/);
+  await press(editor, 'Enter', 'Enter', 13);
+  assert.equal(await evaluate(editor, dialog + '.open'), true, 'the read-only reference executed a command');
+  await press(editor, 'Escape', 'Escape', 27);
+  await waitFor(editor, 'document.activeElement === ' + ref);
+
+  await evaluate(editor, source + '.focus(); ' + source + '.setSelectionRange(1, 4, "backward")');
+  await press(editor, '?', 'Slash', 191, primary | 8);
+  await waitFor(editor, dialog + '.open && document.querySelector("#command-dialog-title").textContent === "Keyboard shortcuts"');
+  await press(editor, 'Escape', 'Escape', 27);
+  assert.ok(await evaluate(editor, 'document.activeElement === ' + source + ' && ' + source + '.selectionDirection === "backward"'));
+  await palette();
+  await search('redo');
+  assert.equal(await evaluate(editor, rows + '.firstChild.getAttribute("aria-disabled")'), 'true');
+  await press(editor, 'Enter', 'Enter', 13);
+  assert.equal(await evaluate(editor, dialog + '.open'), true);
+  await search('nothing matches this query');
+  assert.equal(await evaluate(editor, dialog + '.querySelector("[role=status]").textContent'), 'No matching commands.');
+  await search('view');
+  await press(editor, 'ArrowDown', 'ArrowDown', 40);
+  assert.equal(await evaluate(editor, 'document.getElementById(' + input + '.getAttribute("aria-activedescendant")).dataset.command'), 'view.preview.toggle');
+  await press(editor, 'Enter', 'Enter', 13);
+  assert.ok(await evaluate(editor, 'document.querySelector("#editor-preview-pane").hidden && !' + dialog + '.open'));
+  await press(editor, '\\', 'Backslash', 220, primary);
+  assert.equal(await evaluate(editor, 'document.querySelector("#editor-preview-pane").hidden'), false);
+
+  await evaluate(editor, source + '.focus(); ' + source + '.select()');
+  await command(editor, 'Input.insertText', { text: 'Keep unsaved text' });
+  await evaluate(editor, button + '.focus(); ' + button + '.click()');
+  await search('back to viewer');
+  await evaluate(editor, rows + '.firstElementChild.click()');
+  await waitFor(editor, 'document.querySelector("#return-dialog").open && !' + dialog + '.open');
+  await press(editor, 'Escape', 'Escape', 27);
+  assert.ok(await evaluate(editor, source + '.value === "Keep unsaved text" && document.querySelector("#zig-editor-state").classList.contains("is-dirty")'));
+  console.log('Chromium editor command palette: reference, keyboard and toolbar routes, contextual commands, focus, execution and dirty return guard passed');
+}
+
 async function checkFileAccess(worker) {
   const base = new URL(worker.url);
   const settingsUrl = 'chrome://extensions/?id=' + base.hostname;
@@ -336,6 +398,7 @@ try {
   worker = (await targets()).find(isWorker);
   await checkFontSize(worker);
   await checkRecentNavigation(worker);
+  await checkCommandPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');
   const redirect = await open('/login.md');

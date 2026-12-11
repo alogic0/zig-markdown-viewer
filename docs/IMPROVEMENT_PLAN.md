@@ -58,11 +58,11 @@ The release-small renderer measured 947,492 bytes at the review baseline. The mi
 | 9. Plain-text export | 0.30.0 | The viewer downloads UTF-8 text with paragraphs, lists, link destinations, code indentation and tab-separated table cells. Math and diagrams retain their source. | Chromium downloads identical text from rendered and raw views. The fixture checks the filename, Unicode, text structure and absence of viewer controls. |
 | 10. Mermaid state diagrams | 0.31.0 | The viewer pins Mermaid engine 0.11.0 for flat `stateDiagram-v2` diagrams with aliases, start/end markers and labeled transitions. | Escaped labels, distinct marker geometry, source fallback for unsupported or over-limit input, editor preview, native and browser HTML exports, and print. |
 
-## Next milestones
+## Milestones after 0.31.0
 
 | Slice | Deliverable | Acceptance |
 | --- | --- | --- |
-| 11. Command palette and keyboard shortcuts | Expose the editor command registry in a searchable palette and a read-only shortcut reference. Offer toolbar and keyboard access in both Markdown and HTML editors. | Find by command or shortcut, operate by keyboard, respect command availability, run a command on unsaved text and return focus on Escape. |
+| 11. Command palette and keyboard shortcuts | Implemented in 0.32.0. The editor toolbar opens the searchable command palette and the footer opens the read-only shortcut reference. Both use the command registry. | Chromium covered keyboard access, command availability, execution on unsaved text and focus restoration. The reference shows platform bindings and where they apply. |
 | 12. Mermaid entity-relationship diagrams | Add a documented `erDiagram` subset to the Mermaid engine and pin its verified commit. Represent entities, attributes, relationships and endpoint cardinalities. | Check an order schema with keyed attributes, one-to-many and optional relationships, repeated diagrams, literal fallback, editor preview, native and browser HTML exports, and print. |
 | 13. Editable Word export | Download a local `.docx` with Word paragraphs, headings, lists, links, tables and code. Represent math and Mermaid as editable source. | Open an exported file in an office suite, inspect its document structure and relationships, and compare downloads from rendered and raw views. |
 | 14. Community launch materials | [Ziggit draft and replay instructions](COMMUNITY_LAUNCH.md), with a 12-second captioned recording of the tracked moving-average example. | Recorded in Chromium, checked video playback and rebuilt the native HTML example. Publication is a maintainer decision. |
