@@ -114,6 +114,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Fixed
 
+- Preserve literal backticks when toggling Markdown code and fences. Editing a link finds its destination even after an unmatched bracket on the same line.
+
 - Keep the selected command and its wrapped shortcut visible in short editor windows.
 
 - In native standalone HTML, keep a metadata disclosure separate from the

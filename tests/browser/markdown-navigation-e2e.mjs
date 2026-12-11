@@ -365,6 +365,15 @@ async function checkMarkdownFormatting(worker) {
     assert.equal(await evaluate(tab, source + '.value'), '[Café](guide.md) & tea');
     await press(tab, '&', 'Digit7', 55, primary | 8);
     assert.equal(await evaluate(tab, source + '.value'), '1. [Café](guide.md) & tea');
+    await evaluate(tab, source + '.select()');
+    await command(tab, 'Input.insertText', { text: '`a``b`' });
+    await waitFor(tab, 'document.querySelector("#zig-md-document code")?.textContent === "a``b"');
+    await evaluate(tab, source + '.setSelectionRange(1,5,"backward")');
+    await press(tab, '`', 'Backquote', 192, primary);
+    assert.equal(await evaluate(tab, source + '.value'), 'a``b');
+    assert.equal(await evaluate(tab, source + '.selectionDirection'), 'backward');
+    await press(tab, 'z', 'KeyZ', 90, primary);
+    assert.equal(await evaluate(tab, source + '.value'), '`a``b`');
   }
   console.log('Chromium Markdown formatting: backward selection, link editing, palette headings, preview, undo and HTML pass-through passed');
 }

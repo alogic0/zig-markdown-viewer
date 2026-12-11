@@ -81,6 +81,17 @@ fn emphasisSpan(s: []const u8, r: Range, count: usize) Inline {
     return span;
 }
 
+// A code span closes at the next complete backtick run of exactly its width.
+fn containsTickRun(s: []const u8, width: usize) bool {
+    var pos: usize = 0;
+    while (std.mem.indexOfScalarPos(u8, s, pos, tick)) |start| {
+        const len = runRight(s, start, tick);
+        if (len == width) return true;
+        pos = start + len;
+    }
+    return false;
+}
+
 fn codeSpan(s: []const u8, r: Range) Inline {
     const n = longest(s[r.lo..r.hi], tick) + 1;
     var span = Inline{ .outer = r, .body = r, .mark = tick, .count = n };
@@ -91,12 +102,15 @@ fn codeSpan(s: []const u8, r: Range) Inline {
         hi += 1;
     }
     const left = runLeft(s, lo, tick);
-    if (left >= n and left == runRight(s, hi, tick)) {
+    if (left > 0 and left == runRight(s, hi, tick) and
+        (hi == lo or (s[lo] != tick and s[hi - 1] != tick)) and
+        !containsTickRun(s[lo..hi], left))
+    {
         span.outer = .{ .lo = lo - left, .hi = hi + left };
         return span;
     }
     const width = runRight(s, r.lo, tick);
-    if (width > 0 and r.hi - r.lo >= 2 * width and runLeft(s, r.hi, tick) == width and longest(s[r.lo + width .. r.hi - width], tick) < width) {
+    if (width > 0 and r.hi - r.lo >= 2 * width and runLeft(s, r.hi, tick) == width and !containsTickRun(s[r.lo + width .. r.hi - width], width)) {
         span.body = .{ .lo = r.lo + width, .hi = r.hi - width };
         if (span.body.hi - span.body.lo >= 2 and s[span.body.lo] == ' ' and s[span.body.hi - 1] == ' ' and std.mem.trim(u8, s[span.body.lo..span.body.hi], " ").len != 0) {
             span.body.lo += 1;
@@ -187,18 +201,29 @@ fn link(state: *State) !bool {
     const row = state.index.lineForByte(r.lo);
     const start = Lines.start(state, row);
     const line = s[start..Lines.end(state, row)];
-    var p: usize = 0;
-    while (std.mem.indexOfScalarPos(u8, line, p, '[')) |open| {
-        p = open + 1;
-        if (open + start > r.lo) break;
-        if (open > 0 and (line[open - 1] == '!' or runLeft(line, open, '\\') % 2 == 1)) continue;
-        const end_label = findClosing(line, open, '[', ']') orelse break;
-        if (end_label + 1 >= line.len or line[end_label + 1] != '(') continue;
-        const end = findClosing(line, end_label + 1, '(', ')') orelse continue;
-        if (r.hi > start + end + 1) {
-            p = end + 1;
+    // Keep unmatched brackets earlier on the line from hiding a later valid link.
+    var labels: std.ArrayList(usize) = .empty;
+    defer labels.deinit(state.allocator);
+    var pos: usize = 0;
+    while (pos < line.len) : (pos += 1) {
+        const byte = line[pos];
+        if (byte == '\\') {
+            if (pos + 1 < line.len) pos += 1;
             continue;
         }
+        if (byte == '[') {
+            if (pos + start > r.lo and labels.items.len == 0) break;
+            try labels.append(state.allocator, pos);
+            continue;
+        }
+        if (byte != ']') continue;
+        const open = labels.pop() orelse continue;
+        const end_label = pos;
+        if (end_label + 1 >= line.len or line[end_label + 1] != '(') continue;
+        const end = findClosing(line, end_label + 1, '(', ')') orelse continue;
+        pos = end;
+        if (open > 0 and line[open - 1] == '!' and runLeft(line, open - 1, '\\') % 2 == 0) continue;
+        if (start + open > r.lo or r.lo > start + end or r.hi > start + end + 1) continue;
         var lo = end_label + 2;
         while (lo < end and std.ascii.isWhitespace(line[lo])) lo += 1;
         var hi = lo;
@@ -346,6 +371,7 @@ fn fenced(state: *State) !bool {
             open = null;
         } else {
             if (row > lines.first) break;
+            if (line[0] == tick and std.mem.indexOfScalar(u8, line[n..], tick) != null) continue;
             open = row;
             width = n;
             ch = line[0];
@@ -469,4 +495,47 @@ test "link command selects a new or existing destination for editing" {
     try std.testing.expect(try execute(&state, "editor.markdown.link"));
     try std.testing.expectEqualStrings("sub_(file).md", state.source[state.anchor..state.focus]);
     try std.testing.expect(!state.isDirty());
+}
+
+test "existing inline code accepts longer inner runs and keeps distinct spans separate" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    for ([_][2]usize{ .{ 1, 5 }, .{ 6, 0 } }) |range| {
+        try state.load("`a``b`");
+        state.setSelectionUtf16(range[0], range[1]);
+        try std.testing.expect(try execute(&state, "editor.markdown.inlineCode"));
+        try std.testing.expectEqualStrings("a``b", state.source);
+        try std.testing.expectEqual(range[0] > range[1], state.anchor > state.focus);
+    }
+    try state.load("`a` and `b`");
+    state.setSelectionUtf16(0, 11);
+    try std.testing.expect(try execute(&state, "editor.markdown.inlineCode"));
+    try std.testing.expectEqualStrings("`` `a` and `b` ``", state.source);
+    try std.testing.expect(try execute(&state, "editor.markdown.inlineCode"));
+    try std.testing.expect(!state.isDirty());
+}
+
+test "toggling a fence preserves backtick text that cannot open a block" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    try state.load("```tag`suffix\nselected\n```");
+    state.setSelectionUtf16(15, 15);
+    try std.testing.expect(try execute(&state, "editor.markdown.fence"));
+    try std.testing.expectEqualStrings("```tag`suffix\n```\nselected\n```\n```", state.source);
+    try std.testing.expect(try execute(&state, "editor.markdown.fence"));
+    try std.testing.expect(!state.isDirty());
+}
+
+test "link editing recognizes a nested label after an unmatched opening bracket" {
+    var state = State.init(std.testing.allocator);
+    defer state.deinit();
+    const source = "draft [ before [read [more]](guide.md)";
+    try state.load(source);
+    state.setSelectionUtf16(18, 18);
+    try std.testing.expect(try execute(&state, "editor.markdown.link"));
+    try std.testing.expectEqualStrings("guide.md", state.source[state.anchor..state.focus]);
+    try std.testing.expect(!state.isDirty());
+    state.setSelectionUtf16(source.len, source.len);
+    try std.testing.expect(try execute(&state, "editor.markdown.link"));
+    try std.testing.expectEqualStrings(source ++ "[link](url)", state.source);
 }
