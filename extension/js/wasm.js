@@ -73,6 +73,15 @@
       });
     }
 
+    textCommand(id) {
+      const bytes = this.encoder.encode(id);
+      return this.withInput(bytes, () => {
+        const result = this.exports.editorTextCommand(bytes.length);
+        if (this.exports.errorCode()) this.throwLastError();
+        return result !== 0;
+      });
+    }
+
     editorSource() {
       return this.decoder.decode(new Uint8Array(this.exports.memory.buffer,
         this.exports.editorSourcePointer(), this.exports.editorSourceLength()));

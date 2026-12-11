@@ -66,7 +66,10 @@
   function fileName(url) { return sourceInfo(url).fileName; }
 
   const mac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
-  const palette = globalThis.ZigEditorPalette.create({ getCatalog: commandCatalog, execute: executeCommand, mac });
+  let paletteSelection;
+  const palette = globalThis.ZigEditorPalette.create({
+    getCatalog: commandCatalog, execute: id => executeCommand(id, paletteSelection), mac,
+  });
 
   function commandCatalog() {
     const history = state.renderer?.documentAction(5) || 0;
@@ -420,6 +423,7 @@
       updateSearchStatus();
       renderSourceHighlight();
       if (selectMatch && result.active !== null) selectSourceRange(result.selection, true);
+      else state.renderer.setEditorSelection(selection.anchor, selection.focus);
     } catch (error) {
       resetSearchState();
       updateSearchStatus(error.message, true);
@@ -731,10 +735,11 @@
     executeCommand(result.command);
   }
 
-  function executeCommand(id) {
+  function executeCommand(id, selection) {
     state.renderer?.endInputGroup();
+    if (id.startsWith('editor.line.')) return runTextCommand(id, selection);
     switch (id) {
-      case 'workbench.palette.open': palette.open(); break;
+      case 'workbench.palette.open': paletteSelection = textareaSelection(); palette.open(); break;
       case 'workbench.shortcuts.open': palette.open(true); break;
       case 'view.preview.toggle': setPreviewVisible(!state.previewVisible); break;
       case 'view.theme.cycle': cycleTheme(); break;
@@ -787,11 +792,25 @@
     }
   }
 
+  function runTextCommand(id, selection = textareaSelection()) {
+    if (!state.renderer || state.composing) return;
+    state.renderer.setEditorSelection(selection.anchor, selection.focus);
+    try {
+      if (state.renderer.textCommand(id)) refreshEditedSource();
+      sourceInput.focus({ preventScroll: true });
+    } catch (error) {
+      notify(error.message, true);
+    }
+  }
+
   function restoreHistory(redo) {
     if (!state.renderer || state.composing) return;
     const selection = textareaSelection();
     state.renderer.setEditorSelection(selection.anchor, selection.focus);
-    if (!state.renderer.documentAction(redo ? 4 : 3)) return;
+    if (state.renderer.documentAction(redo ? 4 : 3)) refreshEditedSource();
+  }
+
+  function refreshEditedSource() {
     sourceInput.value = state.renderer.editorSource();
     const restored = state.renderer.editorSelection();
     sourceInput.setSelectionRange(restored.start, restored.end, restored.direction);
@@ -799,7 +818,7 @@
     updateDocumentState();
     if (state.searchOpen) updateSearch(false);
     else renderSourceHighlight();
-    revealSourceOffset(restored.end);
+    revealSourceOffset(restored.direction === 'backward' ? restored.start : restored.end);
     scheduleRender();
   }
 

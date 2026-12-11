@@ -24,6 +24,17 @@ const Binding = struct {
     search_open: ?bool = null,
 };
 pub const bindings = [_]Binding{
+    .{ .key = "Enter", .command = "editor.line.insertAbove", .context = .source, .primary = true, .shift = true },
+    .{ .key = "Enter", .command = "editor.line.insertBelow", .context = .source, .primary = true },
+    .{ .key = "k", .command = "editor.line.delete", .context = .source, .primary = true, .shift = true },
+    .{ .key = "ArrowUp", .command = "editor.line.moveUp", .context = .source, .alt = true },
+    .{ .key = "ArrowDown", .command = "editor.line.moveDown", .context = .source, .alt = true },
+    .{ .key = "ArrowUp", .command = "editor.line.duplicateUp", .context = .source, .alt = true, .shift = true },
+    .{ .key = "ArrowDown", .command = "editor.line.duplicateDown", .context = .source, .alt = true, .shift = true },
+    .{ .key = "Tab", .command = "editor.line.indent", .context = .source },
+    .{ .key = "Tab", .command = "editor.line.outdent", .context = .source, .shift = true },
+    .{ .key = "]", .command = "editor.line.indent", .context = .source, .primary = true },
+    .{ .key = "[", .command = "editor.line.outdent", .context = .source, .primary = true },
     .{ .key = "p", .command = "workbench.palette.open", .primary = true, .shift = true },
     .{ .key = "/", .command = "workbench.shortcuts.open", .primary = true, .shift = true },
     .{ .key = "\\", .command = "view.preview.toggle", .primary = true },
@@ -87,6 +98,15 @@ const Definition = struct {
 };
 
 const definitions = [_]Definition{
+    .{ .id = "editor.line.insertAbove", .label = "Insert line above", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.insertBelow", .label = "Insert line below", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.delete", .label = "Delete line", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.moveUp", .label = "Move lines up", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.moveDown", .label = "Move lines down", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.duplicateUp", .label = "Duplicate line or selection above", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.duplicateDown", .label = "Duplicate line or selection below", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.indent", .label = "Indent lines", .category = "Edit", .requirement = .document },
+    .{ .id = "editor.line.outdent", .label = "Outdent lines", .category = "Edit", .requirement = .document },
     .{ .id = "file.open", .label = "Open document", .category = "File" },
     .{ .id = "recent.open", .label = "Open recent document", .category = "File" },
     .{ .id = "file.save", .label = "Save", .category = "File", .requirement = .document },

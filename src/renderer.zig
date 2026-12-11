@@ -368,6 +368,18 @@ export fn editorTimedInput(kind: u32, start: u32, end: u32, anchor: u32, focus: 
     });
 }
 
+export fn editorTextCommand(length: u32) u32 {
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    return @intFromBool(editor_state.textCommand(input[0..length]) catch {
+        last_error = .out_of_memory;
+        return 0;
+    });
+}
+
 export fn editorRender(kind: u32) u32 {
     last_error = .none;
     releaseOutput();

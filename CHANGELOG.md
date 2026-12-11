@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Insert, move, duplicate, delete, indent and outdent lines in either source editor.
+
 - Undo consecutive typing or same-direction deletions in the editor as a single step.
 
 - Download an editable Word document from rendered or raw Markdown. The export

@@ -39,6 +39,9 @@ pub const Index = struct {
         }
         return low -| 1;
     }
+    pub fn lineForByte(self: Index, offset: usize) usize {
+        return find(self.lines, "byte", offset);
+    }
     pub fn lineForUtf16(self: Index, offset: usize) usize {
         return find(self.lines, "utf16", offset);
     }

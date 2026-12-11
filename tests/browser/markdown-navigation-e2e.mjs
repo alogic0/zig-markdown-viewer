@@ -330,6 +330,44 @@ async function checkCommandPalette(worker) {
   console.log('Chromium editor command palette: reference, keyboard and toolbar routes, contextual commands, focus, execution and dirty return guard passed');
 }
 
+async function checkLineEditing(worker) {
+  for (const suffix of ['md', 'html']) {
+    const url = new URL('/editor.html', worker.url);
+    url.searchParams.set('url', origin + '/compact.' + suffix);
+    const tab = await open(url.href);
+    const source = 'document.querySelector("#zig-editor-source")';
+    await waitFor(tab, 'document.querySelector("#zig-editor-name").textContent === "compact.' + suffix + '"');
+    const mac = await evaluate(tab, '/mac/i.test(navigator.userAgentData?.platform || navigator.platform)');
+    const primary = mac ? 4 : 2;
+    await evaluate(tab, source + '.focus(); ' + source + '.select()');
+    await command(tab, 'Input.insertText', { text: 'first\nsecond\nthird' });
+    await press(tab, 'f', 'KeyF', 70, primary);
+    await command(tab, 'Input.insertText', { text: 'second' });
+    await evaluate(tab, source + '.focus(); ' + source + '.setSelectionRange(6,12,"backward")');
+    await press(tab, 'ArrowDown', 'ArrowDown', 40, 1);
+    async function selection() {
+      return evaluate(tab, `(() => {const e=${source};return [e.value,e.selectionStart,e.selectionEnd,e.selectionDirection,e===document.activeElement]})()`);
+    }
+    assert.deepEqual(await selection(), ['first\nthird\nsecond', 12, 18, 'backward', true]);
+    await waitFor(tab, 'document.querySelector("#zig-editor-highlight .zig-editor-search-match")?.textContent === "second"');
+    await press(tab, 'z', 'KeyZ', 90, primary);
+    assert.deepEqual(await selection(), ['first\nsecond\nthird', 6, 12, 'backward', true]);
+    await evaluate(tab, 'document.querySelector("#open-commands").click()');
+    await command(tab, 'Input.insertText', { text: 'Duplicate line or selection below' });
+    await press(tab, 'Enter', 'Enter', 13);
+    assert.deepEqual(await selection(), ['first\nsecondsecond\nthird', 12, 18, 'backward', true]);
+    await press(tab, 'Tab', 'Tab', 9);
+    assert.deepEqual(await selection(), ['first\n  secondsecond\nthird', 14, 20, 'backward', true]);
+    await press(tab, 'Tab', 'Tab', 9, 8);
+    assert.deepEqual(await selection(), ['first\nsecondsecond\nthird', 12, 18, 'backward', true]);
+    await press(tab, 'Enter', 'Enter', 13, primary);
+    assert.equal((await selection())[0], 'first\nsecondsecond\n\nthird');
+    await waitFor(tab, 'document.querySelector("#zig-editor-line-numbers").textContent === "1\\n2\\n3\\n4"');
+    const preview = suffix === 'md' ? 'document.querySelector("#zig-md-document").textContent' : 'document.querySelector("#zig-html-preview").srcdoc';
+    await waitFor(tab, preview + '.includes("secondsecond")');
+  }
+}
+
 async function checkCompactPalette(worker) {
   for (const [suffix, language] of [['md', 'Markdown'], ['html', 'HTML']]) {
     const url = new URL('/editor.html', worker.url);
@@ -438,6 +476,7 @@ try {
   await checkFontSize(worker);
   await checkRecentNavigation(worker);
   await checkCommandPalette(worker);
+  await checkLineEditing(worker);
   await checkCompactPalette(worker);
   const html = await open('/page.md');
   const denied = await open('/denied.md');

@@ -247,6 +247,11 @@ pub const State = struct {
         return true;
     }
 
+    pub fn textCommand(self: *State, id: []const u8) !bool {
+        self.endInputGroup();
+        return @import("editor_text.zig").execute(self, id);
+    }
+
     pub fn move(self: *State, command: Command) void {
         self.endInputGroup();
         const cursor = self.focus;
@@ -518,6 +523,10 @@ test "document history restores directed Unicode selections and saved contents" 
     try std.testing.expect(state.isDirty());
     try state.load("new");
     try std.testing.expect(!try state.restoreHistory(false));
+}
+
+test {
+    _ = @import("editor_text.zig");
 }
 
 test "substitution is one undo transaction and history eviction preserves dirty state" {
