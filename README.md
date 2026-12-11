@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.41.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.41.1.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -173,11 +173,11 @@ as the extension; it does not instantiate the WebAssembly renderer.
   The Markdown and source toolbars share the popup's saved font size. Standalone
   HTML opens at the exported size and lets its reader adjust it.
 - raw/rendered toggle, touch-accessible code-copy buttons, and scroll-to-top
-- print or save as PDF from Chromium. Code and tables can span pages in both
-  the viewer and the standalone HTML export.
-- The **Download** menu offers **Standalone HTML (.html)**, **Plain text (.txt)**
-  and **Word document (.docx)** in rendered and raw view. Standalone HTML includes
-  the viewer styles and controls for contents, text size and theme.
+- In rendered or raw view, open **Download or print** to save standalone HTML,
+  plain text or a Word document, or choose **Print…** to print the current view
+  or save it as a PDF. Code and tables can span printed pages.
+- **Standalone HTML (.html)** includes the viewer styles and controls for
+  contents, text size and theme.
 - **Plain text (.txt)** saves a UTF-8 file.
   It preserves list nesting and numbering, code indentation, link destinations,
   and tab-separated table cells. Math and diagrams appear in their source form.

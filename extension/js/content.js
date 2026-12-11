@@ -115,17 +115,15 @@
             <button type="button" data-action="theme" title="Cycle color theme" aria-label="Cycle color theme">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
             </button>
-            <button type="button" data-action="print" title="Print document" aria-label="Print document">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
-            </button>
-            <button type="button" popovertarget="zig-md-downloads" title="Download" aria-label="Download">
+            <button type="button" popovertarget="zig-md-downloads" title="Download or print" aria-label="Download or print">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11m-5-5 5 5 5-5M3 18h12m1-7 3 3 3-3"/></svg>
             </button>
           </div>
-          <div id="zig-md-downloads" popover role="group" aria-label="Download formats">
+          <div id="zig-md-downloads" popover role="group" aria-label="Download or print">
             <button type="button" data-action="download" autofocus>Standalone HTML (.html)</button>
             <button type="button" data-action="download-text">Plain text (.txt)</button>
             <button type="button" data-action="download-docx">Word document (.docx)</button>
+            <button type="button" data-action="print">Print…</button>
           </div>
         </header>
         <main id="zig-md-document" tabindex="-1"></main>

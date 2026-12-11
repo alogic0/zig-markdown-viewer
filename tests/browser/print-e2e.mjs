@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { access, copyFile, cp, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { access, appendFile, copyFile, cp, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -104,6 +104,13 @@ let browser, socket;
 try {
   const extension = join(temporary, 'extension');
   await cp(assets, extension, { recursive: true });
+  // Capture the print call in the content script's isolated world. Page.printToPDF checks the output below.
+  await appendFile(join(extension, 'js/content.js'), `
+    window.print = () => {
+      document.documentElement.dataset.printedView = document.querySelector('#zig-md-document .zig-md-raw') ? 'raw' : 'rendered';
+      document.documentElement.dataset.menuOpenAtPrint = document.querySelector('#zig-md-downloads').matches(':popover-open');
+    };
+  `);
   await copyFile(wasm, join(extension, 'renderer.wasm'));
   await mkdir(outputDir, { recursive: true });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -173,12 +180,12 @@ try {
         text: type === 'keyDown' && key === 'Enter' ? '\r' : undefined });
     }
   }
-  async function download(action) {
+  async function chooseOutput(action) {
     await waitFor('viewer toolbar styles', () => evaluate("getComputedStyle(document.querySelector('#zig-md-toolbar')).position !== 'static'"));
     await click(downloadToggle);
-    assert.ok(await downloadsOpen(), 'Download button did not open its choices');
+    assert.ok(await downloadsOpen(), 'Download or print button did not open its choices');
     await click('#zig-md-downloads [data-action="' + action + '"]');
-    assert.equal(await downloadsOpen(), false, 'Download choices stayed open after selecting a format');
+    assert.equal(await downloadsOpen(), false, 'Menu stayed open after selecting ' + action);
   }
   const exported = join(temporary, 'print.html');
   const viewer = 'http://127.0.0.1:' + server.address().port + '/print.md';
@@ -191,7 +198,7 @@ try {
     await click(downloadToggle);
     assert.ok(await downloadsOpen());
     assert.deepEqual(await evaluate(`[...document.querySelectorAll('#zig-md-downloads button')].map(b => b.textContent)`),
-      ['Standalone HTML (.html)', 'Plain text (.txt)', 'Word document (.docx)']);
+      ['Standalone HTML (.html)', 'Plain text (.txt)', 'Word document (.docx)', 'Print…']);
     const clipped = await evaluate(`[...document.querySelectorAll('#zig-md-toolbar button')].filter(button => {
       const r = button.getBoundingClientRect();
       return r.width < 24 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight ||
@@ -221,7 +228,10 @@ try {
   let renderedDocx;
   for (const raw of [false, true]) {
     if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
-    await download('download-docx');
+    await chooseOutput('print');
+    assert.equal(await evaluate('document.documentElement.dataset.printedView'), raw ? 'raw' : 'rendered');
+    assert.equal(await evaluate('document.documentElement.dataset.menuOpenAtPrint'), 'false');
+    await chooseOutput('download-docx');
     await waitFor('Word download', () => access(docxFile).then(() => true, () => false));
     const bytes = await readFile(docxFile);
     if (raw) assert.deepEqual(bytes, renderedDocx, 'Raw mode changed the OOXML package');
@@ -235,7 +245,7 @@ try {
   console.log('DOCX downloads from rendered and raw Markdown match and contain editable Word content');
   await page('Page.navigate', { url: new URL('/readings.md', viewer).href });
   await waitFor('large readings document', () => evaluate("document.querySelector('#zig-md-document code')?.textContent.includes('EndOfReadings')"));
-  await download('download-docx');
+  await chooseOutput('download-docx');
   const largeDocx = join(temporary, 'readings.docx');
   await waitFor('large Word download', () => access(largeDocx).then(() => true, () => false));
   verifyDocx(largeDocx, '--large');
@@ -251,7 +261,7 @@ try {
       let firstText;
       for (const raw of [false, true]) {
         if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
-        await download('download-text');
+        await chooseOutput('download-text');
         await waitFor('plain-text download', () => access(textFile).then(() => true, () => false));
         const text = await readFile(textFile, 'utf8');
         assert.ok(text.includes('Café\n\nA bold link (' + new URL('guide.md', url).href + ') and x_1.'));
@@ -271,7 +281,7 @@ try {
       }
       await evaluate("document.querySelector('[data-action=raw]').click()");
       await evaluate("document.querySelector('[data-action=font-increase]').click()");
-      await download('download');
+      await chooseOutput('download');
       await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));
       await evaluate('document.querySelector(".zig-md-notification")?.remove()');
     }

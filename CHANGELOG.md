@@ -98,7 +98,7 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Changed
 
-- Group HTML, plain-text and Word exports under one **Download** button. The reading toolbar places **A+** above **A−**.
+- Group HTML, plain-text and Word exports with **Print…** under one **Download or print** button. The reading toolbar places **A+** above **A−**.
 
 - Build the viewer with Zig 0.17.1. Update editor search to zig-regex 0.2.4,
   Mermaid rendering to 0.12.0, and syntax highlighting to zig-native-syntax
