@@ -74,6 +74,7 @@ const ErrorCode = enum(u32) {
     pattern_too_complex = 7,
     too_many_matches = 8,
     document_too_large = 9,
+    too_many_selections = 10,
 };
 
 /// Reserves a source buffer in WebAssembly memory. A later call invalidates
@@ -163,6 +164,44 @@ export fn editorSetSource(length: u32, anchor_utf16: u32, focus_utf16: u32) u32 
 /// Synchronizes a native textarea selection without copying the source again.
 export fn editorSetSelection(anchor_utf16: u32, focus_utf16: u32) void {
     editor_state.setSelectionUtf16(anchor_utf16, focus_utf16);
+}
+
+export fn editorOccurrenceCount() u32 {
+    return @intCast(@max(1, editor_state.selections.len));
+}
+
+/// Snapshot returns directed UTF-16 ranges and copy returns plain text.
+export fn editorOccurrenceAction(action: u32, length: u32) u32 {
+    releaseOutput();
+    last_error = .none;
+    if (length > input.len) {
+        last_error = .invalid_input;
+        return 0;
+    }
+    output = occurrenceOutput(action, input[0..length]) catch |err| {
+        last_error = switch (err) {
+            error.TooManySelections => .too_many_selections,
+            error.DocumentTooLarge => .document_too_large,
+            error.OutOfMemory, error.WriteFailed => .out_of_memory,
+            else => .invalid_input,
+        };
+        return 0;
+    };
+    return @intCast(@intFromPtr(output.ptr));
+}
+
+fn occurrenceOutput(action: u32, data: []const u8) ![]u8 {
+    const occurrences = editor.occurrences;
+    if (action != 0 and action != 4) editor_state.endInputGroup();
+    switch (action) {
+        0 => return occurrences.snapshot(&editor_state, allocator),
+        1, 2 => try occurrences.select(&editor_state, action == 2),
+        3 => editor_state.clearSelections(),
+        4 => return occurrences.clipboard(&editor_state, allocator),
+        5...12 => try occurrences.edit(&editor_state, @fromBackingInt(@intCast(action - 5)), data),
+        else => return error.InvalidAction,
+    }
+    return &.{};
 }
 
 /// Applies one editor navigation command and collapses the selection at the

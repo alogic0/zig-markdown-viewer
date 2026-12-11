@@ -41,6 +41,9 @@ pub const bindings = [_]Binding{
     .{ .key = "Tab", .command = "editor.line.outdent", .context = .source, .shift = true },
     .{ .key = "]", .command = "editor.line.indent", .context = .source, .primary = true },
     .{ .key = "[", .command = "editor.line.outdent", .context = .source, .primary = true },
+    .{ .key = "d", .command = "selection.addNext", .context = .source, .primary = true, .search_open = false },
+    .{ .key = "l", .command = "selection.allOccurrences", .context = .source, .primary = true, .shift = true, .search_open = false },
+    .{ .key = "Escape", .command = "selection.collapse", .context = .source, .search_open = false },
     .{ .key = "p", .command = "workbench.palette.open", .primary = true, .shift = true },
     .{ .key = "/", .command = "workbench.shortcuts.open", .primary = true, .shift = true },
     .{ .key = "\\", .command = "view.preview.toggle", .primary = true },
@@ -100,7 +103,7 @@ pub fn resolve(input: Input) Result {
     return .{};
 }
 
-const Requirement = enum { always, document, undo, redo, markdown, search, matches, replacement, replace_all };
+const Requirement = enum { always, document, undo, redo, markdown, search, matches, replacement, replace_all, occurrences, multiple };
 const Definition = struct {
     id: []const u8,
     label: []const u8,
@@ -132,6 +135,9 @@ const definitions = [_]Definition{
     .{ .id = "editor.line.duplicateDown", .label = "Duplicate line or selection below", .category = "Edit", .requirement = .document },
     .{ .id = "editor.line.indent", .label = "Indent lines", .category = "Edit", .requirement = .document },
     .{ .id = "editor.line.outdent", .label = "Outdent lines", .category = "Edit", .requirement = .document },
+    .{ .id = "selection.addNext", .label = "Add next matching selection", .category = "Selection", .requirement = .occurrences },
+    .{ .id = "selection.allOccurrences", .label = "Select all matching occurrences", .category = "Selection", .requirement = .occurrences },
+    .{ .id = "selection.collapse", .label = "Keep primary selection", .category = "Selection", .requirement = .multiple },
     .{ .id = "file.open", .label = "Open document", .category = "File" },
     .{ .id = "recent.open", .label = "Open recent document", .category = "File" },
     .{ .id = "file.save", .label = "Save", .category = "File", .requirement = .document },
@@ -155,6 +161,7 @@ const definitions = [_]Definition{
 };
 
 pub const Facts = struct {
+    multiple: bool = false,
     ready: bool = false,
     markdown: bool = true,
     canUndo: bool = false,
@@ -169,6 +176,8 @@ fn unavailable(requirement: Requirement, facts: Facts) ?[]const u8 {
     if (requirement != .always and !facts.ready) return "Editor is loading";
     return switch (requirement) {
         .always, .document => null,
+        .occurrences => if (facts.searchOpen) "Close Find first" else null,
+        .multiple => if (facts.multiple) null else "One selection",
         .undo => if (!facts.canUndo) "Nothing to undo" else null,
         .redo => if (!facts.canRedo) "Nothing to redo" else null,
         .markdown => if (!facts.markdown) "Markdown documents only" else null,

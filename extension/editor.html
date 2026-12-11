@@ -75,7 +75,10 @@
 
       <main class="zig-editor-workspace">
         <section class="zig-editor-pane" aria-labelledby="source-heading">
-          <h1 id="source-heading">Markdown</h1>
+          <div class="zig-editor-pane-heading">
+            <h1 id="source-heading">Markdown</h1>
+            <span id="editor-selection-count" role="status" aria-live="polite" aria-atomic="true"></span>
+          </div>
           <div class="zig-editor-source-stack">
             <div id="zig-editor-line-numbers" aria-hidden="true">1</div>
             <div id="zig-editor-highlight" aria-hidden="true"></div>
@@ -149,6 +152,7 @@
     <script src="js/html-math-policy.js"></script>
     <script src="js/sanitizer.js"></script>
     <script src="js/command-palette.js"></script>
+    <script src="js/editor-occurrences.js"></script>
     <script src="js/heading-picker.js"></script>
     <script src="js/editor.js"></script>
   </body>

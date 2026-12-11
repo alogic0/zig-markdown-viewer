@@ -302,9 +302,8 @@ require an explicit hybrid model rather than repeated calls to `setSelectionRang
 - Assistive status announces the number of selections without moving focus from the
   textarea.
 
-Multiple selections ship only after typing, deletion, paste, undo, highlighting,
-and IME fallback have end-to-end coverage. Until then, the occurrence bindings are
-reserved but inactive and the commands are visibly unavailable.
+Version 0.38.0 adds occurrence selection to both editors. Chromium tests cover
+typing, deletion, clipboard operations, undo, highlighting and native IME fallback.
 
 ## Discoverability and customization UI
 

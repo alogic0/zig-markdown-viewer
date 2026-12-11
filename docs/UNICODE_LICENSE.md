@@ -1,6 +1,7 @@
 # Unicode Data License
 
-The generated Unicode slug tables in `src/unicode_slug_data.zig` contain data
+The generated Unicode slug and editor grapheme tables in `src/unicode_slug_data.zig`
+and `src/editor_grapheme_data.zig` contain data
 derived from the Unicode Character Database.
 
 UNICODE LICENSE V3

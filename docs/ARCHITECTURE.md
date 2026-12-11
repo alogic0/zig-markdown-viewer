@@ -124,6 +124,11 @@ requests `editorHeadings` on demand. It parses the current source with the same
 heading rules and maps each source position to the textarea's UTF-16 offset.
 The picker therefore works while live preview is hidden.
 
+The editor stores up to 10,000 directed occurrence selections in Zig. The textarea
+shows the primary selection and the highlight layer paints the others. One edit
+updates all selected ranges and records one history entry. Composition, search,
+line operations and formatting resume at the primary selection.
+
 Editor search returns one `editorSearchSnapshot`: six little-endian u32 fields
 (version, count, active index, truncation flag, selection start, selection end),
 then count UTF-16 start/end u32 pairs. `0xffffffff` means no active match. Source,

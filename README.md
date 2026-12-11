@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.37.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.38.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -189,6 +189,10 @@ as the extension; it does not instantiate the WebAssembly renderer.
   open a result in the new tab, or Escape to return. The original tab keeps
   its place and any unsaved edits. The extension popup shares this history.
 - optional auto-refresh
+- In either source editor, **Ctrl/Cmd+D** selects the word at the caret or adds
+  the next matching occurrence. **Ctrl/Cmd+Shift+L** selects all matches. Type,
+  delete, cut or paste across the selections in one undo step. Copy joins the
+  selections with newlines. **Escape** keeps just the primary selection.
 - In Markdown source, select text and use **Ctrl/Cmd+B** for bold,
   **Ctrl/Cmd+I** for italic, or **Ctrl/Cmd+K** for a link. The link command
   selects the destination for typing, including when editing an existing link.

@@ -46,7 +46,7 @@ pub const Builder = struct {
         errdefer a.free(endings);
         var index = try Index.init(a, bytes);
         errdefer index.deinit(a);
-        try state.history.record(a, state.source, state.line_endings, state.anchor, state.focus);
+        try state.history.record(a, state.source, state.line_endings, state.anchor, state.focus, state.selections);
         a.free(state.source);
         a.free(state.line_endings);
         state.index.deinit(a);

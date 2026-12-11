@@ -3,6 +3,7 @@ const unicode_slug = @import("unicode_slug.zig");
 const regex = @import("regex");
 const Index = @import("editor_index.zig").Index;
 const endings = @import("editor_endings.zig");
+pub const occurrences = @import("editor_occurrences.zig");
 const History = @import("editor_history.zig").History;
 
 const max_search_query_bytes = 4096;
@@ -54,6 +55,7 @@ pub const State = struct {
     index: Index = .{},
     anchor: usize = 0,
     focus: usize = 0,
+    selections: []occurrences.Range = &.{},
     search_matches: []SearchMatch = &.{},
     search_active: ?usize = null,
     search_truncated: bool = false,
@@ -70,6 +72,7 @@ pub const State = struct {
         self.allocator.free(self.saved_endings);
         self.index.deinit(self.allocator);
         self.history.deinit(self.allocator);
+        self.clearSelections();
         self.clearSearch();
         self.* = .{ .allocator = self.allocator };
     }
@@ -104,8 +107,9 @@ pub const State = struct {
         errdefer self.allocator.free(next_endings);
         var next_index = try Index.init(self.allocator, source);
         errdefer next_index.deinit(self.allocator);
-        if (record) try self.history.record(self.allocator, self.source, self.line_endings, self.anchor, self.focus);
+        if (record) try self.history.record(self.allocator, self.source, self.line_endings, self.anchor, self.focus, self.selections);
         if (self.source.len != 0) self.allocator.free(self.source);
+        self.clearSelections();
         self.source = owned;
         self.allocator.free(self.line_endings);
         self.line_endings = next_endings;
@@ -164,7 +168,7 @@ pub const State = struct {
         if (items.len == 0) return false;
         var next_index = try Index.init(self.allocator, items[items.len - 1].source);
         errdefer next_index.deinit(self.allocator);
-        const snapshot = try self.history.restore(self.allocator, redo, self.source, self.line_endings, self.anchor, self.focus) orelse {
+        const snapshot = try self.history.restore(self.allocator, redo, self.source, self.line_endings, self.anchor, self.focus, self.selections) orelse {
             next_index.deinit(self.allocator);
             return false;
         };
@@ -174,11 +178,18 @@ pub const State = struct {
         self.source = snapshot.source;
         self.line_endings = snapshot.endings;
         self.index = next_index;
+        self.clearSelections();
+        self.selections = snapshot.selections;
         self.anchor = snapshot.anchor;
         self.focus = snapshot.focus;
         self.line_count = next_index.lines.len;
         self.clearSearch();
         return true;
+    }
+
+    pub fn clearSelections(self: *State) void {
+        self.allocator.free(self.selections);
+        self.selections = &.{};
     }
 
     pub fn setSelectionUtf16(
@@ -188,7 +199,10 @@ pub const State = struct {
     ) void {
         const anchor = self.index.byteForUtf16(self.source, anchor_utf16);
         const focus = self.index.byteForUtf16(self.source, focus_utf16);
-        if (anchor != self.anchor or focus != self.focus) self.endInputGroup();
+        if (anchor != self.anchor or focus != self.focus) {
+            self.endInputGroup();
+            self.clearSelections();
+        }
         self.anchor = anchor;
         self.focus = focus;
     }
@@ -249,12 +263,14 @@ pub const State = struct {
 
     pub fn textCommand(self: *State, id: []const u8) !bool {
         self.endInputGroup();
+        self.clearSelections();
         if (std.mem.startsWith(u8, id, "editor.markdown.")) return @import("editor_markdown.zig").execute(self, id);
         return @import("editor_text.zig").execute(self, id);
     }
 
     pub fn move(self: *State, command: Command) void {
         self.endInputGroup();
+        self.clearSelections();
         const cursor = self.focus;
         const destination = switch (command) {
             .left => previousScalar(self.source, cursor),
@@ -287,6 +303,7 @@ pub const State = struct {
         query: []const u8,
         options: SearchOptions,
     ) SearchError!void {
+        self.clearSelections();
         self.clearSearch();
         if (query.len == 0) return;
         if (query.len > max_search_query_bytes) return error.PatternTooLong;
@@ -727,13 +744,13 @@ fn previousScalar(source: []const u8, offset: usize) usize {
     return cursor;
 }
 
-fn lineStart(source: []const u8, offset: usize) usize {
+pub fn lineStart(source: []const u8, offset: usize) usize {
     var cursor = @min(offset, source.len);
     while (cursor > 0 and source[cursor - 1] != '\n') cursor -= 1;
     return cursor;
 }
 
-fn lineEnd(source: []const u8, offset: usize) usize {
+pub fn lineEnd(source: []const u8, offset: usize) usize {
     var cursor = @min(offset, source.len);
     while (cursor < source.len and source[cursor] != '\n') cursor += 1;
     return cursor;
@@ -759,7 +776,7 @@ fn vertical(source: []const u8, offset: usize, direction: i2) usize {
     return next_start + byteOffsetForUtf16(source[next_start..next_end], column);
 }
 
-fn isWordAt(source: []const u8, offset: usize) bool {
+pub fn isWordAt(source: []const u8, offset: usize) bool {
     if (offset >= source.len) return false;
     const length = scalarLength(source, offset);
     const codepoint = decodeScalar(source, offset, length);
@@ -772,14 +789,14 @@ fn isWordBoundary(source: []const u8, offset: usize) bool {
     return before != after;
 }
 
-fn wordForward(source: []const u8, offset: usize) usize {
+pub fn wordForward(source: []const u8, offset: usize) usize {
     var cursor = @min(offset, source.len);
     while (cursor < source.len and isWordAt(source, cursor)) cursor = nextScalar(source, cursor);
     while (cursor < source.len and !isWordAt(source, cursor)) cursor = nextScalar(source, cursor);
     return cursor;
 }
 
-fn wordBackward(source: []const u8, offset: usize) usize {
+pub fn wordBackward(source: []const u8, offset: usize) usize {
     var cursor = previousScalar(source, offset);
     while (cursor > 0 and !isWordAt(source, cursor)) cursor = previousScalar(source, cursor);
     while (cursor > 0) {

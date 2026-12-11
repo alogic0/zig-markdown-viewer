@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Select the next or all matching occurrences in either source editor and edit them together.
+
 - Format Markdown selections with bold, italic, inline code and links. Apply lists, quotes, fences or heading levels from the command palette.
 
 - Insert, move, duplicate, delete, indent and outdent lines in either source editor.

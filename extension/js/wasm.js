@@ -10,7 +10,8 @@
     6: 'Search patterns are limited to 4096 UTF-8 bytes.',
     7: 'Regular expression is too complex.',
     8: 'Replace All is unavailable when search results are truncated.',
-    9: 'The substituted document is too large for the editor.',
+    9: 'The edited document is too large for the editor.',
+    10: 'The editor supports up to 10,000 simultaneous selections.',
   };
   class Renderer {
     constructor(instance) {
@@ -62,6 +63,16 @@
 
     setEditorSelection(anchor, focus) {
       this.exports.editorSetSelection(anchor, focus);
+    }
+
+    occurrenceCount() { return this.exports.editorOccurrenceCount(); }
+    occurrences(action = 'snapshot', value = '') {
+      const actions = ['snapshot', 'next', 'all', 'collapse', 'copy', 'insert', 'cut', 'backward', 'forward',
+        'wordBackward', 'wordForward', 'lineBackward', 'lineForward'];
+      const bytes = this.encoder.encode(value);
+      const result = this.renderBytes(bytes, () => this.exports.editorOccurrenceAction(actions.indexOf(action), bytes.length));
+      if (action === 'copy') return result;
+      return action === 'snapshot' ? JSON.parse(result) : this.occurrenceCount();
     }
 
     documentAction(command, source = '') {

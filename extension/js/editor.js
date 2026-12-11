@@ -75,6 +75,7 @@
     const history = state.renderer?.documentAction(5) || 0;
     return state.app.commandCatalog({
       ready: !!state.renderer, markdown: state.language === 'markdown',
+      multiple: state.renderer?.occurrenceCount() > 1,
       canUndo: !!(history & 2), canRedo: !!(history & 4),
       searchOpen: state.searchOpen, hasMatches: state.searchMatches.length > 0,
       replaceOpen: !replaceRow.hidden, truncated: state.searchTruncated,
@@ -82,6 +83,17 @@
   }
 
   const { storageGet, storageSet, notify } = globalThis.ZigBrowser;
+  const occurrences = globalThis.ZigEditorOccurrences.create({
+    source: sourceInput, highlight: sourceHighlight, status: document.querySelector('#editor-selection-count'),
+    renderer: () => state.renderer, reveal: revealSourceOffset, notify,
+    edited() {
+      renderLineNumbers();
+      updateDocumentState();
+      if (state.searchOpen) updateSearch(false);
+      else renderSourceHighlight();
+      scheduleRender();
+    },
+  });
   const headingPicker = globalThis.ZigHeadingPicker.create({
     getHeadings: () => state.renderer.editorHeadings(),
     onChoose: heading => jumpToSourceOffset(heading.offset),
@@ -472,6 +484,7 @@
   }
 
   function openSearch(showReplacement = false) {
+    occurrences.collapse();
     const wasOpen = state.searchOpen;
     state.searchOpen = state.app.transition('search', showReplacement).searchOpen;
     searchBar.hidden = false;
@@ -509,6 +522,7 @@
       sourceHighlight.classList.add('is-plain');
       sourceHighlight.textContent = sourceInput.value;
     }
+    occurrences.paint();
     syncSourceScroll();
   }
 
@@ -731,6 +745,7 @@
     });
     if (!result.consume) return;
     if (state.language !== 'markdown' && (result.command === 'heading.open' || result.command.startsWith('editor.markdown.'))) return;
+    if (result.command === 'selection.collapse' && state.renderer?.occurrenceCount() < 2) return;
     event.preventDefault();
     event.stopPropagation();
     executeCommand(result.command);
@@ -741,6 +756,9 @@
     if (id.startsWith('editor.markdown.') && state.language !== 'markdown') return;
     if (id.startsWith('editor.line.') || id.startsWith('editor.markdown.')) return runTextCommand(id, selection);
     switch (id) {
+      case 'selection.addNext': occurrences.select(false, selection); break;
+      case 'selection.allOccurrences': occurrences.select(true, selection); break;
+      case 'selection.collapse': occurrences.collapse(); break;
       case 'workbench.palette.open': paletteSelection = textareaSelection(); palette.open(); break;
       case 'workbench.shortcuts.open': palette.open(true); break;
       case 'view.preview.toggle': setPreviewVisible(!state.previewVisible); break;
@@ -753,8 +771,8 @@
       case 'file.saveAs': saveAs(); break;
       case 'search.open': openSearch(); break;
       case 'recent.open': globalThis.ZigBrowser.openRecent(); break;
-      case 'heading.open': openHeadingSearch(); break;
-      case 'line.open': openLineDialog(); break;
+      case 'heading.open': occurrences.collapse(); openHeadingSearch(); break;
+      case 'line.open': occurrences.collapse(); openLineDialog(); break;
       case 'search.openReplace': openSearch(true); break;
       case 'search.close': closeSearch(); break;
       case 'search.next': moveSearch(false); break;
@@ -796,6 +814,7 @@
 
   function runTextCommand(id, selection = textareaSelection()) {
     if (!state.renderer || state.composing) return;
+    occurrences.collapse();
     state.renderer.setEditorSelection(selection.anchor, selection.focus);
     try {
       if (state.renderer.textCommand(id)) refreshEditedSource();
@@ -884,6 +903,7 @@
         restoreHistory(event.inputType === 'historyRedo');
         return;
       }
+      if (occurrences.beforeInput(event)) return;
       const selection = textareaSelection();
       state.renderer?.setEditorSelection(selection.anchor, selection.focus);
       if (!state.composing && !event.isComposing) state.pendingNativeEdit = {
@@ -896,6 +916,7 @@
     }
     sourceInput.addEventListener('compositionstart', () => {
       state.renderer?.endInputGroup();
+      occurrences.collapse();
       state.composing = true;
       state.pendingNativeEdit = null;
       sourceStack.classList.add('is-composing');
@@ -911,7 +932,9 @@
     sourceInput.addEventListener('select', () => {
       if (!state.renderer || state.composing) return;
       const selection = textareaSelection();
+      const previousCount = state.renderer.occurrenceCount();
       state.renderer.setEditorSelection(selection.anchor, selection.focus);
+      if (previousCount !== state.renderer.occurrenceCount()) occurrences.paint();
     });
     sourceInput.addEventListener('scroll', handleSourceScroll, { passive: true });
     sourceInput.addEventListener('focus', syncSourceFocus);

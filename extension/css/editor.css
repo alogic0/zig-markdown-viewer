@@ -491,6 +491,22 @@
   background: color-mix(in srgb, var(--zig-md-accent) 32%, transparent);
 }
 
+::highlight(zig-editor-secondary-selection) {
+  background-color: color-mix(in srgb, var(--zig-md-accent) 35%, transparent);
+}
+.zig-editor-secondary-caret { position: relative; }
+.zig-editor-secondary-caret::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 2px solid var(--zig-md-accent);
+}
+#editor-selection-count { color: var(--zig-md-muted); font-size: 0.8rem; }
+@media (forced-colors: active) {
+  ::highlight(zig-editor-secondary-selection) { color: HighlightText; background-color: Highlight; }
+  .zig-editor-secondary-caret::after { border-color: Highlight; }
+}
+
 .is-composing #zig-editor-highlight {
   visibility: hidden;
 }

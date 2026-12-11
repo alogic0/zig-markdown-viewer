@@ -81,8 +81,12 @@
     }
 
     function close() {
+      const selection = origin?.tagName === 'TEXTAREA' ? [origin.selectionStart, origin.selectionEnd, origin.selectionDirection] : null;
       dialog.close();
-      if (origin?.isConnected) origin.focus({ preventScroll: true });
+      if (origin?.isConnected) {
+        origin.focus({ preventScroll: true });
+        if (selection) origin.setSelectionRange(...selection);
+      }
     }
 
     function choose(index) {
