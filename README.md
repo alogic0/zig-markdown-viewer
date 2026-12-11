@@ -50,7 +50,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.40.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.41.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -169,18 +169,20 @@ as the extension; it does not instantiate the WebAssembly renderer.
   view shows it in the rendered document. In the editor, it moves the caret in
   the current source, including unsaved changes.
 - light, dark, and system themes
-- **A−** and **A+** adjust document text and code in 2 px steps from 12 to 32 px.
+- **A+** increases and **A−** decreases document text and code size in 2 px steps from 12 to 32 px.
   The Markdown and source toolbars share the popup's saved font size. Standalone
   HTML opens at the exported size and lets its reader adjust it.
 - raw/rendered toggle, touch-accessible code-copy buttons, and scroll-to-top
 - print or save as PDF from Chromium. Code and tables can span pages in both
   the viewer and the standalone HTML export.
-- one-click standalone HTML export with embedded viewer CSS and controls for contents, text size and theme
-- **Download plain text** saves a UTF-8 `.txt` file from rendered or raw view.
+- The **Download** menu offers **Standalone HTML (.html)**, **Plain text (.txt)**
+  and **Word document (.docx)** in rendered and raw view. Standalone HTML includes
+  the viewer styles and controls for contents, text size and theme.
+- **Plain text (.txt)** saves a UTF-8 file.
   It preserves list nesting and numbering, code indentation, link destinations,
   and tab-separated table cells. Math and diagrams appear in their source form.
-- **Download Word document (.docx)** saves an editable document from either
-  view. Headings, formatted text, lists, links, and tables become Word elements.
+- **Word document (.docx)** saves an editable document. Headings, formatted
+  text, lists, links, and tables become Word elements.
   Code keeps its indentation, TeX and Mermaid stay editable as source, and images
   become text links. Footnote links navigate within the exported file.
   [Example Markdown](tests/fixtures/editable-docx.md)

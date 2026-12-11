@@ -118,15 +118,14 @@
             <button type="button" data-action="print" title="Print document" aria-label="Print document">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
             </button>
-            <button type="button" data-action="download" title="Download standalone HTML" aria-label="Download standalone HTML">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            <button type="button" popovertarget="zig-md-downloads" title="Download" aria-label="Download">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11m-5-5 5 5 5-5M3 18h12m1-7 3 3 3-3"/></svg>
             </button>
-            <button type="button" data-action="download-text" title="Download plain text" aria-label="Download plain text">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13M4 8h9M4 12h6M16 11v9m-4-4 4 4 4-4"/></svg>
-            </button>
-            <button type="button" data-action="download-docx" title="Download Word document (.docx)" aria-label="Download Word document (.docx)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M8 11l2 6 2-4 2 4 2-6"/></svg>
-            </button>
+          </div>
+          <div id="zig-md-downloads" popover role="group" aria-label="Download formats">
+            <button type="button" data-action="download" autofocus>Standalone HTML (.html)</button>
+            <button type="button" data-action="download-text">Plain text (.txt)</button>
+            <button type="button" data-action="download-docx">Word document (.docx)</button>
           </div>
         </header>
         <main id="zig-md-document" tabindex="-1"></main>
@@ -169,6 +168,21 @@
     shell.querySelector('[data-action="edit"]').addEventListener('click', openEditor);
     shell.querySelector('[data-action="theme"]').addEventListener('click', cycleTheme);
     shell.querySelector('[data-action="print"]').addEventListener('click', () => window.print());
+    const downloads = shell.querySelector('#zig-md-downloads');
+    downloads.addEventListener('click', event => {
+      if (event.target.closest('button')) downloads.hidePopover();
+    }, true);
+    downloads.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      const choices = [...downloads.querySelectorAll('button:enabled')];
+      const next = choices.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      choices[(next + choices.length) % choices.length].focus();
+    });
+    downloads.addEventListener('focusout', event => {
+      if (event.relatedTarget && event.relatedTarget.popoverTargetElement !== downloads &&
+          !downloads.contains(event.relatedTarget)) downloads.hidePopover();
+    });
     shell.querySelector('[data-action="download"]').addEventListener('click', event => {
       downloadStandalone(event.currentTarget);
     });

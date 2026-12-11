@@ -62,7 +62,10 @@
     assert(popupDocument.getElementById('fontSize-output').textContent === '18px', 'popup output did not use validated setting');
     const sourceText = document.querySelector('#zig-md-document code');
     const originalSize = parseFloat(getComputedStyle(sourceText).fontSize);
-    document.querySelector('[data-action="font-increase"]').click();
+    const increase = document.querySelector('[data-action="font-increase"]');
+    const decrease = document.querySelector('[data-action="font-decrease"]');
+    assert(increase.getBoundingClientRect().bottom <= decrease.getBoundingClientRect().top, 'source font buttons are not stacked in reading order');
+    increase.click();
     for (let attempt = 0; size.value !== '20' && attempt < 200; attempt++) await wait();
     assert(size.value === '20' && popupDocument.getElementById('fontSize-output').textContent === '20px',
       'source toolbar did not update the popup font size');

@@ -9,8 +9,9 @@ fn fontButton(comptime action: []const u8, comptime label: []const u8, comptime 
     , .{ action, step, limit, label, label, extra_path });
 }
 
-pub const font_size_controls = fontButton("decrease", "Decrease font size", -settings.font_size_step, settings.min_font_size, "") ++
-    fontButton("increase", "Increase font size", settings.font_size_step, settings.max_font_size, "M19 8v6");
+pub const font_size_controls = "<span class=\"zig-md-font-controls\" role=\"group\" aria-label=\"Font size\">" ++
+    fontButton("increase", "Increase font size", settings.font_size_step, settings.max_font_size, "M19 8v6") ++
+    fontButton("decrease", "Decrease font size", -settings.font_size_step, settings.min_font_size, "") ++ "</span>";
 
 pub const Heading = struct { id: []const u8, label: []const u8, level: u8, raw: bool = false };
 pub const Input = struct { headings: []const Heading = &.{}, languages: []const []const u8 = &.{}, raw: ?[]const u8 = null };

@@ -148,6 +148,38 @@ try {
     if (exceptionDetails) throw Error(exceptionDetails.exception?.description || exceptionDetails.text);
     return result.value;
   };
+  const downloadToggle = '[popovertarget="zig-md-downloads"]';
+  const downloadsOpen = () => evaluate("document.querySelector('#zig-md-downloads').matches(':popover-open')");
+  const fontButtonsStacked = () => evaluate(`(() => {
+    const increase = document.querySelector('[data-action=font-increase]').getBoundingClientRect();
+    const decrease = document.querySelector('[data-action=font-decrease]').getBoundingClientRect();
+    return increase.left === decrease.left && increase.bottom <= decrease.top;
+  })()`);
+  async function clickAt(x, y) {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    }
+  }
+  async function click(selector) {
+    const point = await evaluate(`(() => {
+      const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await clickAt(point.x, point.y);
+  }
+  async function press(key, code) {
+    for (const type of ['keyDown', 'keyUp']) {
+      await page('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code,
+        text: type === 'keyDown' && key === 'Enter' ? '\r' : undefined });
+    }
+  }
+  async function download(action) {
+    await waitFor('viewer toolbar styles', () => evaluate("getComputedStyle(document.querySelector('#zig-md-toolbar')).position !== 'static'"));
+    await click(downloadToggle);
+    assert.ok(await downloadsOpen(), 'Download button did not open its choices');
+    await click('#zig-md-downloads [data-action="' + action + '"]');
+    assert.equal(await downloadsOpen(), false, 'Download choices stayed open after selecting a format');
+  }
   const exported = join(temporary, 'print.html');
   const viewer = 'http://127.0.0.1:' + server.address().port + '/print.md';
   const docxUrl = new URL(docxPath, viewer).href;
@@ -155,12 +187,30 @@ try {
   await waitFor('styled Word export toolbar', () => evaluate("document.querySelector('[data-action=download-docx]') && getComputedStyle(document.querySelector('#zig-md-toolbar')).position !== 'static'"));
   for (const [width, height] of [[320, 600], [1120, 535], [1120, 580]]) {
     await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    const clipped = await evaluate(`[...document.querySelectorAll('.zig-md-actions button')].filter(button => {
+    assert.equal(await downloadsOpen(), false);
+    await click(downloadToggle);
+    assert.ok(await downloadsOpen());
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('#zig-md-downloads button')].map(b => b.textContent)`),
+      ['Standalone HTML (.html)', 'Plain text (.txt)', 'Word document (.docx)']);
+    const clipped = await evaluate(`[...document.querySelectorAll('#zig-md-toolbar button')].filter(button => {
       const r = button.getBoundingClientRect();
       return r.width < 24 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight ||
         !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     }).map(b => b.dataset.action)`);
     assert.deepEqual(clipped, [], 'Clipped toolbar controls at ' + width + '×' + height);
+    assert.ok(await fontButtonsStacked(), 'A+ must be above A−');
+    await press('ArrowDown', 40);
+    assert.equal(await evaluate('document.activeElement.dataset.action'), 'download-text');
+    await press('Escape', 27);
+    assert.equal(await downloadsOpen(), false);
+    assert.ok(await evaluate('document.activeElement.matches(' + JSON.stringify(downloadToggle) + ')'));
+    await press('Enter', 13);
+    assert.ok(await downloadsOpen(), 'Enter did not open the Download choices');
+    await click(downloadToggle);
+    assert.equal(await downloadsOpen(), false, 'Clicking the trigger again did not dismiss the choices');
+    await click(downloadToggle);
+    await clickAt(width / 2, height / 2);
+    assert.equal(await downloadsOpen(), false, 'Clicking the document did not dismiss the choices');
   }
   await page('Emulation.clearDeviceMetricsOverride');
   const docxFile = join(temporary, 'Café & notes.docx');
@@ -171,7 +221,7 @@ try {
   let renderedDocx;
   for (const raw of [false, true]) {
     if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
-    await evaluate("document.querySelector('[data-action=download-docx]').click()");
+    await download('download-docx');
     await waitFor('Word download', () => access(docxFile).then(() => true, () => false));
     const bytes = await readFile(docxFile);
     if (raw) assert.deepEqual(bytes, renderedDocx, 'Raw mode changed the OOXML package');
@@ -185,7 +235,7 @@ try {
   console.log('DOCX downloads from rendered and raw Markdown match and contain editable Word content');
   await page('Page.navigate', { url: new URL('/readings.md', viewer).href });
   await waitFor('large readings document', () => evaluate("document.querySelector('#zig-md-document code')?.textContent.includes('EndOfReadings')"));
-  await evaluate("document.querySelector('[data-action=download-docx]').click()");
+  await download('download-docx');
   const largeDocx = join(temporary, 'readings.docx');
   await waitFor('large Word download', () => access(largeDocx).then(() => true, () => false));
   verifyDocx(largeDocx, '--large');
@@ -201,7 +251,7 @@ try {
       let firstText;
       for (const raw of [false, true]) {
         if (raw) await evaluate("document.querySelector('[data-action=raw]').click()");
-        await evaluate("document.querySelector('[data-action=download-text]').click()");
+        await download('download-text');
         await waitFor('plain-text download', () => access(textFile).then(() => true, () => false));
         const text = await readFile(textFile, 'utf8');
         assert.ok(text.includes('Café\n\nA bold link (' + new URL('guide.md', url).href + ') and x_1.'));
@@ -221,12 +271,13 @@ try {
       }
       await evaluate("document.querySelector('[data-action=raw]').click()");
       await evaluate("document.querySelector('[data-action=font-increase]').click()");
-      await evaluate("document.querySelector('[data-action=download]').click()");
+      await download('download');
       await waitFor('standalone HTML download', () => access(exported).then(() => true, () => false));
       await evaluate('document.querySelector(".zig-md-notification")?.remove()');
     }
     const documentSize = () => evaluate("getComputedStyle(document.querySelector('#zig-md-document')).fontSize");
     assert.equal(await documentSize(), '18px', name + ' lost the selected reading size');
+    assert.ok(await fontButtonsStacked(), name + ' must place the increase button above the decrease button');
     await evaluate("document.querySelector('[data-action=font-decrease]').click()");
     assert.equal(await documentSize(), '16px', name + ' font button did not resize the document');
     await page('Emulation.setEmulatedMedia', { media: 'print' });
