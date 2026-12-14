@@ -266,5 +266,4 @@
 
   const api = { Renderer, load };
   globalThis.ZigMarkdownRenderer = api;
-  if (typeof module === 'object' && module.exports) module.exports = api;
 })();

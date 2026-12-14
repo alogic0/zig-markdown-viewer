@@ -9,5 +9,4 @@
   function allowsTree(element) { return globalThis.ZigMarkdownSanitizer.check('math_tree', element); }
   const api = Object.freeze({ initialize, namespace, allowsElement, allowsTree });
   globalThis.ZigMarkdownMathMlPolicy = api;
-  if (typeof module === 'object' && module.exports) module.exports = api;
 })();
