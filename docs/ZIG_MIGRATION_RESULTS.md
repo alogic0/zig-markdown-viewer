@@ -55,9 +55,10 @@ module's browser role. The original baseline inventory remains historical.
 
 ## Measurements
 
-Pinned compiler: `0.17.0-dev.1756+613c03321`; release-small Wasm; AMD Ryzen 7 7840HS;
-Node v20.20.0; Chrome 152 on Linux. Five samples per fixture. Baseline/final raw
-Node data: [before](ZIG_MIGRATION_BASELINE.json),
+The archived measurements used Zig `0.17.0-dev.1756+613c03321`, release-small
+Wasm, the former server-side JavaScript runtime (v20.20.0) and Chrome 152
+on Linux with an AMD Ryzen 7 7840HS. Each fixture ran five times.
+The renderer reports cover [before](ZIG_MIGRATION_BASELINE.json) and
 [after](ZIG_MIGRATION_FINAL_BENCHMARK.json).
 
 | Fixture | Render ms, before → after | Search ms, before → after | Final retained renderer bytes |
@@ -103,17 +104,18 @@ bytes and summed live-process high-water marks are also included. There is no
 pre-migration process-memory sample, so these do **not** establish a before/after
 process-memory regression. Exact peak profiling remains a measurement limitation.
 
-Reproduce with:
+For a current run in Chromium, use the [browser prerequisites](../README.md#verification) and these commands.
 
 ```sh
 ./build.sh test
-node tools/benchmark_wasm.cjs
+./tools/build_cdp.sh
+./build.sh benchmark-wasm
 ./build.sh chromium-migration-benchmark
 ```
 
 ## Qualification
 
-- Pinned native tests and all 81 Node tests pass.
+- Pinned native tests and all 81 JavaScript tests pass.
 - Chromium editor tests cover native-scrollbar boundaries, selection/caret stability,
   source HTML highlighting, search/replacement, undo/redo, composition reconciliation,
   original-file checks and save-during-typing.

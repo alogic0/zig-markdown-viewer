@@ -99,7 +99,7 @@ renderer uses a 32 KiB source limit, 128 nodes, 256 edges and a 2 MiB per-diagra
 scratch arena before falling back to source code.
 
 The native `zig-md-render` executable renders the same fixture into standalone
-HTML with three diagrams and three fallback blocks. The nine Node test files in
+HTML with three diagrams and three fallback blocks. The nine JavaScript test files in
 the release checklist pass 84/84 tests; visual-math, source-viewer and migration
 browser checks also pass. A copied checkout passes `test-editor check-wasm-size`
 (11/11 steps, 18/18 tests) after fetching dependencies into an initially empty
@@ -137,7 +137,7 @@ adds 76 bytes: the reviewed renderer baseline is now 971,822 bytes. The browser
 fixture still observes 6,225,920 bytes of renderer memory. These are workload
 measurements, not a universal memory bound.
 
-The native gate passes 31/31 steps, all 86 Node tests pass, and both Chromium
+The native gate passes 31/31 steps, all 86 JavaScript tests pass, and both Chromium
 viewports pass. The shared stylesheet now supplies visible global scrollbar
 tokens and forced-colors behavior; `DESIGN.md` records existing visual ownership.
 
@@ -157,7 +157,7 @@ application core is 156,941 bytes. The repeated 72-node Wasm workload stabilizes
 at 7,077,888 bytes of linear memory. The browser fixture remains at 6,225,920
 bytes; neither workload is a universal memory bound.
 
-Verification includes all 86 Node tests, the editor's ReleaseSafe native tests,
+Verification includes all 86 JavaScript tests, the editor's ReleaseSafe native tests,
 and all five Chromium suites (18/18 build steps). Diagrams are checked at
 1280×900 and 390×844, including keyboard scrolling, reduced motion, standalone
 export, print and both light/dark themes under forced colors. The native CLI

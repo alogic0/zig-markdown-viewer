@@ -33,7 +33,7 @@ At review time, all five markers appeared literally inside ordinary blockquotes.
 - Recognize `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` on the opening line of an eligible quote. Give each alert a visible text label and preserve Markdown inside its body.
 - **Acceptance.** Add fixtures for all five kinds, multiple paragraphs, lists, ordinary quotes, unknown markers, and quoted examples inside code fences. Verify that labels survive sanitization and remain readable in light, dark, and print views. Check browser and native standalone exports with the same fixture.
 
-For slices 3 and 4, develop against the sibling parser with `./build.sh dev test`. Commit the parser change in its own repository, then integrate its published revision and package hash in the viewer. Run the pinned `./build.sh test` and `node --test tests/wasm.test.mjs tests/standalone.test.cjs` for each integration. [Component boundaries and dependency workflow](ARCHITECTURE.md)
+For slices 3 and 4, develop against the sibling parser with `./build.sh dev test`. Commit the parser change in its own repository, then integrate its published revision and package hash in the viewer. Run the pinned `./build.sh test` and `./build.sh chromium-unit` for each integration. [Component boundaries and dependency workflow](ARCHITECTURE.md)
 
 ## 5. Improve print pagination
 
@@ -46,7 +46,7 @@ The print stylesheet already keeps diagrams and display math together. Focus on 
 
 The release-small renderer measured 947,492 bytes at the review baseline. The migration report measured a 48,000-byte “large” fixture on 0.17.13. A 5 MB timing needs a new measurement. [Historical measurements](ZIG_MIGRATION_RESULTS.md)
 
-- Use `tools/benchmark_wasm.cjs` for renderer timing and `./build.sh chromium-migration-benchmark` for browser render and validation timing. Include an explicit 5,000,000-byte fixture if reporting a 5 MB result. Record the input, version, hardware, runtime, sample count, and median. Report renderer and application Wasm sizes separately.
+- Use `./build.sh benchmark-wasm` for renderer timing and `./build.sh chromium-migration-benchmark` for browser render and validation timing. Include an explicit 5,000,000-byte fixture if reporting a 5 MB result. Record the input, version, hardware, runtime, sample count, and median. Report renderer and application Wasm sizes separately.
 - **Acceptance.** Reproduce the figures from the documented commands on the revision named in the report. Put one or two figures in the README with the fixture size and a link to the methodology. Label browser render and validation timing precisely so readers can distinguish it from time to visible paint.
 
 ## Implemented release milestones

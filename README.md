@@ -32,9 +32,10 @@ and stop saving new visits.
 
 ## Rendering and performance
 
-On a Ryzen 7 7840HS, version 0.24.3 rendered a 5 MB prose fixture in **145 ms**
-in Node. Chromium rendered and validated the same document in **239 ms** before
-layout and paint. Both figures are medians of five runs. [Benchmark methodology and results](docs/RENDERING_BENCHMARK.md)
+In Chrome 158 on a Ryzen 7 7840HS, version 0.45.5 rendered a 5 MB prose
+fixture in **164 ms**. Including validation, the median was **236 ms**
+before layout and paint. Both measurements use five runs.
+[Benchmark methodology and results](docs/RENDERING_BENCHMARK.md)
 
 The renderer uses revision-pinned `zig-markdown-parser`,
 `zig-math-typesetter`, and `zig-native-syntax` packages. Markdown parsing,
@@ -92,7 +93,7 @@ The engine comes from the independent `zig-package-version` snapshot in
 and bump policy. `./build.sh test-package-version` checks its source digests and
 configured fields; add `-Dnative-test-optimize=ReleaseSafe` for native Safe checks.
 
-No npm install, remote script, or CDN is required. Zig package dependencies used
+All scripts and fonts ship with the viewer. Zig package dependencies used
 by optional highlighting backends are pinned by `zig-native-syntax`.
 
 Run the focused native editor checks without building the renderer:
@@ -331,37 +332,42 @@ should follow the [release checklist](docs/RELEASING.md) and use the canonical
 
 ## Verification
 
+Run the native tests and the renderer size check with Zig 0.17.1.
+
 ```sh
 ./build.sh test
+./build.sh test-editor -Dnative-test-optimize=safe
 ./build.sh check-wasm-size
-node --test tests/wasm.test.mjs
-node --test tests/standalone.test.cjs
-node --test tests/mathml-policy.test.cjs
-node --test tests/html-math-policy.test.cjs
-node --test tests/settings.test.cjs
-node --test tests/branding.test.cjs tests/web-access.test.cjs tests/html-entry-points.test.cjs
-node --test tests/source-languages.test.cjs
-node --test tests/editor.test.cjs
-node --check extension/js/background.js
-node --check extension/js/web-access.js
-node --check extension/js/file-access.js
-node --check extension/js/content.js
-node --check extension/js/editor.js
-node --check extension/js/sanitizer.js
-node --check extension/js/mathml-policy.js
-node --check extension/js/html-math-policy.js
-node --check extension/js/popup.js
-node --check extension/js/source-languages.js
-node --check extension/js/source.js
-node --check extension/js/standalone.js
-node --check extension/js/wasm.js
-./build.sh chromium-source-e2e
-./build.sh chromium-editor-e2e
-./build.sh chromium-diagrams-e2e
-./build.sh chromium-print-e2e
 ```
 
-The normal test step rebuilds the release-small renderer used by the Node test
+The browser suite runs on Linux with Chrome or Chromium, Python 3 and
+[alogic0/zig-cdp](https://github.com/alogic0/zig-cdp). The print check also
+uses Poppler's `pdftotext`. Set `CHROME_EXE` if needed.
+
+Run `./tools/build_cdp.sh` once per checkout and after a browser tool update.
+It builds the pinned CLI and test driver under `zig-out/cdp/bin/` with
+Zig 0.17.0, as required by zig-cdp 0.5.3. Set `CDP_ZIG_EXE` to that compiler
+if it is outside `~/.zig/0.17.0/files/zig` and `PATH`. The viewer continues
+to use Zig 0.17.1. The browser tools stay outside the extension package.
+
+```sh
+./tools/build_cdp.sh
+./build.sh chromium-unit
+./build.sh chromium-source-e2e
+./build.sh chromium-editor-e2e
+./build.sh chromium-math-e2e
+./build.sh chromium-diagrams-e2e
+./build.sh chromium-print-e2e
+./tools/build_site.sh
+python3 -B tests/browser/website.py
+```
+
+`chromium-unit` builds the Wasm modules, checks script syntax and discovers
+every `tests/*.test.js` suite. To rerun a single suite after building, use
+`python3 -B tests/browser/unit.py wasm.test.js`. These tests run in a
+temporary Chrome profile with local fixtures.
+
+The normal test step rebuilds the release-small renderer used by Chromium
 and compares its exact byte size with
 [`tools/renderer_wasm_size.txt`](tools/renderer_wasm_size.txt). The check prints
 a signed difference and rejects unreviewed growth or shrinkage. Binary-size

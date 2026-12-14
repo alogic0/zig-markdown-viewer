@@ -299,10 +299,8 @@ Existing verification entry points:
 ```sh
 ./build.sh test
 ./build.sh check-wasm-size
-node --test tests/wasm.test.mjs tests/editor.test.cjs
-node --test tests/settings.test.cjs tests/source-languages.test.cjs
-node --test tests/standalone.test.cjs tests/mathml-policy.test.cjs tests/html-math-policy.test.cjs
-node --test tests/branding.test.cjs
+./tools/build_cdp.sh
+./build.sh chromium-unit
 ./build.sh chromium-source-e2e
 ./build.sh chromium-editor-e2e
 ./build.sh chromium-math-e2e
@@ -312,7 +310,7 @@ node --test tests/branding.test.cjs
 Add native tests for each extracted rule and bridge tests for ABI validation,
 memory growth, repeated output release, stale events, and malformed messages.
 Adapt tests that currently assert JS source strings to exercise behavior or
-generated-contract parity. Use `node --check` on changed adapter files. Extend
+generated-contract parity. `chromium-unit` parses the adapters in Chrome. Extend
 browser coverage for popup settings/recent files and service-worker restart;
 retain manual keyboard-layout, IME, and assistive-technology checks where browser
 automation cannot establish real input behavior.

@@ -1,37 +1,57 @@
-# Rendering measurements for 0.24.3
+# Rendering measurements for 0.45.5
 
-On an AMD Ryzen 7 7840HS, the 5,000,000-byte prose fixture took a median **145.4 ms** through the Node renderer and **238.5 ms** through Chromium's render and validation path. The browser measurement ends before the document is attached to the visible page.
+Chrome 158 took a median **164.3 ms** to render a 5,000,000-byte prose
+document on an AMD Ryzen 7 7840HS. Rendering and validating the same
+document took **236.4 ms** before visible layout and paint.
 
-| Markdown input | Input bytes | Headings | Node render, median | Chromium render and validation, median |
+| Markdown input | Input bytes | Headings | Render, median | Render and validate, median |
 | --- | ---: | ---: | ---: | ---: |
-| Headings with short formatted paragraphs | 48,000 | 1,000 | 4.4 ms | 47.6 ms |
-| Prose with numbered sections | 5,000,000 | 523 | 145.4 ms | 238.5 ms |
+| Headings with short formatted paragraphs | 48,000 | 1,000 | 4.6 ms | 46.6 ms |
+| Prose with numbered sections | 5,000,000 | 523 | 164.3 ms | 236.4 ms |
 
-The smaller input repeats the historical migration fixture. The 5 MB input uses numbered headings, bold text, inline code, and long prose paragraphs. Neither fixture contains diagrams or display math. The Node and Chromium harnesses read the same generator. [Fixture source](../tools/benchmark_fixtures.js)
+Both tests use the [same fixtures](../tools/benchmark_fixtures.js). The smaller
+one repeats the historical migration sample. The larger one uses numbered
+headings, bold text, inline code and long paragraphs. Both omit diagrams and
+display math.
 
 ## What the timers cover
 
-- **Node** times the JavaScript call to the Wasm renderer. This includes input encoding, Markdown parsing and rendering, and decoding the resulting HTML and heading metadata.
-- **Chromium** times that render call, parsing the HTML into a detached DOM, collecting the nodes for validation, executing the Zig policy, and applying its decisions. Page navigation, initial Wasm loading, visible layout, and paint are outside the interval.
-- Each harness loads its modules once, visits fixtures in the order defined by the generator, and records five samples per fixture. The runs below used release-small Wasm, Zig 0.17.1, Node v24.22.2, and headless Chrome 158.0.8127.107 on Ubuntu 24.04 x86-64. The Node and browser harnesses ran sequentially.
+- **Render** measures a call to the Wasm renderer through zig-cdp's Chrome
+  session. The timer runs inside Chrome and includes encoding the input,
+  parsing Markdown, rendering and decoding the HTML and heading metadata.
+- **Render and validate** also parses the HTML into a detached DOM, collects
+  nodes for validation, runs the Zig policy and applies its decisions.
+- Both timers exclude browser startup, navigation, Wasm loading, layout and
+  paint. Each harness loads the modules once and runs the fixtures in order.
 
-| Fixture | Runtime | Five samples in run order, ms |
+The two runs used release-small Wasm, Zig 0.17.1 and headless Chrome
+158.0.8127.107 on Ubuntu 24.04 x86-64. They ran one after the other.
+
+| Fixture | Operation | Five samples in run order, ms |
 | --- | --- | --- |
-| 48,000 bytes | Node | 5.96, 4.40, 6.29, 4.04, 3.94 |
-| 48,000 bytes | Chromium | 50.4, 50.3, 46.8, 47.6, 47.4 |
-| 5,000,000 bytes | Node | 150.67, 143.10, 147.95, 145.39, 138.84 |
-| 5,000,000 bytes | Chromium | 259.4, 238.5, 238.0, 246.6, 238.1 |
+| 48,000 bytes | Render | 5.2, 4.9, 4.6, 4.2, 4.2 |
+| 48,000 bytes | Render and validate | 52.5, 48.5, 46.6, 45.7, 45.7 |
+| 5,000,000 bytes | Render | 172.3, 164.3, 164.7, 160.7, 159.7 |
+| 5,000,000 bytes | Render and validate | 261.4, 243.1, 235.8, 235.4, 236.4 |
 
 ## Reproduce the measurements
 
-The benchmark revision is `5e82c57d5caacd69ca4a2261304c8d5d3b6e71a8`. From that checkout, run the following commands in order. The first command installs the measured Wasm modules. Set `CHROME_EXE` if Chromium is outside your executable search path.
+The measured revision was `c6c34fdaac22955d28c714b0a2e93d827ee0baeb`.
+Install the [browser prerequisites](../README.md#verification) and run the
+commands in order.
 
 ```sh
+./tools/build_cdp.sh
 ./build.sh test
-node tools/benchmark_wasm.cjs > zig-out/benchmark-node.json
+./build.sh benchmark-wasm > zig-out/benchmark-wasm.json
 ./build.sh chromium-migration-benchmark
 ```
 
-Read `measurements.large` and `measurements.prose_5mb` in the Node JSON and in `zig-out/migration-browser-benchmark.json`. Both reports include the raw samples and input lengths. The timing fields used above are `render_median_ms` in Node and `pipeline_median_ms` in Chromium.
+Both reports include samples and input lengths under `measurements.large`
+and `measurements.prose_5mb`. Read `render_median_ms` in
+`zig-out/benchmark-wasm.json` and `pipeline_median_ms` in
+`zig-out/migration-browser-benchmark.json`.
 
-The shipped **renderer.wasm is 950,393 bytes** and **app.wasm is 158,475 bytes**, measured individually before compression. The application module serves the popup and service worker. The document viewer also loads the renderer.
+The measured build contains **1,003,322 bytes** of `renderer.wasm` and
+**193,147 bytes** of `app.wasm` before compression. The popup and service
+worker use the application module. The viewer also loads the renderer.

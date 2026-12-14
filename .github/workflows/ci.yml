@@ -31,16 +31,24 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Set up Zig for alogic0/zig-cdp
+        if: runner.os == 'Linux'
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.0
+          cache-key: ${{ hashFiles('tests/browser/native/build.zig', 'tests/browser/native/build.zig.zon') }}
+
+      - name: Build pinned browser tools
+        if: runner.os == 'Linux'
+        run: |
+          zig fmt --check tests/browser/native/*.zig
+          ./tools/build_cdp.sh
+
       - name: Set up pinned Zig
         uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
           cache-key: ${{ hashFiles('build.zig', 'build.zig.zon') }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Check Zig formatting
         run: zig fmt --check build.zig src tools
@@ -49,8 +57,9 @@ jobs:
         shell: bash
         run: ./build.sh test
 
-      - name: Run Wasm integration tests
-        run: node --test tests/wasm.test.mjs
+      - name: Run Wasm and JavaScript suites and parse all extension scripts
+        if: runner.os == 'Linux'
+        run: ./build.sh chromium-unit
 
       - name: Run editor native ReleaseSafe tests
         shell: bash
@@ -71,36 +80,20 @@ jobs:
         shell: bash
         run: ./build.sh chromium-source-e2e
 
-      - name: Run standalone export tests
-        run: node --test tests/standalone.test.cjs
-
-      - name: Run MathML policy tests
-        run: node --test tests/mathml-policy.test.cjs
-
-      - name: Run HTML math policy tests
-        run: node --test tests/html-math-policy.test.cjs
-
-      - name: Check extension JavaScript
-        shell: bash
+      - name: Check downloads and PDF pagination
+        if: runner.os == 'Linux'
         run: |
-          node --check extension/js/background.js
-          node --check extension/js/content.js
-          node --check extension/js/mathml-policy.js
-          node --check extension/js/html-math-policy.js
-          node --check extension/js/popup.js
-          node --check extension/js/web-access.js
-          node --check extension/js/file-access.js
-          node --check extension/js/source-languages.js
-          node --check extension/js/source.js
-          node --check extension/js/standalone.js
-          node --check extension/js/wasm.js
-          node --check tools/run_chromium_diagrams.mjs
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          ./build.sh chromium-print-e2e
 
-      - name: Check viewer settings, permissions, worker lifecycle and listing assets
-        run: node --test tests/web-access.test.cjs tests/html-entry-points.test.cjs tests/branding.test.cjs tests/app.test.cjs
-
-      - name: Run source-viewer mapping tests
-        run: node --test tests/source-languages.test.cjs
+      - name: Exercise the website in Chromium
+        if: runner.os == 'Linux'
+        run: |
+          ./tools/build_site.sh
+          python3 -B tests/browser/website.py
 
   package:
     name: Build release package

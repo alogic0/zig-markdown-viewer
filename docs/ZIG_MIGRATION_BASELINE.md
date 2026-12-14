@@ -4,7 +4,11 @@ Captured 2026-09-08 at version 0.16.1 (baseline commit `03b2619`).
 
 ## Reproduction and budgets
 
-`./build.sh test` then `node tools/benchmark_wasm.cjs` reproduces the Wasm measurements. Raw samples and machine information are in [ZIG_MIGRATION_BASELINE.json](ZIG_MIGRATION_BASELINE.json). Node measurements exclude DOM layout and are not browser latency or process peak RSS. All three Chromium E2E steps passed before migration.
+The [archived samples and machine information](ZIG_MIGRATION_BASELINE.json)
+come from the original server-side JavaScript harness. They exclude DOM
+layout and process peak RSS. All three Chromium end-to-end checks passed
+before migration. For current runs in Chrome, use the
+[rendering benchmark](RENDERING_BENCHMARK.md).
 
 Renderer: 894,081 bytes. Packaged JavaScript: 101,449 bytes.
 
@@ -243,7 +247,7 @@ B = browser mechanism, D = deterministic logic, M = mixed controller requiring e
 
 ## Completed migration slices
 
-- 0.16.2: shared settings defaults/type/range validation in a separate 62,600-byte application Wasm. Viewer, source, editor, popup and background callers migrated. Existing unversioned storage is normalized in memory; legacy keys are ignored. Native, ABI, all Node and three Chromium suites pass.
+- 0.16.2: shared settings defaults/type/range validation in a separate 62,600-byte application Wasm. Viewer, source, editor, popup and background callers migrated. Existing unversioned storage is normalized in memory; legacy keys are ignored. Native, ABI, all JavaScript tests and three Chromium suites pass.
 
 - 0.16.3: language registry, local-source eligibility, shell redirect policy and recent-document rules now execute in Zig. Service-worker coordination prevents lost concurrent visits and orders clear requests with visits. All native, focused ABI and Chromium tests pass. Application Wasm is 72,657 bytes: the 64 KiB provisional threshold is intentionally exceeded by the added registry/JSON output; it remains far smaller than the renderer. Unicode lowercase normalization uses the host string API to preserve the former search semantics.
 
@@ -305,11 +309,11 @@ All 7,546 differential element/attribute cases agree with the previous JS policy
 Actual Chromium DOM comparisons also agree for generated visual math, raw headings/
 code, hostile elements/attributes, relative/external/script URLs, raster/SVG data
 URLs, task inputs and malformed MathML/composites. Durable browser regressions
-include failure injection and oversized trees. All 79 Node tests and Chromium
+include failure injection and oversized trees. All 79 JavaScript tests and Chromium
 editor/visual math tests pass.
 
 The 10,000-node policy fixture (899,456 JSON bytes, five samples) takes 22.73 ms
-median including JSON/bridge work in Node, with 15,400,960 bytes retained Wasm linear
+median including JSON/bridge work in the original JavaScript harness, with 15,400,960 bytes retained Wasm linear
 memory; this is not browser peak memory. Raw samples are in
 `ZIG_MIGRATION_POLICY_BENCHMARK.json`. Application Wasm is 135,228 bytes, a reviewed
 22,993-byte increase for validation. Renderer size is unchanged.
@@ -325,7 +329,7 @@ remain at the IO boundary. Native visual selections are synchronized to Zig.
 `browser.js` now shares storage/messages, notifications, downloads, URL observations
 and settings application. Chromium source coverage opens the real popup, changes
 a persisted setting, filters recent files and clears them through the coordinator.
-Editor/source/math browser checks and all Node tests pass; fresh-instance tests
+Editor/source/math browser checks and all JavaScript tests pass; fresh-instance tests
 exercise message routing without previous application state.
 
 ### Final contract and duplication cleanup (0.17.10)
@@ -336,7 +340,7 @@ JSON escaping/decoding. Named editor navigation resolves against the Zig command
 enum, removing the handwritten JS command-number table. Native/browser exports
 share code-control markup and filename cleanup, including browser-compatible Unicode
 whitespace rules. Raw-HTML heading labels retain their previous normalization.
-Native tests, all 81 Node tests, and Chromium editor/math tests pass. Renderer
+Native tests, all 81 JavaScript tests, and Chromium editor/math tests pass. Renderer
 size is 910,198 bytes.
 
 ### Batched search results and worker lifecycle (0.17.11)
@@ -344,7 +348,7 @@ size is 910,198 bytes.
 Search returns a versioned 24-byte little-endian header followed by packed UTF-16
 start/end pairs. JavaScript reads the batch without calling Wasm per match. The
 legacy scalar exports remain compatible for existing ABI consumers and tests.
-Chromium editor and all 81 Node tests pass. Source/popup qualification now closes
+Chromium editor and all 81 JavaScript tests pass. Source/popup qualification now closes
 the real service-worker target, observes a new worker boot ID through a test-only
 listener, and verifies post-restart recent-file coordination. Renderer size is
 910,768 bytes; application Wasm is 144,157 bytes.
@@ -367,11 +371,11 @@ Native and Chromium editor checks pass. Renderer is 911,131 bytes (+363 bytes).
 
 The package validator now requires `app.wasm` as well as `renderer.wasm`; native
 coverage rejects an otherwise valid archive missing the application core. The
-completed plan, final function ownership audit, Node/browser raw measurements and
+completed plan, final function ownership audit, renderer and browser measurements and
 qualification limits are recorded in `ZIG_MIGRATION_RESULTS.md`. Linux browser
 process-family RSS is sampled every 20 ms, with shared-page/sampling limits stated.
 
-The pinned native/Node/Chromium gates, project-owned formatting, JS syntax checks
+The pinned native, JavaScript and Chromium checks, project-owned formatting, JS syntax checks
 and ZIP integrity pass. Four unchanged vendored regex files remain outside the
 project-owned formatting result. Repeated package builds produce the same ZIP.
 Version 0.17.13 SHA-256:

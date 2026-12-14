@@ -90,7 +90,7 @@ the existing 1–2.5px hierarchy.
 
 | Capability | Canonical owner | Contract | Verification |
 | --- | --- | --- | --- |
-| Diagram rendering | `src/diagram_rendering.zig` and the pinned engine | Owned source metadata, unique document marker namespaces, literal fallback | Native tests and `tests/wasm.test.mjs` |
+| Diagram rendering | `src/diagram_rendering.zig` and the pinned engine | Owned source metadata, unique document marker namespaces, literal fallback | Native tests and `tests/wasm.test.js` |
 | SVG admission | `src/app/diagram_policy.zig` and `html_policy.zig` | Inert SVG vocabulary; local, unique marker ownership | `tests/browser/diagrams-e2e.html` |
 | Scrollbar | `extension/css/content.css` | Global semantic thumb/track/hover/active tokens; visible native geometry and forced colors | Chromium diagram checks |
 | Diagram presentation | Shared `.zig-diagram-*` rules in `content.css` | Light/dark/auto themes, natural text baselines and bounded horizontal overflow | Desktop/narrow Chromium and native export |

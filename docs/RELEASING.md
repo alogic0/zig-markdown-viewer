@@ -17,7 +17,8 @@ Chrome extension ZIP generated from that exact commit.
 
 ## Verify
 
-Run the complete local gate with the pinned Zig compiler:
+Install the [verification tools](../README.md#verification) on Linux.
+The viewer uses Zig 0.17.1. The pinned zig-cdp tools use Zig 0.17.0.
 
 When publishing changes developed with `./build.sh dev`, push the changed
 dependency repositories first, then refresh the three development pins.
@@ -28,7 +29,9 @@ dependency repositories first, then refresh the three development pins.
 
 ```sh
 zig fmt --check build.zig src tools
+./tools/build_cdp.sh
 ./build.sh test test-editor
+./build.sh chromium-unit
 ./build.sh check-wasm-size
 ./build.sh chromium-math-e2e
 ./build.sh chromium-source-e2e
@@ -36,33 +39,9 @@ zig fmt --check build.zig src tools
 ./build.sh chromium-diagrams-e2e
 ./build.sh chromium-print-e2e
 ./build.sh chromium-migration-benchmark
-node --test tests/app.test.cjs tests/editor.test.cjs tests/shortcut-settings.test.cjs
-node --test tests/wasm.test.mjs
-node --test tests/standalone.test.cjs
-node --test tests/mathml-policy.test.cjs
-node --test tests/html-math-policy.test.cjs
-node --test tests/settings.test.cjs
-node --test tests/branding.test.cjs tests/web-access.test.cjs tests/html-entry-points.test.cjs
-node --test tests/source-languages.test.cjs
-node --check extension/js/app.js
-node --check extension/js/browser.js
-node --check extension/js/editor.js
-node --check extension/js/command-palette.js
-node --check extension/js/editor-layout.js
-node --check extension/js/editor-occurrences.js
-node --check extension/js/shortcut-settings.js
-node --check extension/js/sanitizer.js
-node --check extension/js/background.js
-node --check extension/js/web-access.js
-node --check extension/js/file-access.js
-node --check extension/js/content.js
-node --check extension/js/mathml-policy.js
-node --check extension/js/html-math-policy.js
-node --check extension/js/popup.js
-node --check extension/js/source-languages.js
-node --check extension/js/source.js
-node --check extension/js/standalone.js
-node --check extension/js/wasm.js
+./build.sh benchmark-wasm > zig-out/benchmark-wasm.json
+./tools/build_site.sh
+python3 -B tests/browser/website.py
 ./build.sh package-extension
 unzip -t zig-out/dist/zig-markdown-viewer-0.45.5.zip
 sha256sum zig-out/dist/zig-markdown-viewer-0.45.5.zip

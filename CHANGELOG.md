@@ -8,6 +8,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - Try the [live Markdown editor](https://alogic0.github.io/zig-markdown-viewer/)
   without installing the extension. Edit examples with math, Mermaid and code,
   then download the result as Markdown, Word or standalone HTML.
+- The website, privacy policy, license and exported website examples open in
+  the viewer's dark theme.
+- Browser checks, JavaScript unit tests and the Wasm benchmark now use
+  [zig-cdp](https://github.com/alogic0/zig-cdp) and Chromium.
 
 ## [0.44.2] - 2026-12-14
 
