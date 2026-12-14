@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en" data-zig-markdown-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <meta name="theme-color" content="#121212">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIT License · Zig Markdown Viewer</title>
+  <style>
+:root {
+  color-scheme: light dark;
+  scrollbar-color: var(--zig-md-scrollbar-thumb) var(--zig-md-scrollbar-track);
+  scrollbar-width: auto;
+  --zig-md-scrollbar-thumb: var(--zig-md-muted);
+  --zig-md-scrollbar-track: var(--zig-md-bg);
+  --zig-md-scrollbar-hover: var(--zig-md-text);
+  --zig-md-scrollbar-active: var(--zig-md-accent);
+  --zig-md-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif;
+  --zig-md-bg: #ffffff;
+  --zig-md-surface: #f6f8fa;
+  --zig-md-surface-raised: #ffffff;
+  --zig-md-text: #24292f;
+  --zig-md-muted: #656d76;
+  --zig-md-border: #d0d7de;
+  --zig-md-accent: #0969da;
+  --zig-md-accent-soft: #ddf4ff;
+  --zig-md-code: #f8f8f8;
+  --zig-md-code-text: #000000;
+  --zig-md-shadow: 0 8px 32px rgba(31, 35, 40, 0.08);
+  --zig-md-syntax-comment: #545454;
+  --zig-md-syntax-keyword: #333333;
+  --zig-md-syntax-string: #dd1144;
+  --zig-md-syntax-builtin: #005c7a;
+  --zig-md-syntax-null: #005c5c;
+  --zig-md-syntax-number: #005c5c;
+  --zig-md-syntax-function: #990000;
+  --zig-md-syntax-type: #445588;
+  --zig-md-syntax-invalid-bg: #ffebe9;
+}
+
+/* Fallback for engines without the standards-based scrollbar properties. */
+*::-webkit-scrollbar { width: 12px; height: 12px; }
+*::-webkit-scrollbar-track { background: var(--zig-md-scrollbar-track); }
+*::-webkit-scrollbar-thumb {
+  background: var(--zig-md-scrollbar-thumb);
+  border: 3px solid var(--zig-md-scrollbar-track);
+  border-radius: 6px;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--zig-md-scrollbar-hover); }
+*::-webkit-scrollbar-thumb:active { background: var(--zig-md-scrollbar-active); }
+
+:root[data-zig-markdown-theme='dark'] {
+  --zig-md-bg: #121212;
+  --zig-md-surface: #161b22;
+  --zig-md-surface-raised: #161b22;
+  --zig-md-text: #c8d0d8;
+  --zig-md-muted: #8b949e;
+  --zig-md-border: #30363d;
+  --zig-md-accent: #58a6ff;
+  --zig-md-accent-soft: #13233a;
+  --zig-md-code: #222222;
+  --zig-md-code-text: #cccccc;
+  --zig-md-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --zig-md-syntax-comment: #aaaa77;
+  --zig-md-syntax-keyword: #eeeeee;
+  --zig-md-syntax-string: #22ee55;
+  --zig-md-syntax-builtin: #ff894c;
+  --zig-md-syntax-null: #ff8080;
+  --zig-md-syntax-number: #ff8080;
+  --zig-md-syntax-function: #b1a0f8;
+  --zig-md-syntax-type: #6688ff;
+  --zig-md-syntax-invalid-bg: #490202;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-zig-markdown-theme='auto'] {
+    --zig-md-bg: #121212;
+    --zig-md-surface: #161b22;
+    --zig-md-surface-raised: #161b22;
+    --zig-md-text: #c8d0d8;
+    --zig-md-muted: #8b949e;
+    --zig-md-border: #30363d;
+    --zig-md-accent: #58a6ff;
+    --zig-md-accent-soft: #13233a;
+    --zig-md-code: #222222;
+    --zig-md-code-text: #cccccc;
+    --zig-md-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --zig-md-syntax-comment: #aaaa77;
+    --zig-md-syntax-keyword: #eeeeee;
+    --zig-md-syntax-string: #22ee55;
+    --zig-md-syntax-builtin: #ff894c;
+    --zig-md-syntax-null: #ff8080;
+    --zig-md-syntax-number: #ff8080;
+    --zig-md-syntax-function: #b1a0f8;
+    --zig-md-syntax-type: #6688ff;
+    --zig-md-syntax-invalid-bg: #490202;
+  }
+}
+
+html,
+body.zig-md-page {
+  min-height: 100%;
+  margin: 0;
+  background: var(--zig-md-bg);
+  color: var(--zig-md-text);
+}
+
+body.zig-md-page {
+  font-family: var(--zig-md-sans);
+}
+
+#zig-md-shell {
+  --zig-md-width: 960px;
+  --zig-md-font-size: 16px;
+  --zig-md-line-height: 1.65;
+  min-height: 100vh;
+}
+
+#zig-md-main {
+  min-width: 0;
+  transition: margin-left 160ms ease;
+}
+
+#zig-md-shell.has-toc #zig-md-main {
+  margin-left: 260px;
+}
+
+#zig-md-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 1px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--zig-md-border) 75%, transparent);
+  background: color-mix(in srgb, var(--zig-md-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.zig-md-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zig-md-actions button,
+.zig-md-copy,
+#zig-md-scroll-top {
+  border: 1px solid var(--zig-md-border);
+  border-radius: 7px;
+  background: var(--zig-md-surface-raised);
+  color: var(--zig-md-text);
+  font: 600 12px/1.2 var(--zig-md-sans);
+  cursor: pointer;
+}
+
+.zig-md-actions button {
+  display: grid;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+}
+
+.zig-md-actions svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.zig-md-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zig-md-actions button[hidden] { display: none; }
+
+.zig-md-font-controls {
+  display: flex;
+  flex-direction: column;
+  width: 36px;
+  min-width: 24px;
+}
+.zig-md-font-controls:not(:has(button:not([hidden]))) { display: none; }
+.zig-md-font-controls button { width: 100%; height: 24px; }
+.zig-md-font-controls button:first-child { border-radius: 7px 7px 0 0; }
+.zig-md-font-controls button:last-child { border-radius: 0 0 7px 7px; }
+
+#zig-md-toolbar [popovertarget="zig-md-downloads"] { anchor-name: --zig-md-download-button; }
+#zig-md-downloads {
+  position: fixed;
+  position-anchor: --zig-md-download-button;
+  inset: 52px 6px auto auto;
+  top: anchor(bottom, 52px);
+  right: anchor(right, 6px);
+  margin: 4px 0 0;
+  padding: 4px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 60px);
+  box-sizing: border-box;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 8px;
+  background: var(--zig-md-surface-raised);
+  color: var(--zig-md-text);
+  box-shadow: var(--zig-md-shadow);
+}
+#zig-md-downloads button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: 500 14px/1.4 var(--zig-md-sans);
+  text-align: start;
+  cursor: pointer;
+}
+#zig-md-downloads button:enabled:hover,
+#zig-md-downloads button:focus-visible {
+  background: var(--zig-md-accent-soft);
+  color: var(--zig-md-accent);
+}
+#zig-md-downloads button:disabled { opacity: 0.45; }
+
+.zig-md-actions button:enabled:hover,
+.zig-md-copy:hover {
+  border-color: var(--zig-md-accent);
+  color: var(--zig-md-accent);
+}
+
+#zig-md-document {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 48px clamp(24px, 6vw, 80px) 100px;
+  font-family: var(--zig-md-sans);
+  font-size: var(--zig-md-font-size);
+  line-height: var(--zig-md-line-height);
+  overflow-wrap: break-word;
+}
+
+#zig-md-shell.is-centered #zig-md-document {
+  max-width: var(--zig-md-width);
+  margin: 0 auto;
+}
+
+#zig-md-document > :first-child {
+  margin-top: 0;
+}
+
+#zig-md-document h1,
+#zig-md-document h2,
+#zig-md-document h3,
+#zig-md-document h4,
+#zig-md-document h5,
+#zig-md-document h6 {
+  position: relative;
+  margin: 1.65em 0 0.65em;
+  color: var(--zig-md-text);
+  font-family: var(--zig-md-sans);
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  scroll-margin-top: 72px;
+}
+
+#zig-md-document h1 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--zig-md-border);
+  font-size: 2.25em;
+}
+
+#zig-md-document h2 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--zig-md-border);
+  font-size: 1.65em;
+}
+
+#zig-md-document h3 { font-size: 1.3em; }
+#zig-md-document h4 { font-size: 1.1em; }
+
+.zig-md-heading-anchor {
+  position: absolute;
+  right: 100%;
+  box-sizing: border-box;
+  width: 30px;
+  padding-right: 8px;
+  color: var(--zig-md-accent);
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0;
+}
+
+#zig-md-document :is(h1,h2,h3,h4,h5,h6):hover .zig-md-heading-anchor,
+.zig-md-heading-anchor:focus {
+  opacity: 1;
+}
+
+#zig-md-document p,
+#zig-md-document ul,
+#zig-md-document ol,
+#zig-md-document blockquote,
+#zig-md-document pre,
+#zig-md-document table {
+  margin: 0 0 1.15em;
+}
+
+#zig-md-document a {
+  color: var(--zig-md-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+#zig-md-document blockquote {
+  padding: 0.2em 1em;
+  border-left: 4px solid var(--zig-md-border);
+  color: var(--zig-md-muted);
+}
+
+#zig-md-document blockquote > :last-child { margin-bottom: 0; }
+
+#zig-md-document .zig-md-alert {
+  --alert-color: color-mix(in srgb, var(--alert-hue, var(--zig-md-accent)) 50%, var(--zig-md-text));
+  border-color: var(--alert-color);
+  color: var(--zig-md-text);
+}
+
+.zig-md-alert-tip { --alert-hue: #238636; }
+.zig-md-alert-important { --alert-hue: #8957e5; }
+.zig-md-alert-warning { --alert-hue: #b38300; }
+.zig-md-alert-caution { --alert-hue: #d1242f; }
+
+#zig-md-document .zig-md-alert-title {
+  color: var(--alert-color);
+  font-weight: 650;
+  margin-bottom: 0.35em;
+  break-after: avoid;
+}
+
+#zig-md-document .zig-md-frontmatter {
+  margin-bottom: 1.15em;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 9px;
+}
+
+.zig-md-frontmatter > summary {
+  cursor: pointer;
+  padding: 0.4em 0.8em;
+  font-weight: 600;
+}
+
+#zig-md-document .zig-md-frontmatter > pre {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--zig-md-border);
+  border-radius: 0 0 9px 9px;
+  white-space: pre-wrap;
+}
+
+#zig-md-document hr {
+  height: 1px;
+  margin: 2em 0;
+  border: 0;
+  background: var(--zig-md-border);
+}
+
+#zig-md-document code {
+  border-radius: 5px;
+  background: var(--zig-md-code);
+  font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#zig-md-document :not(pre) > code {
+  padding: 0.15em 0.38em;
+}
+
+#zig-md-document .zig-math {
+  font-family: math, "STIX Two Math", "Cambria Math", serif;
+}
+
+#zig-md-document .zig-math[display="inline"] {
+  font-size: 1.05em;
+  vertical-align: -0.08em;
+}
+
+#zig-md-document .zig-math[display="block"] {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+#zig-md-document div.zig-math-display {
+  padding: 1.25em 0;
+}
+
+#zig-md-document .zig-math-display.zig-math-display-center {
+  text-align: center;
+}
+
+#zig-md-document .zig-math-display.zig-math-display-start {
+  text-align: start;
+}
+
+#zig-md-document .zig-math mtd[columnalign="left"] {
+  text-align: left;
+}
+
+#zig-md-document .zig-math mtd[columnalign="right"] {
+  text-align: right;
+}
+
+#zig-md-document .zig-math-display-start mtr > mtd:first-child[columnalign="left"] {
+  padding-left: 0;
+}
+
+#zig-md-document pre {
+  position: relative;
+  font-size: inherit;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 9px;
+  background: var(--zig-md-code);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--zig-md-bg) 50%, transparent);
+}
+
+#zig-md-document .zig-md-code-block {
+  position: relative;
+  margin: 0 0 1.15em;
+}
+
+#zig-md-document .zig-md-code-block pre {
+  margin: 0;
+}
+
+#zig-md-document .zig-md-code-block pre[data-language] {
+  padding-top: 43px;
+}
+
+.zig-md-language {
+  position: absolute;
+  top: 14px;
+  left: 20px;
+  z-index: 1;
+  color: var(--zig-md-muted);
+  font: 600 10px/1.2 var(--zig-md-sans);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+
+#zig-md-document pre code {
+  display: block;
+  min-width: max-content;
+  padding: 0;
+  background: transparent;
+  color: var(--zig-md-code-text);
+  white-space: pre;
+}
+
+#zig-md-document :is(.syntax-comment, .syntax-documentation) {
+  color: var(--zig-md-syntax-comment);
+  font-style: italic;
+}
+
+#zig-md-document :is(.syntax-keyword, .syntax-macro) {
+  color: var(--zig-md-syntax-keyword);
+  font-weight: bold;
+}
+
+#zig-md-document :is(.syntax-string, .syntax-escape, .syntax-markup-code) {
+  color: var(--zig-md-syntax-string);
+}
+
+#zig-md-document .syntax-builtin {
+  color: var(--zig-md-syntax-builtin);
+}
+
+#zig-md-document :is(.syntax-boolean, .syntax-constant) {
+  color: var(--zig-md-syntax-null);
+}
+
+#zig-md-document .syntax-number {
+  color: var(--zig-md-syntax-number);
+}
+
+#zig-md-document :is(.syntax-function, .syntax-constructor) {
+  color: var(--zig-md-syntax-function);
+  font-weight: bold;
+}
+
+#zig-md-document :is(.syntax-type, .syntax-namespace, .syntax-attribute, .syntax-label,
+  .syntax-parameter, .syntax-property) {
+  color: var(--zig-md-syntax-type);
+  font-weight: bold;
+}
+
+#zig-md-document :is(.syntax-tag, .syntax-markup-heading, .syntax-markup-strong) {
+  color: var(--zig-md-syntax-function);
+}
+
+#zig-md-document :is(.syntax-operator, .syntax-punctuation, .syntax-special) {
+  color: var(--zig-md-code-text);
+}
+
+#zig-md-document :is(.syntax-markup-emphasis, .syntax-markup-link, .syntax-markup-list,
+  .syntax-markup-quote, .syntax-markup-strikethrough) {
+  color: var(--zig-md-accent);
+}
+
+#zig-md-document .syntax-invalid {
+  color: var(--zig-md-syntax-keyword);
+  background: var(--zig-md-syntax-invalid-bg);
+}
+
+#zig-md-shell.code-wrap #zig-md-document pre code {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.zig-md-code-block > .zig-md-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  padding: 5px 8px;
+  opacity: 0;
+}
+
+#zig-md-document .zig-md-code-block:hover > .zig-md-copy,
+.zig-md-copy:focus { opacity: 1; }
+
+@media (hover: none), (pointer: coarse) {
+  .zig-md-code-block > .zig-md-copy { opacity: 1; }
+}
+
+#zig-md-document table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-spacing: 0;
+  border-collapse: collapse;
+  font-family: var(--zig-md-sans);
+  font-size: 0.92em;
+}
+
+#zig-md-document th,
+#zig-md-document td {
+  padding: 8px 13px;
+  border: 1px solid var(--zig-md-border);
+}
+
+#zig-md-document th { background: var(--zig-md-surface); }
+#zig-md-document tr:nth-child(even) { background: color-mix(in srgb, var(--zig-md-surface) 65%, transparent); }
+
+#zig-md-document img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5em auto;
+  border-radius: 6px;
+}
+
+#zig-md-document input[type='checkbox'] {
+  margin: 0 0.4em 0.2em -1.35em;
+  vertical-align: middle;
+  accent-color: var(--zig-md-accent);
+}
+
+#zig-md-document li.zig-md-task-item {
+  list-style: none;
+}
+
+#zig-md-document .footnotes {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid var(--zig-md-border);
+  color: var(--zig-md-muted);
+  font-size: 0.9em;
+}
+
+#zig-md-toc {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 25;
+  display: none;
+  box-sizing: border-box;
+  width: 260px;
+  overflow: auto;
+  padding: 24px 18px;
+  border-right: 1px solid var(--zig-md-border);
+  background: var(--zig-md-surface);
+}
+
+#zig-md-shell.has-toc #zig-md-toc { display: block; }
+
+.zig-md-toc-heading {
+  margin: 2px 8px 16px;
+  color: var(--zig-md-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#zig-md-toc nav { display: grid; gap: 2px; }
+
+#zig-md-toc nav a {
+  display: block;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--zig-md-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  transition: background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+#zig-md-toc nav a:hover,
+#zig-md-toc nav a.is-active {
+  background: var(--zig-md-accent-soft);
+  color: var(--zig-md-accent);
+}
+
+#zig-md-toc nav a.is-active {
+  box-shadow: inset 2px 0 0 var(--zig-md-accent);
+  font-weight: 700;
+}
+
+#zig-md-toc nav a.level-2 { padding-left: 18px; }
+#zig-md-toc nav a.level-3 { padding-left: 30px; font-size: 12px; }
+.zig-md-toc-empty { padding: 0 8px; color: var(--zig-md-muted); font-size: 13px; }
+
+.zig-md-raw {
+  min-height: 70vh;
+  overflow: visible !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  white-space: pre-wrap !important;
+}
+
+#zig-md-scroll-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 40px;
+  height: 40px;
+  box-shadow: var(--zig-md-shadow);
+  font-size: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: 150ms ease;
+}
+
+#zig-md-scroll-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.zig-md-notification {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  padding: 10px 14px;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 8px;
+  background: var(--zig-md-surface-raised);
+  box-shadow: var(--zig-md-shadow);
+  color: var(--zig-md-text);
+  font: 600 13px/1.3 var(--zig-md-sans);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: 150ms ease;
+}
+
+.zig-md-notification.is-visible { opacity: 1; transform: translateY(0); }
+.zig-md-notification.is-error { border-color: #d1242f; color: #d1242f; }
+
+.zig-md-heading-picker {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: min(12vh, 5rem) auto auto;
+  padding: 1rem;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 12px;
+  background: var(--zig-md-surface-raised);
+  color: var(--zig-md-text);
+  box-shadow: var(--zig-md-shadow);
+  font: 15px/1.4 var(--zig-md-sans);
+}
+
+.zig-md-heading-picker::backdrop { background: rgb(15 23 42 / 40%); }
+.zig-md-heading-picker header, .zig-md-heading-picker [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.zig-md-heading-picker label { font-weight: 650; }
+.zig-md-heading-picker button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--zig-md-muted);
+  background: var(--zig-md-surface);
+  font: 20px/1 var(--zig-md-sans);
+  cursor: pointer;
+}
+.zig-md-heading-picker input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.65rem 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--zig-md-border);
+  border-radius: 7px;
+  background: var(--zig-md-bg);
+  color: var(--zig-md-text);
+  font: inherit;
+}
+.zig-md-heading-picker :focus-visible { outline: 2px solid var(--zig-md-accent); }
+.zig-md-heading-picker [role='listbox'] {
+  max-height: min(42dvh, 21rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.zig-md-heading-picker [role='option'] {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.zig-md-heading-picker [role='option']:hover { background: var(--zig-md-surface); }
+.zig-md-heading-picker [aria-selected='true'] {
+  color: var(--zig-md-accent);
+  background: var(--zig-md-accent-soft);
+  box-shadow: inset 2px 0 0 var(--zig-md-accent);
+}
+.zig-md-heading-picker small { flex-shrink: 0; }
+.zig-md-heading-picker [role='status'] { margin: 0.5rem 0 0; color: var(--zig-md-muted); font-size: 0.85em; }
+
+@media (forced-colors: active) {
+  .zig-md-heading-picker [aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+@media (min-width: 1100px) and (min-height: 575px) {
+  #zig-md-toolbar {
+    position: fixed;
+    top: auto;
+    right: 19px;
+    bottom: 76px;
+    min-height: 0;
+    padding: 6px;
+    border: 1px solid color-mix(in srgb, var(--zig-md-border) 75%, transparent);
+    border-radius: 9px;
+    box-shadow: var(--zig-md-shadow);
+    transform: none;
+  }
+
+  .zig-md-actions { flex-direction: column; }
+  body:not(.zig-source-page) .zig-md-font-controls button { height: 34px; }
+  #zig-md-downloads {
+    inset: auto 70px 76px auto;
+    bottom: anchor(bottom, 76px);
+    right: anchor(left, 70px);
+    margin: 0 4px 0 0;
+  }
+}
+
+@media (max-width: 900px) {
+  #zig-md-toc { width: 220px; }
+  #zig-md-shell.has-toc #zig-md-main { margin-left: 220px; }
+  #zig-md-document { padding-inline: 30px; }
+}
+
+@media (max-width: 680px) {
+  #zig-md-main { transition: none; }
+  #zig-md-shell.has-toc #zig-md-main { margin-left: 0; }
+  #zig-md-toc {
+    inset: 52px 0 auto;
+    width: auto;
+    max-height: 52vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--zig-md-border);
+    box-shadow: var(--zig-md-shadow);
+  }
+  #zig-md-document { padding: 32px 20px 80px; }
+}
+
+@media (max-width: 440px) {
+  #zig-md-toolbar { padding-inline: 6px; }
+  .zig-md-actions { min-width: 0; gap: 1px; overflow-x: auto; }
+  .zig-md-actions button { min-width: 24px; }
+}
+
+@media print {
+  .zig-md-heading-picker,
+  .zig-md-heading-picker::backdrop,
+  #zig-md-toolbar,
+  #zig-md-downloads,
+  #zig-md-toc,
+  #zig-md-scroll-top,
+  .zig-md-copy,
+  .zig-md-heading-anchor { display: none !important; }
+  #zig-md-shell.has-toc #zig-md-main { margin-left: 0; }
+  #zig-md-document { max-width: none !important; padding: 0; }
+  #zig-md-document .zig-md-alert { --alert-color: #333; color: #111; background: white; }
+  #zig-md-document pre { overflow: visible; }
+  #zig-md-document pre code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* With eight lines on each side of a break, samples under 16 lines stay
+       together and a longer listing can use the space left on the page. */
+    orphans: 8;
+    widows: 8;
+  }
+  #zig-md-document table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  #zig-md-document tr,
+  #zig-md-document .zig-math[display="block"],
+  #zig-md-document .zig-math-display,
+  .zig-diagram-container { break-inside: avoid; }
+}
+
+/* Native Mermaid Diagram Styles */
+.zig-diagram-container {
+  display: block;
+  margin: 1.5rem 0;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+.zig-diagram-svg {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin-inline: auto;
+  font-family: var(--zig-md-sans, system-ui, sans-serif);
+  font-size: 14px;
+}
+
+.zig-diagram-node-box {
+  fill: var(--zig-md-surface, #f6f8fa);
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-label {
+  fill: var(--zig-md-text, #24292f);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Match the advance widths the Mermaid engine uses to size entity and class compartments. */
+.zig-diagram-class-name,
+.zig-diagram-class-member,
+.zig-diagram-er-name,
+.zig-diagram-er-attribute {
+  font-family: Arial, 'Liberation Sans', sans-serif;
+}
+
+.zig-diagram-edge-line {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+  fill: none;
+}
+
+.zig-diagram-inheritance,
+.zig-diagram-state-end,
+.zig-diagram-er-zero {
+  fill: var(--zig-md-surface-raised, #fff);
+  stroke: var(--zig-md-muted, #656d76);
+}
+
+.zig-diagram-edge-dotted {
+  stroke-dasharray: 4,4;
+}
+
+.zig-diagram-edge-thick {
+  stroke-width: 2.5px;
+}
+
+.zig-diagram-edge-label {
+  fill: var(--zig-md-muted, #656d76);
+  font-size: 14px;
+}
+
+.zig-diagram-arrow {
+  fill: var(--zig-md-muted, #656d76);
+}
+
+.zig-diagram-arrow-open {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-cross {
+  stroke: var(--zig-md-muted, #656d76);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-lifeline {
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1px;
+}
+
+.zig-diagram-activation {
+  fill: var(--zig-md-accent-soft, #ddf4ff);
+  stroke: var(--zig-md-accent, #0969da);
+  stroke-width: 1.5px;
+}
+
+.zig-diagram-note-box {
+  fill: #fffbe6;
+  stroke: #ffe58f;
+  stroke-width: 1px;
+}
+
+:root[data-zig-markdown-theme='dark'] .zig-diagram-note-box {
+  fill: #2b2611;
+  stroke: #594e1d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-zig-markdown-theme='auto'] .zig-diagram-note-box {
+    fill: #2b2611;
+    stroke: #594e1d;
+  }
+}
+
+.zig-diagram-note-text {
+  fill: var(--zig-md-text, #24292f);
+  font-size: 14px;
+}
+
+.zig-diagram-subgraph-box {
+  fill: var(--zig-md-surface-raised, #ffffff);
+  stroke: var(--zig-md-border, #d0d7de);
+  stroke-width: 1px;
+  stroke-dasharray: 4,4;
+}
+
+.zig-diagram-subgraph-label {
+  fill: var(--zig-md-muted, #656d76);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+
+.zig-diagram-title { fill: var(--zig-md-text, #24292f); font-size: 14px; }
+@media print {
+  .zig-diagram-container { overflow: visible; }
+  .zig-diagram-svg { max-width: 100%; }
+  .zig-diagram-state-start, .zig-diagram-state-end-dot { fill: #333; }
+  .zig-diagram-state-end, .zig-diagram-er-zero { fill: white; stroke: #333; }
+}
+@media (forced-colors: active) {
+  :root { scrollbar-color: auto; }
+  *::-webkit-scrollbar-track { background: Canvas; }
+  *::-webkit-scrollbar-thumb { background: CanvasText; border-color: Canvas; }
+  .zig-diagram-node-box, .zig-diagram-note-box, .zig-diagram-activation, .zig-diagram-subgraph-box { fill: Canvas; stroke: CanvasText; }
+  :root[data-zig-markdown-theme] .zig-diagram-note-box { fill: Canvas; stroke: CanvasText; }
+  .zig-diagram-label, .zig-diagram-edge-label, .zig-diagram-note-text, .zig-diagram-title { fill: CanvasText; }
+  .zig-diagram-edge-line, .zig-diagram-lifeline, .zig-diagram-arrow-open, .zig-diagram-cross { stroke: CanvasText; }
+  .zig-diagram-arrow { fill: CanvasText; }
+}
+
+  </style>
+</head>
+<body class="zig-md-page">
+  <div id="zig-md-shell" class="is-centered" style="--zig-md-width:960px;--zig-md-font-size:16px;--zig-md-line-height:1.65">
+    <aside id="zig-md-toc" aria-label="Table of contents">
+      <div class="zig-md-toc-heading">On this page</div>
+      <nav><a href="#mit-license" class="level-1">MIT License</a></nav>
+    </aside>
+    <div id="zig-md-main">
+      <header id="zig-md-toolbar" aria-label="Document tools">
+        <div class="zig-md-actions">
+          <button type="button" data-action="toc" title="Toggle table of contents" aria-label="Toggle table of contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<span class="zig-md-font-controls" role="group" aria-label="Font size"><button type="button" data-action="font-increase" data-font-step="2" value="32" aria-label="Increase font size" title="Increase font size" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2 19 5.5-14L13 19M4 14h7M16 11h6M19 8v6"/></svg>
+</button><button type="button" data-action="font-decrease" data-font-step="-2" value="12" aria-label="Decrease font size" title="Decrease font size" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2 19 5.5-14L13 19M4 14h7M16 11h6"/></svg>
+</button></span>          <button type="button" data-action="theme" title="Switch color theme" aria-label="Switch color theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg></button>
+        </div>
+      </header>
+      <main id="zig-md-document"><h1 id="mit-license"><a class="zig-md-heading-anchor" href="#mit-license" aria-label="Link to MIT License">#</a>MIT License</h1>
+<p>Copyright (c) 2026 Zig Markdown Viewer contributors</p>
+<p>Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:</p>
+<p>The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.</p>
+<p>THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</p>
+<p><a href="./">← Zig Markdown Viewer</a></p>
+</main>
+      <button id="zig-md-scroll-top" type="button" aria-label="Scroll to top">↑</button>
+    </div>
+  </div>
+  <script>
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const shell = document.querySelector('#zig-md-shell');
+  const tocToggle = document.querySelector('[data-action="toc"]');
+  const themeToggle = document.querySelector('[data-action="theme"]');
+  const mobileToc = matchMedia('(max-width: 680px)');
+
+  const fontButtons = document.querySelectorAll('#zig-md-toolbar [data-font-step]');
+  function applyFontSize(size) {
+    shell.style.setProperty('--zig-md-font-size', `${size}px`);
+    for (const button of fontButtons) button.disabled = size === Number(button.value);
+  }
+  if (fontButtons.length) {
+    let size = parseFloat(shell.style.getPropertyValue('--zig-md-font-size'));
+    applyFontSize(size);
+    for (const button of fontButtons) {
+      button.hidden = false;
+      const step = Number(button.dataset.fontStep);
+      const limit = Number(button.value);
+      button.addEventListener('click', () => {
+        size = step < 0 ? Math.max(limit, size + step) : Math.min(limit, size + step);
+        applyFontSize(size);
+      });
+    }
+  }
+
+  function updateTocToggle() {
+    const visible = shell?.classList.contains('has-toc') || false;
+    tocToggle?.setAttribute('aria-pressed', String(visible));
+  }
+
+  tocToggle?.addEventListener('click', () => {
+    shell?.classList.toggle('has-toc');
+    updateTocToggle();
+  });
+
+  function closeMobileToc() {
+    if (!mobileToc.matches) return;
+    shell?.classList.remove('has-toc');
+    updateTocToggle();
+  }
+
+  function updateThemeToggle() {
+    const setting = root.dataset.zigMarkdownTheme;
+    const dark = setting === 'dark' ||
+      (setting === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    themeToggle?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeToggle?.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+
+  themeToggle?.addEventListener('click', () => {
+    const setting = root.dataset.zigMarkdownTheme;
+    const dark = setting === 'dark' ||
+      (setting === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.zigMarkdownTheme = dark ? 'light' : 'dark';
+    updateThemeToggle();
+  });
+
+  function copyText(text) {
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.append(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+    return Promise.resolve();
+  }
+
+  document.querySelectorAll('.zig-md-copy').forEach(button => {
+    const code = button.parentElement?.querySelector('code');
+    button.addEventListener('click', async () => {
+      await copyText(code?.textContent || '');
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
+    });
+  });
+
+  const scrollTop = document.querySelector('#zig-md-scroll-top');
+  scrollTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  const entries = [...document.querySelectorAll('#zig-md-toc nav a')]
+    .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+    .filter(entry => entry.heading);
+  for (const entry of entries) entry.link.addEventListener('click', closeMobileToc);
+  let scrollFrame = null;
+
+  function updateScrollState() {
+    scrollTop?.classList.toggle('is-visible', scrollY > 500);
+    if (entries.length === 0) return;
+
+    let active = entries[0];
+    const atBottom = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    if (atBottom) {
+      active = entries[entries.length - 1];
+    } else {
+      for (const entry of entries) {
+        if (entry.heading.getBoundingClientRect().top > 96) break;
+        active = entry;
+      }
+    }
+
+    for (const entry of entries) {
+      const isActive = entry === active;
+      entry.link.classList.toggle('is-active', isActive);
+      if (isActive) entry.link.setAttribute('aria-current', 'location');
+      else entry.link.removeAttribute('aria-current');
+    }
+  }
+
+  window.addEventListener('scroll', () => {
+    if (scrollFrame !== null) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = null;
+      updateScrollState();
+    });
+  }, { passive: true });
+  mobileToc.addEventListener('change', closeMobileToc);
+  closeMobileToc();
+  updateTocToggle();
+  updateThemeToggle();
+  updateScrollState();
+})();
+
+  </script>
+</body>
+</html>
