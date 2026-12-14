@@ -204,6 +204,7 @@ fn angle(hours: f64) f64 {
     }
     return ZigMarkdownStandalone.buildHtml({
       documentHtml: article.innerHTML, css, centered: true,
+      theme: document.documentElement.dataset.zigMarkdownTheme,
       title: headings[0]?.label || 'Markdown document',
       tocHtml: app.presentation({ headings }).toc, tocVisible: headings.length > 1,
     });

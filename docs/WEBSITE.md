@@ -78,6 +78,11 @@ panels, borders, text, accents and code colors. Keep the browser theme color
 in sync with `--zig-md-bg` and the install button's `--brand` color in sync
 with the [extension icon](../extension/icons/favicon.svg).
 
+The build generates dark reader pages from `PRIVACY.md` and `LICENSE`.
+The playground's standalone HTML downloads also open in dark mode. Their
+reader toolbar still lets visitors switch themes. A checksum in the asset
+URLs refreshes older copies of the website styles and playground script.
+
 The page and social preview use the same [star atlas illustration](../site/orbit-atlas.webp).
 The four demo tabs explore a model moon's orbit through notes, equations,
 diagrams and code.
