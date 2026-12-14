@@ -4,6 +4,10 @@
   // The navigation already belongs to the site's HTML renderer.
   if (document.contentType === 'text/html' || document.contentType === 'application/xhtml+xml') return;
 
+  // A popup action can coincide with automatic injection on a newly allowed site.
+  if (globalThis.zigMarkdownStarted) return;
+  globalThis.zigMarkdownStarted = true;
+
   let app;
   let headingPicker;
   const allHeadingLevels = 'h1,h2,h3,h4,h5,h6';

@@ -1,7 +1,8 @@
 (() => {
   'use strict';
 
-  importScripts('app.js', 'browser.js', 'source-languages.js');
+  importScripts('app.js', 'browser.js', 'source-languages.js', 'web-access.js');
+  globalThis.ZigWebAccess.listen();
 
   async function configureHtmlMenu() {
     const app = await globalThis.ZigViewerApp.load();

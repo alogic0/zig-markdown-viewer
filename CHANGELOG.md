@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- View web Markdown once from the popup, allow one site or opt into automatic viewing on all sites. New installs start with local files only. Review or remove website grants under **Web access**.
+
 - Move or extend source selections by grapheme, word, logical line, page and document. Jump between Markdown headings and use the command palette for navigation.
 
 - Select the next or all matching occurrences in either source editor and edit them together.

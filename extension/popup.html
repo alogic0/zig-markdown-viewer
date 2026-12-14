@@ -15,7 +15,7 @@
       </div>
       <div>
         <h1>Zig Markdown Viewer</h1>
-        <p>Local Markdown and source, rendered by Zig</p>
+        <p>Read, edit and export Markdown</p>
       </div>
     </header>
 
@@ -29,8 +29,18 @@
     <button type="button" id="edit-current-file" class="wide-button" disabled title="Open a local .html or .htm file to edit it.">Edit current HTML file</button>
     <p id="edit-current-error" role="alert" hidden></p>
 
+    <aside class="file-access-notice" id="web-document" hidden>
+      <strong id="web-document-name"></strong>
+      <div class="web-actions">
+        <button type="button" id="view-once" class="wide-button">View once</button>
+        <button type="button" id="allow-site" class="wide-button">Always on this site</button>
+      </div>
+    </aside>
+    <p id="web-status" role="status" hidden></p>
+
     <nav aria-label="Popup sections">
       <button type="button" class="tab is-active" data-tab="recent">Recent</button>
+      <button type="button" class="tab" data-tab="web">Web access</button>
       <button type="button" class="tab" data-tab="settings">Settings</button>
     </nav>
 
@@ -43,6 +53,18 @@
         </div>
         <input id="recent-search" type="search" placeholder="Search files…" autocomplete="off">
         <div id="recent-list"></div>
+      </section>
+
+      <section id="web" class="panel">
+        <h2>Automatic Markdown viewing</h2>
+        <p>By default, websites stay unchanged. Open a raw Markdown link and click the extension to view it once or allow its site.</p>
+        <button type="button" class="wide-button" id="grant-current-site" hidden></button>
+        <label class="row toggle-row">
+          <span><strong>All websites</strong><small>Automatically render Markdown links on any HTTP or HTTPS site. Turning this off removes all website grants.</small></span>
+          <input id="allow-all" type="checkbox">
+        </label>
+        <div id="site-list"></div>
+        <p>Changes apply on the next page load. Chrome grants access on every port of each listed host.</p>
       </section>
 
       <section id="settings" class="panel">
@@ -121,6 +143,7 @@
     <script src="js/app.js"></script>
     <script src="js/browser.js"></script>
     <script src="js/wasm.js"></script>
+    <script src="js/web-access.js"></script>
     <script src="js/popup.js"></script>
   </body>
 </html>

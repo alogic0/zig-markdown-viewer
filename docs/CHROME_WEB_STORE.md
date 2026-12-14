@@ -1,6 +1,6 @@
 # Chrome Web Store Submission
 
-This document contains the canonical copy and disclosures for the `0.41.1`
+This document contains the canonical copy and disclosures for the `0.42.0`
 submission. Keep the dashboard answers consistent with `PRIVACY.md` and the
 extension manifest.
 
@@ -72,10 +72,20 @@ permission is not usable until the user makes that choice.
 Required to offer **Edit with Zig Markdown Viewer** when right-clicking local
 HTML/HTM documents. The action opens their source in the extension editor.
 
-### Host access: HTTP and HTTPS
+### activeTab
 
-Required because Markdown documents can be hosted on any domain. The content
-script matches only supported Markdown filename extensions. The background
+The popup identifies the site for an access request and uses temporary access
+to display the current Markdown document when the user chooses **View once**.
+
+### scripting
+
+Runs the packaged viewer for **View once** and registers Markdown content
+scripts on websites the user approves. Removing access updates registration.
+
+### Optional host access for HTTP and HTTPS
+
+The user may opt into automatic viewing on the current site or on all sites.
+The content script matches only supported Markdown filename extensions. The background
 worker may fetch only the exact Markdown URL the user opened, with credentials
 omitted, to preserve text and provide explicitly enabled auto-refresh. Source
 interception remains restricted to local `file://` URLs.

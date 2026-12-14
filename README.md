@@ -43,6 +43,12 @@ choose **Open extension settings** on the welcome page or in the popup, turn on
 **Allow access to file URLs**, then open or reload a local file. You can skip
 this step when reading Markdown on the web.
 
+For a raw Markdown link, click the extension and choose **View once** or
+**Always on this site**. Open **Web access** in the popup to remove a site or
+allow all HTTP and HTTPS sites. Website access starts off. A site grant covers
+one scheme and hostname, including all ports. Reload open pages after revoking
+access. Turning off **All websites** removes all web grants.
+
 Build the deterministic Chrome Web Store/GitHub release archive with:
 
 ```sh
@@ -50,7 +56,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.41.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.42.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:

@@ -24,7 +24,7 @@ and history are not synchronized by this extension.
 
 ## Network access
 
-For an opened HTTP or HTTPS Markdown or supported source URL, the extension may
+For an opened HTTP or HTTPS Markdown document, the extension may
 fetch that same URL to obtain its text. The request omits browser credentials
 and bypasses the HTTP cache so optional auto-refresh can detect changes. Any
 request needed to load a linked image is performed by the browser directly
@@ -68,10 +68,15 @@ download button and are saved through the browser's normal download behavior.
 - `file:///*` allows rendering local Markdown and supported non-HTML source
   files in place after the user explicitly enables file URL access for the
   extension, and reading local HTML/HTM source when the user opens it in the editor.
-- `http://*/*` and `https://*/*` allow rendering Markdown documents on
-  arbitrary sites and fetching the exact Markdown URL the user opened. Content
-  scripts remain restricted to supported Markdown extensions; source
-  interception is restricted to local `file://` URLs.
+- `activeTab` lets the popup identify the current site and view a Markdown
+  document once when the user invokes the extension.
+- `scripting` runs the packaged viewer on request and registers it for automatic
+  viewing on approved sites.
+- HTTP and HTTPS host permissions are optional. In the popup the user can
+  grant a site (one scheme and hostname, across ports) or all websites.
+  Chrome manages these grants. The popup's Web access tab can remove them.
+  A one-time view does not create a permanent grant. Changes to automatic
+  viewing apply on subsequent navigations. Source interception is local only.
 
 ## Changes and contact
 

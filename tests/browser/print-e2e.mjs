@@ -1,3 +1,4 @@
+import { allowLoopback } from './allow-loopback.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -104,6 +105,7 @@ let browser, socket;
 try {
   const extension = join(temporary, 'extension');
   await cp(assets, extension, { recursive: true });
+  await allowLoopback(extension);
   // Capture the print call in the content script's isolated world. Page.printToPDF checks the output below.
   await appendFile(join(extension, 'js/content.js'), `
     window.print = () => {
@@ -146,6 +148,13 @@ try {
 
   await waitFor('extension service worker', async () =>
     (await command('Target.getTargets')).targetInfos.some(t => t.type === 'service_worker' && t.url.endsWith('/js/background.js')));
+  const worker = (await command('Target.getTargets')).targetInfos.find(t => t.type === 'service_worker' && t.url.endsWith('/js/background.js'));
+  const workerSession = await command('Target.attachToTarget', { targetId: worker.targetId, flatten: true });
+  await waitFor('Markdown site registration', async () => (await command('Runtime.evaluate', {
+    expression: 'chrome.scripting.getRegisteredContentScripts().then(s => s.some(item => item.id === "markdown-web"))',
+    awaitPromise: true, returnByValue: true,
+  }, workerSession.sessionId)).result.value);
+  await command('Target.detachFromTarget', { sessionId: workerSession.sessionId });
   await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: temporary });
   const { targetId } = await command('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });

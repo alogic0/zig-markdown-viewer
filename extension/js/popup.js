@@ -61,6 +61,7 @@
   async function setupCurrentFile() {
     const button = document.getElementById('edit-current-file');
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await setupWebAccess(tab);
     const file = app.ui('file', globalThis.ZigBrowser.url(tab?.url));
     button.disabled = !file.canEditHtml;
     if (file.canEditHtml) button.title = file.sourceName;
@@ -77,6 +78,79 @@
         button.disabled = false;
       }
     });
+  }
+
+  async function setupWebAccess(tab) {
+    const web = globalThis.ZigWebAccess;
+    const site = web.sitePattern(tab?.url);
+    const markdown = web.isMarkdownLink(app, tab?.url);
+    const status = document.getElementById('web-status');
+    const all = document.getElementById('allow-all');
+    const list = document.getElementById('site-list');
+    const current = document.getElementById('grant-current-site');
+    const once = document.getElementById('view-once');
+    const always = document.getElementById('allow-site');
+    const prompt = document.getElementById('web-document');
+
+    function report(message) {
+      status.hidden = !message;
+      status.textContent = message;
+    }
+
+    async function refresh() {
+      const grants = await web.grants();
+      all.checked = web.allSites.every(origin => grants.includes(origin));
+      const granted = web.covers(grants, tab?.url);
+      current.hidden = !site || granted;
+      prompt.hidden = !markdown || granted;
+      if (site) {
+        const host = site.slice(0, -2);
+        current.textContent = 'Allow ' + host;
+        document.getElementById('web-document-name').textContent = 'Markdown on ' + host;
+      }
+      list.replaceChildren();
+      if (all.checked) return;
+      for (const origin of grants) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const label = document.createElement('span');
+        label.textContent = origin.slice(0, -2);
+        const remove = document.createElement('button');
+        remove.className = 'text-button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', 'Remove access to ' + label.textContent);
+        remove.addEventListener('click', () => change([origin], false));
+        row.append(label, remove);
+        list.append(row);
+      }
+    }
+
+    async function view() {
+      try {
+        if ((await chrome.storage.local.get('enabled')).enabled === false) {
+          report('Enable the viewer in Settings first.');
+          return;
+        }
+        if (await web.view(tab)) window.close();
+        else report('Open a raw Markdown link instead of an HTML page.');
+      } catch (error) { report(error.message); }
+    }
+
+    async function change(origins, allow) {
+      report('');
+      try {
+        const granted = allow ? await chrome.permissions.request({ origins })
+          : await chrome.permissions.remove({ origins });
+        if (!granted) report('Website access did not change.');
+        else if (allow && markdown) window.close();
+      } catch (error) { report(error.message); }
+      await refresh();
+    }
+
+    once.addEventListener('click', view);
+    for (const button of [always, current]) button.addEventListener('click', () => change([site], true));
+    all.addEventListener('change', () => change(web.allSites, all.checked));
+    await refresh();
   }
 
   async function renderRecent(query = '') {

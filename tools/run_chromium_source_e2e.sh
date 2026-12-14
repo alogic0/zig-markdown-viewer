@@ -47,6 +47,7 @@ trap cleanup EXIT HUP INT TERM
 
 mkdir -p "${work_dir}/extension"
 cp -R "${extension_dir}/." "${work_dir}/extension/"
+node --input-type=module -e 'import { allowLoopback } from "./tests/browser/allow-loopback.mjs"; await allowLoopback(process.argv[1])' "${work_dir}/extension"
 cp "${renderer_wasm}" "${work_dir}/extension/renderer.wasm"
 cp "${source_file}" "${work_dir}/sample.zig"
 cp "${html_file}" "${work_dir}/sample.html"

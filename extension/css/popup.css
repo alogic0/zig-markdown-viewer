@@ -249,3 +249,9 @@ body.recent-page {
 .recent-page .recent-item span { white-space: normal; overflow-wrap: anywhere; font-size: 0.85em; }
 .recent-page .recent-item strong { overflow-wrap: anywhere; }
 .recent-page :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.web-actions { display: flex; gap: 8px; margin-top: 8px; }
+#web-status { margin: 0 16px 10px; color: var(--muted); }
+#web-document-name, #site-list span, #grant-current-site { overflow-wrap: anywhere; }
+#web p { color: var(--muted); }
+#web .wide-button { margin-top: 0; }
