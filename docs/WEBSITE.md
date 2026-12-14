@@ -23,19 +23,21 @@ Chrome Web Store archive.
 
 ## Browser check
 
-With the local server running, open a second terminal at the repository root.
-The test uses Node.js, Chrome and `unzip`. Set `CHROME_EXE` if Chrome is
-installed somewhere other than `/usr/bin/google-chrome`.
+Run the check on Linux with Python 3, Chrome and
+[zig-cdp](https://github.com/alogic0/zig-cdp). Set `ZIG_CDP` to the executable
+or put it on PATH. The runner also checks `../zig-cdp/zig-out/bin/zig-cdp`.
+Set `CHROME_EXE` to override browser discovery. The check starts its own
+temporary server for a local build.
 
 ```sh
-npm install --prefix zig-out/website-tools --no-save --ignore-scripts playwright-core
-export NODE_PATH="$PWD/zig-out/website-tools/node_modules"
-node tests/browser/website.cjs
+./tools/build_site.sh
+python3 -B tests/browser/website.py
 ```
 
-It checks the example previews, local editing, copy and reset, keyboard
-controls, responsive layout, referral links, and Markdown, Word and offline
-HTML output. The test opens Chrome with a temporary profile.
+It checks dark mode through the footer and linked pages, the example
+previews, local editing, clipboard, keyboard controls, responsive layout,
+referral links, and Markdown, Word and offline HTML downloads. It uses
+a temporary Chrome profile.
 
 ## Update GitHub Pages
 
@@ -64,7 +66,7 @@ printf 'Publish the Markdown playground from %s\n' "$(git rev-parse --short HEAD
 git -C "$pages" commit -F "$message_file" && rm "$message_file"
 git -C "$pages" push origin HEAD:refs/heads/gh-pages
 git worktree remove "$pages"
-node tests/browser/website.cjs https://alogic0.github.io/zig-markdown-viewer/
+python3 -B tests/browser/website.py https://alogic0.github.io/zig-markdown-viewer/
 ```
 
 The website and extension have separate release processes. Publishing the
