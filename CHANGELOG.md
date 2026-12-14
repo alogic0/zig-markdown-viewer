@@ -5,6 +5,34 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+## [0.44.2] - 2026-12-14
+
+Choose **Try a sample** to explore a note with math, a Mermaid diagram and
+highlighted code. **Open Markdown file** opens your own document in the
+editor with live preview. Both work offline without automatic file access.
+
+### Highlights for readers upgrading from 0.21.13
+
+- **Choose where Markdown opens.** On a raw web document, select **View once**
+  or **Always on this site**. New installations start without automatic
+  website access. Chrome can retain previous grants on upgrade. Review them
+  under **Web access**, or turn off **All websites** to remove them all.
+- **Control recent history.** Turn off **Remember recent files** in Settings
+  to clear the list and stop recording visits. New web addresses with queries
+  or fragments stay out of the list.
+- **Share a document.** Use **Download or print** to save standalone HTML,
+  plain text or an editable Word file. HTML keeps math and diagrams rendered.
+  Word keeps their source editable and turns images into links.
+- **Navigate and edit.** Search headings and recent documents, customize
+  keyboard shortcuts, edit multiple selections and run formatting commands.
+- **Read technical notes.** View GitHub alerts, collapsible frontmatter and
+  Mermaid class, state and entity-relationship diagrams.
+
+[Chrome Web Store](https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd) · [Privacy policy](https://github.com/alogic0/zig-markdown-viewer/blob/main/PRIVACY.md) · [Report an issue](https://github.com/alogic0/zig-markdown-viewer/issues)
+
+<details>
+<summary>All changes since the previous GitHub release (0.7.7)</summary>
+
 ### Added
 
 - Turn off **Remember recent files** to clear and stop saving local history. New web addresses with queries or fragments are excluded from Recent files.
@@ -200,6 +228,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - The experimental Insert/Navigate mode switch and modal-navigation shortcuts;
   the source textarea now remains in standard editable mode.
 
+</details>
+
 ## [0.7.7] - 2026-09-01
 
 ### Added
@@ -352,7 +382,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 - Release Wasm removes compiler name and DWARF metadata, preventing local
   checkout paths from entering published artifacts.
 
-[Unreleased]: https://github.com/alogic0/zig-markdown-viewer/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/alogic0/zig-markdown-viewer/compare/v0.44.2...HEAD
+[0.44.2]: https://github.com/alogic0/zig-markdown-viewer/compare/v0.7.7...v0.44.2
 [0.7.7]: https://github.com/alogic0/zig-markdown-viewer/compare/v0.2.0...v0.7.7
 [0.2.0]: https://github.com/alogic0/zig-markdown-viewer/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/alogic0/zig-markdown-viewer/releases/tag/v0.1.0
