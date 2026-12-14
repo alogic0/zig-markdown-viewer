@@ -3,7 +3,7 @@
 Read and edit Markdown in Chrome. Preview math, Mermaid diagrams and highlighted
 code as you write. Share a standalone HTML page or an editable Word document.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd)** · [Privacy](PRIVACY.md) · [Build from source](#build-and-load)
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd)** · [Try the live editor](https://alogic0.github.io/zig-markdown-viewer/?utm_source=github) · [Privacy](PRIVACY.md) · [Build from source](#build-and-load)
 
 This page describes the development version. The store version may have fewer
 features while an update is pending.
@@ -51,6 +51,8 @@ benchmarks and verification limits.
 
 ## Build and load
 
+For the browser demo, see [Building and testing the website](docs/WEBSITE.md).
+
 Use Zig 0.17.1. The build fetches Mermaid and regex from the GitHub commits
 pinned in `build.zig.zon` and verifies their Zig package hashes.
 `zig-regex` supplies the public regex package used by editor search; see
@@ -71,7 +73,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.44.2.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.45.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:

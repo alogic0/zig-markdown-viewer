@@ -5,6 +5,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- Try the [live Markdown editor](https://alogic0.github.io/zig-markdown-viewer/)
+  without installing the extension. Edit examples with math, Mermaid and code,
+  then download the result as Markdown, Word or standalone HTML.
+
 ## [0.44.2] - 2026-12-14
 
 Choose **Try a sample** to explore a note with math, a Mermaid diagram and

@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.44.2",
+    .version = "0.45.0",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -35,6 +35,7 @@
         "build.zig.zon",
         "docs",
         "extension",
+        "site",
         "src",
         "tests",
         "tools",

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-zig-markdown-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Zig Markdown Viewer for Chrome | Live preview, Mermaid and Word export</title>
+  <meta name="description" content="Try a Markdown viewer and editor for Chrome. Render math, Mermaid diagrams and code in your browser, then convert Markdown to Word or standalone HTML.">
+  <link rel="canonical" href="https://alogic0.github.io/zig-markdown-viewer/">
+  <meta property="og:url" content="https://alogic0.github.io/zig-markdown-viewer/">
+  <meta property="og:title" content="Zig Markdown Viewer for Chrome">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Try the live Markdown editor with equations, diagrams and highlighted code. Download your notes as Word or HTML.">
+  <meta property="og:image" content="https://alogic0.github.io/zig-markdown-viewer/alpine.webp">
+  <meta property="og:image:alt" content="A hiker looking out over a mountain lake at sunrise">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="engine/content.css">
+  <link rel="stylesheet" href="engine/math.css">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="engine/app.js"></script>
+  <script defer src="engine/wasm.js"></script>
+  <script defer src="engine/mathml-policy.js"></script>
+  <script defer src="engine/html-math-policy.js"></script>
+  <script defer src="engine/sanitizer.js"></script>
+  <script defer src="engine/docx.js"></script>
+  <script defer src="engine/standalone.js"></script>
+  <script defer src="playground.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="chrome" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5h8.9M8.1 14.25 3.65 6.5M15.9 14.25l-4.45 7.7"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.61c.58.1.8-.25.8-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.74-1.56-2.58-.3-5.29-1.29-5.29-5.73 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.32 3.2 1.19a11.01 11.01 0 0 1 5.8 0c2.22-1.51 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.06.79 2.15v3.2c0 .31.2.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="notes" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h6"/></symbol>
+    <symbol id="math" viewBox="0 0 24 24"><path d="M19 6V4H5l7 8-7 8h14v-2"/></symbol>
+    <symbol id="diagram" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5M5 16v-4h14v4"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12c5-10 15-10 20 0-5 10-15 10-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="m3 21 4-1L21 6l-4-4L3 16zm11-16 4 4"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  </svg>
+  <a class="skip" href="#playground">Skip to the Markdown editor</a>
+  <header class="wrap mast">
+    <a class="brand" href="./"><img src="mark.svg" width="40" height="34" alt="">Zig Markdown Viewer</a>
+    <nav aria-label="Main">
+      <a href="#playground">Playground</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a class="github" href="https://github.com/alogic0/zig-markdown-viewer" aria-label="GitHub repository"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#next"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="wrap intro">
+      <div>
+        <h1>Markdown,<br>in full view<span>.</span></h1>
+        <p>Read and edit Markdown in Chrome with live previews, Mermaid diagrams, math and syntax highlighting.</p>
+        <div class="actions">
+          <a class="install" href="https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd?utm_source=project_site&amp;utm_medium=referral&amp;utm_campaign=playground"><svg><use href="#chrome"/></svg>Add to Chrome</a>
+          <a class="try" href="#playground">Try it live <svg><use href="#down"/></svg></a>
+        </div>
+        <small>Free <i></i> Open source <i></i> Works offline</small>
+      </div>
+      <img src="alpine.webp" width="1536" height="1024" fetchpriority="high" alt="A hiker on a ridge above a mountain lake, with a red sun behind the peaks">
+    </section>
+    <section class="wrap demo" id="playground" aria-label="Live Markdown playground">
+      <div class="frame">
+        <div class="toolbar">
+          <div class="examples" role="group" aria-label="Choose an editable example">
+            <button data-example="notes" aria-pressed="true"><svg><use href="#notes"/></svg>Field notes</button>
+            <button data-example="math" aria-pressed="false"><svg><use href="#math"/></svg>Math</button>
+            <button data-example="diagrams" aria-pressed="false"><svg><use href="#diagram"/></svg>Diagrams</button>
+            <button data-example="code" aria-pressed="false"><svg><use href="#code"/></svg>Code</button>
+          </div>
+          <div class="tools">
+            <button id="reset" title="Reset this example" aria-label="Reset this example"><svg><use href="#refresh"/></svg><span>Reset</span></button>
+            <div class="downloads">
+              <button id="export" aria-expanded="false" aria-controls="formats" disabled><svg><use href="#save"/></svg>Export<svg class="caret" viewBox="0 0 20 20"><path d="m6 8 4 4 4-4"/></svg></button>
+              <div id="formats" hidden>
+                <button data-format="docx">Word document <small>.docx</small></button>
+                <button data-format="html">Standalone HTML <small>.html</small></button>
+                <button data-format="md">Markdown <small>.md</small></button>
+              </div>
+            </div>
+            <button id="expand-demo" aria-pressed="false" title="Expand playground" aria-label="Expand playground"><svg><use href="#expand"/></svg></button>
+          </div>
+        </div>
+        <div class="panels">
+          <section class="source" aria-label="Source editor">
+            <div class="pane-title">
+              <label for="input"><svg><use href="#pencil"/></svg>Markdown</label>
+              <button id="copy-source" aria-label="Copy Markdown" title="Copy Markdown"><svg><use href="#copy"/></svg></button>
+            </div>
+            <div class="writing">
+              <div class="gutter" aria-hidden="true"><pre id="numbers"></pre></div>
+              <div class="paper">
+                <pre id="highlight" aria-hidden="true"></pre>
+                <textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"></textarea>
+              </div>
+            </div>
+          </section>
+          <section class="preview" aria-label="Formatted document">
+            <div class="pane-title">
+              <span><svg><use href="#eye"/></svg>Preview</span>
+              <span id="indicator" role="status">Loading</span>
+            </div>
+            <article tabindex="0" aria-label="Rendered Markdown" id="zig-md-document"></article>
+          </section>
+        </div>
+        <div id="message" role="status" hidden></div>
+      </div>
+      <div id="tip"><span>Edit any example to change the preview.</span><span><svg><use href="#lock"/></svg>Your text stays in this tab.</span></div>
+      <noscript>The interactive preview needs JavaScript and WebAssembly.</noscript>
+    </section>
+    <section class="wrap features" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">From source to finished document<span>.</span></h2>
+      <div class="columns">
+        <article>
+          <svg><use href="#math"/></svg>
+          <h3>Read the math</h3>
+          <p>See inline equations and display formulas alongside the notes that explain them.</p>
+          <a href="#playground" data-open="math">Try an equation <svg><use href="#next"/></svg></a>
+        </article>
+        <article>
+          <svg><use href="#diagram"/></svg>
+          <h3>Preview Mermaid diagrams</h3>
+          <p>Turn a text outline into a flowchart or follow a request through a sequence diagram.</p>
+          <a href="#playground" data-open="diagrams">Try a flowchart <svg><use href="#next"/></svg></a>
+        </article>
+        <article>
+          <svg><use href="#save"/></svg>
+          <h3>Convert Markdown to Word</h3>
+          <p>Keep headings, lists and tables editable in Word. Choose HTML for rendered math and diagrams.</p>
+          <a href="#playground" data-open="export">Try an export <svg><use href="#next"/></svg></a>
+        </article>
+      </div>
+    </section>
+    <section id="privacy" class="wrap details" aria-labelledby="privacy-title">
+      <div><h2 id="privacy-title">Your files,<br>your browser<span>.</span></h2>
+        <p>Zig and WebAssembly render your documents on your device.</p>
+        <a href="https://github.com/alogic0/zig-markdown-viewer/blob/main/PRIVACY.md">Read the privacy policy <svg><use href="#next"/></svg></a>
+      </div>
+      <div>
+        <details open><summary>Where does my Markdown go?</summary>
+          <p>This playground runs in memory. Reloading clears your edits, so export a copy first. The demo blocks external images and has no analytics. GitHub Pages serves the site files.</p></details>
+        <details><summary>How do I open local Markdown files?</summary>
+          <p>In Chrome, open the extension details and turn on <strong>Allow access to file URLs</strong>. Drag a Markdown file into Chrome or reload an open file. In version 0.44.2, you can also pick a single file from the popup without enabling automatic access.</p></details>
+        <details><summary>Which websites can the extension read?</summary>
+          <p>Starting with 0.44.2, new installs let you choose <strong>View once</strong> or <strong>Always on this site</strong> on a raw Markdown link. Older versions request access on all sites. After upgrading, check <strong>Web access</strong> to review or remove existing grants.</p></details>
+        <details><summary>Can I use it offline?</summary>
+          <p>The Chrome extension includes its rendering engines and works offline with local files. Web documents and linked resources such as images can still require a connection.</p></details>
+        <details><summary>Does the extension remember my files?</summary>
+          <p>Recent files keeps up to 20 addresses, titles and opening times in your Chrome profile. Clear the list in the popup. In 0.44.2, turning off <strong>Remember recent files</strong> also clears it and stops new entries.</p></details>
+      </div>
+    </section>
+    <section class="wrap finish">
+      <div><h2>Open Markdown in Chrome<span>.</span></h2>
+      <p>This playground demonstrates version 0.44.2. The store may offer an earlier release.</p></div>
+      <a class="install" href="https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd?utm_source=project_site&amp;utm_medium=referral&amp;utm_campaign=playground"><svg><use href="#chrome"/></svg>Add to Chrome</a>
+    </section>
+  </main>
+  <footer class="wrap"><span>Zig Markdown Viewer</span><a href="https://github.com/alogic0/zig-markdown-viewer/issues">Support</a><a href="https://github.com/alogic0/zig-markdown-viewer">GitHub</a><a href="licenses/LICENSE">MIT license</a></footer>
+</body>
+</html>
