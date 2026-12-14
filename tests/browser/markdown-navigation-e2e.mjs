@@ -68,6 +68,20 @@ async function command(target, method, params, whileAttached) {
   } finally { socket.close(); }
 }
 
+async function reload(tab) {
+  // Page.reload acknowledges the request while the previous document can
+  // still satisfy assertions. Wait for the new main frame before using its DOM.
+  const loader = async () => (await command(tab, 'Page.getFrameTree')).frameTree.frame.loaderId;
+  const previous = await loader();
+  await command(tab, 'Page.reload', { loaderId: previous });
+  const deadline = Date.now() + 10000;
+  while (await loader() === previous) {
+    if (Date.now() >= deadline) throw Error('Timed out reloading ' + tab.url);
+    await delay(50);
+  }
+  await waitFor(tab, 'document.readyState === "complete"');
+}
+
 async function evaluate(target, expression) {
   const reply = await command(target, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
   return reply.result.value;
@@ -123,9 +137,8 @@ async function checkFontSize(worker) {
   await waitFor(tab, fontSize + ' === "19px"');
   assert.ok(await evaluate(tab, codeSize) > originalCodeSize);
   await waitFor(worker, 'chrome.storage.local.get("fontSize").then(s => s.fontSize === 19)');
-  await evaluate(tab, 'window.beforeFontReload = true');
-  await command(tab, 'Page.reload');
-  await waitFor(tab, '!window.beforeFontReload && !!document.querySelector("#zig-md-document pre code") && ' + fontSize + ' === "19px"');
+  await reload(tab);
+  await waitFor(tab, '!!document.querySelector("#zig-md-document pre code") && ' + fontSize + ' === "19px"');
 
   for (const [width, height] of [[320, 640], [1130, 495], [1130, 535]]) {
     // Chromium keeps the overridden viewport only while its DevTools session is attached.
@@ -576,7 +589,7 @@ try {
   await checkLineEditing(worker);
   await checkMarkdownFormatting(worker);
   await checkOccurrences({ worker, origin, open, command, evaluate, press, waitFor });
-  await checkShortcutSettings(worker, { open, evaluate, command, press, waitFor });
+  await checkShortcutSettings(worker, { open, reload, evaluate, command, press, waitFor });
   await checkEditorNavigation({ worker, open, waitFor, evaluate, command, press });
   await checkCompactPalette(worker);
   const html = await open('/page.md');

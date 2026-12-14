@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function checkShortcutSettings(worker, { open, evaluate, command, press, waitFor }) {
+export async function checkShortcutSettings(worker, { open, reload, evaluate, command, press, waitFor }) {
   const url = new URL('/editor.html', worker.url).href;
   const first = await open(url);
   const other = await open(url);
@@ -78,7 +78,7 @@ export async function checkShortcutSettings(worker, { open, evaluate, command, p
   const originalTheme = await evaluate(first, theme);
   await press(first, 'J', 'KeyJ', 74, 1 | 8);
   await waitFor(first, theme + ' !== ' + JSON.stringify(originalTheme));
-  await command(other, 'Page.reload');
+  await reload(other);
   await waitFor(other, byId('toggle-theme') + '?.title.includes("Shift+J")');
   await click(other, 'open-commands');
   await command(other, 'Input.insertText', { text: (mac ? 'Option' : 'Alt') + '+Shift+J' });
@@ -101,7 +101,7 @@ export async function checkShortcutSettings(worker, { open, evaluate, command, p
   await close(other);
   const future = { version: 8, overrides: [{ slot: 'future', chord: { key: 'Q', alt: true } }] };
   await evaluate(other, 'chrome.storage.local.set({editorKeybindings:' + JSON.stringify(future) + '})');
-  await command(other, 'Page.reload');
+  await reload(other);
   await edit(other, 'Change color theme');
   await waitFor(other, byId('shortcut-record') + '.disabled && ' + byId('shortcut-feedback') + '.textContent.includes("newer version")');
   assert.deepEqual(await state(other), future);
@@ -111,7 +111,7 @@ export async function checkShortcutSettings(worker, { open, evaluate, command, p
   const unknown = { slot: 'edition.futureCommand', chord: { key: 'Q', alt: true, primary: false, shift: false } };
   const invalid = { slot: 'view.theme.cycle', chord: { key: 'F6' } };
   await evaluate(other, 'chrome.storage.local.set({editorKeybindings:' + JSON.stringify({ version: 1, overrides: [unknown, invalid] }) + '})');
-  await command(other, 'Page.reload');
+  await reload(other);
   await edit(other, 'Change color theme');
   await capture(other, 'J', 'KeyJ', 74, 1 | 8);
   await click(other, 'shortcut-save');
