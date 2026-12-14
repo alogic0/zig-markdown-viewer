@@ -609,6 +609,24 @@ try {
   const recent = await evaluate(worker, 'chrome.storage.local.get("recentDocuments").then(v => (v.recentDocuments || []).map(d => d.url))');
   assert.ok(!recent.some(url => /(?:page|denied|login|markup|data)\.md|download=/.test(url)));
 
+  assert.ok(!recent.some(url => url.includes('/raw.md?')), 'saved URL with query string');
+  const popup = await open(new URL('/popup.html', worker.url).href);
+  await waitFor(popup, 'document.getElementById("rememberRecent").checked && document.querySelector(".recent-item")');
+  const historyCount = 'chrome.storage.local.get("recentDocuments").then(s => s.recentDocuments?.length)';
+  await evaluate(popup, 'document.getElementById("rememberRecent").click()');
+  await waitFor(worker, historyCount + '.then(n => n === 0)');
+  await waitFor(popup, 'document.getElementById("recent-search").hidden && !document.querySelector(".recent-item")');
+  const hiddenVisit = await open('/no-history.md');
+  await waitFor(hiddenVisit, rendered);
+  await evaluate(popup, 'chrome.runtime.sendMessage({ action: "recentVisit", current: { url: "file:///paused.zig", title: "Paused", visitedAt: 1 } })');
+  assert.equal(await evaluate(worker, historyCount), 0, 'worker recorded a late visit during opt-out');
+  await evaluate(popup, 'document.getElementById("rememberRecent").click()');
+  await waitFor(worker, 'chrome.storage.local.get("rememberRecent").then(s => s.rememberRecent)');
+  const resumed = await open('/resumed.md');
+  await waitFor(resumed, rendered);
+  await waitFor(popup, 'document.querySelector(".recent-item span")?.textContent.endsWith("/resumed.md")');
+  console.log('Chromium recent history: opt-out, clear, late visits and opt-in passed');
+
   const changing = await open('/changing.md');
   await waitFor(changing, rendered);
   await evaluate(html, 'document.cookie = "signed_in=yes; path=/private.md"');

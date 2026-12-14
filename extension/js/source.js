@@ -202,6 +202,7 @@
   }
 
   async function saveRecent() {
+    if (!state.settings.rememberRecent) return;
     const current = {
       url: state.url,
       title: globalThis.ZigSourceLanguages.fileName(state.url),

@@ -155,15 +155,21 @@
 
   async function renderRecent(query = '') {
     const request = app.begin('recent');
-    const { recentDocuments = [] } = await storageGet({ recentDocuments: [] });
+    const { recentDocuments, rememberRecent } = await storageGet({
+      recentDocuments: [], rememberRecent: DEFAULTS.rememberRecent,
+    });
     if (!app.current('recent', request)) return;
-    const documents = app.recent(recentDocuments, null, query);
+    const documents = rememberRecent ? app.recent(recentDocuments, null, query) : [];
+    document.getElementById('recent-search').hidden = !rememberRecent;
+    document.getElementById('clear-recent').hidden = !rememberRecent;
     const list = document.getElementById('recent-list');
     list.replaceChildren();
     if (documents.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.innerHTML = '<strong>No recent documents</strong><span>Open a Markdown URL and it will appear here.</span>';
+      if (!rememberRecent) empty.textContent = 'Recent files are off. You can turn them on in Settings.';
+      else if (query.trim()) empty.textContent = 'No matching documents.';
+      else empty.innerHTML = '<strong>No recent documents</strong><span>Files opened directly in Chrome appear here.</span>';
       list.append(empty);
       return;
     }
@@ -190,6 +196,13 @@
     await setupCurrentFile();
     setupTabs();
     await setupSettings();
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && (changes.rememberRecent || changes.recentDocuments)) {
+        const input = document.getElementById('recent-search');
+        if (changes.rememberRecent) input.value = '';
+        renderRecent(input.value);
+      }
+    });
     await renderRecent();
     document.getElementById('new-document').addEventListener('click', () => {
       chrome.runtime.sendMessage({ action: 'openEditor' });

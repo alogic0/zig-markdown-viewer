@@ -6,6 +6,7 @@
   const status = document.getElementById('recent-status');
   let app;
   let records = [];
+  let enabled = true;
 
   async function cancel() {
     const tab = await chrome.tabs.getCurrent();
@@ -19,7 +20,8 @@
   async function choose(item) {
     try {
       // Recheck storage so a file cleared after this page opened cannot be selected.
-      const { recentDocuments } = await chrome.storage.local.get({ recentDocuments: [] });
+      const { recentDocuments, rememberRecent } = await chrome.storage.local.get({ recentDocuments: [], rememberRecent: true });
+      if (!rememberRecent) return;
       const stored = app.recent(recentDocuments).find(record => record.url === item.url);
       if (!stored) {
         records = recentDocuments;
@@ -59,7 +61,8 @@
     list.replaceChildren(fragment);
     if (focusedUrl) (restoreFocus || input).focus();
     const count = list.childElementCount;
-    if (count) status.textContent = count + (count === 1 ? ' document' : ' documents');
+    if (!enabled) status.textContent = 'Recent files are off. Enable them in the extension settings.';
+    else if (count) status.textContent = count + (count === 1 ? ' document' : ' documents');
     else status.textContent = input.value.trim() ? 'No matching documents.' : 'No recent documents.';
   }
 
@@ -86,13 +89,16 @@
     app = await globalThis.ZigViewerApp.load();
     const refresh = async () => {
       const token = app.begin('recent');
-      const { recentDocuments } = await chrome.storage.local.get({ recentDocuments: [] });
+      const { recentDocuments, rememberRecent } = await chrome.storage.local.get({ recentDocuments: [], rememberRecent: true });
       if (!app.current('recent', token)) return;
-      records = recentDocuments;
+      enabled = rememberRecent;
+      input.disabled = !enabled;
+      if (!enabled) input.value = '';
+      records = enabled ? recentDocuments : [];
       render();
     };
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes.recentDocuments) refresh();
+      if (area === 'local' && (changes.recentDocuments || changes.rememberRecent)) refresh();
     });
     input.addEventListener('input', render);
     await refresh();

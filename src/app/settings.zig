@@ -6,6 +6,7 @@ pub const font_size_step = 2;
 pub const Settings = struct {
     enabled: bool = true,
     sourceViewer: bool = true,
+    rememberRecent: bool = true,
     theme: enum { auto, light, dark } = .auto,
     centered: bool = true,
     maxWidth: f64 = 960,
@@ -20,7 +21,7 @@ pub const Settings = struct {
 pub fn normalize(value: std.json.Value) Settings {
     var result: Settings = .{};
     if (value != .object) return result;
-    inline for (.{ "enabled", "sourceViewer", "centered", "tocVisible", "codeWrap", "autoRefresh" }) |key| {
+    inline for (.{ "enabled", "sourceViewer", "rememberRecent", "centered", "tocVisible", "codeWrap", "autoRefresh" }) |key| {
         if (value.object.get(key)) |v| {
             if (v == .bool) @field(result, key) = v.bool;
         }

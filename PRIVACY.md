@@ -25,7 +25,11 @@ The extension stores these values in `chrome.storage.local`:
 - up to 20 recently opened document URLs;
 - each recent document's displayed title and last-opened timestamp.
 
-Recent documents can be cleared from the extension popup. Stored preferences
+By default the extension remembers documents opened directly in Chrome.
+It skips new web addresses containing a query string or fragment. Older
+records stay available until cleared or replaced. Choose **Clear** in the
+popup to remove the list, or turn off **Remember recent files** under
+**Settings** to clear the list and stop recording visits. Stored preferences
 and history are not synchronized by this extension.
 
 ## Network access

@@ -9,7 +9,7 @@ const ready = WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.was
 test('Zig settings preserve defaults and validate stored input', async () => {
   const app = await ready;
   assert.deepEqual(app.settings(), {
-    enabled: true, sourceViewer: true, theme: 'auto', centered: true,
+    enabled: true, sourceViewer: true, rememberRecent: true, theme: 'auto', centered: true,
     maxWidth: 960, fontSize: 16, lineHeight: 1.65, tocVisible: true,
     codeWrap: false, autoRefresh: false, autoRefreshInterval: 3,
   });
@@ -23,6 +23,18 @@ test('Zig settings preserve defaults and validate stored input', async () => {
   assert.equal(result.lineHeight, 1.65);
   assert.equal(result.autoRefreshInterval, 1);
   assert.deepEqual(app.settings(null), app.settings());
+});
+
+test('recent history respects opt-out and skips new web queries and fragments', async () => {
+  const app = await ready;
+  assert.equal(app.settings({rememberRecent: false}).rememberRecent, false);
+  const doc = { url: 'https://docs.example/guide.md', title: 'Guide', visitedAt: 5 };
+  for (const suffix of ['?id=4', '#section', '?a=b#part']) {
+    const link = { ...doc, url: doc.url + suffix };
+    assert.deepEqual(app.recent([doc], link), [doc]);
+    assert.deepEqual(app.recent([link]), [link], 'existing links stay available until cleared');
+  }
+  assert.deepEqual(app.recent([], doc), [doc]);
 });
 
 test('application ABI rejects malformed requests and recovers after memory growth', async () => {

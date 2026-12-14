@@ -26,7 +26,13 @@ fn newer(_: void, a: Document, b: Document) bool {
 pub fn update(allocator: std.mem.Allocator, value: std.json.Value) ![]u8 {
     var documents: std.ArrayList(Document) = .empty;
     defer documents.deinit(allocator);
-    if (document(field(value, "current"))) |current| try documents.append(allocator, current);
+    if (document(field(value, "current"))) |current| {
+        // A web query or fragment may carry private state. Dropping just that
+        // part could reopen the wrong document. Leave existing entries alone.
+        const local = std.mem.startsWith(u8, current.url, "file:");
+        if (local or std.mem.indexOfAny(u8, current.url, "?#") == null)
+            try documents.append(allocator, current);
+    }
     const old = field(value, "documents");
     if (old == .array) for (old.array.items[0..@min(old.array.items.len, 1000)]) |item| {
         const candidate = document(item) orelse continue;

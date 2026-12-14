@@ -60,7 +60,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.43.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.44.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -200,6 +200,8 @@ as the extension; it does not instantiate the WebAssembly renderer.
   **Alt+Shift+R**. Search by filename or path. Use the arrow keys and Enter to
   open a result in the new tab, or Escape to return. The original tab keeps
   its place and any unsaved edits. The extension popup shares this history.
+  To clear the list and stop recording new visits, turn off **Remember recent
+  files** in Settings. New web addresses with queries or fragments are skipped.
 - optional auto-refresh
 - In either source editor, **Ctrl/Cmd+D** selects the word at the caret or adds
   the next matching occurrence. **Ctrl/Cmd+Shift+L** selects all matches. Type,

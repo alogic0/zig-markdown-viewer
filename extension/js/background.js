@@ -64,15 +64,19 @@
   chrome.runtime.onStartup.addListener(configureShellRedirect);
   chrome.tabs.onRemoved.addListener(id => chrome.storage.session.remove(`markdownHtmlReload:${id}`));
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.enabled || changes.sourceViewer)) configureShellRedirect();
+    if (area !== 'local') return;
+    if (changes.enabled || changes.sourceViewer) configureShellRedirect();
+    if (changes.rememberRecent?.newValue === false) updateRecent(null, true);
   });
 
   let recentUpdate = Promise.resolve();
   function updateRecent(current, clear) {
     recentUpdate = recentUpdate.catch(() => {}).then(async () => {
       const app = await globalThis.ZigViewerApp.load();
-      const { recentDocuments = [] } = await chrome.storage.local.get({ recentDocuments: [] });
-      const next = clear ? [] : app.recent(recentDocuments, current);
+      const { recentDocuments, rememberRecent } = await chrome.storage.local.get({
+        recentDocuments: [], rememberRecent: app.settings().rememberRecent,
+      });
+      const next = clear || rememberRecent === false ? [] : app.recent(recentDocuments, current);
       await chrome.storage.local.set({ recentDocuments: next });
       return { ok: true };
     });

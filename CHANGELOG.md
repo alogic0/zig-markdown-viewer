@@ -7,6 +7,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ### Added
 
+- Turn off **Remember recent files** to clear and stop saving local history. New web addresses with queries or fragments are excluded from Recent files.
+
 - Open a file with the native picker or try the bundled interactive sample from the welcome page and popup without granting automatic file access. Show the HTML editing action only for eligible tabs.
 
 - View web Markdown once from the popup, allow one site or opt into automatic viewing on all sites. New installs start with local files only. Review or remove website grants under **Web access**.

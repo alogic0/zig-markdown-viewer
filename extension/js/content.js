@@ -457,6 +457,7 @@
 
 
   async function saveRecent() {
+    if (!state.settings.rememberRecent) return;
     const current = {
       url: window.location.href,
       title: state.documentTitle,
