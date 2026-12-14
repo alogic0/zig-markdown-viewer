@@ -173,8 +173,8 @@ pub fn build(b: *std.Build) void {
     );
     chromium_source_e2e_step.dependOn(&run_chromium_source_e2e.step);
 
-    const run_print = b.addSystemCommand(&.{ "node", "--experimental-websocket" });
-    run_print.addFileArg(b.path("tests/browser/print-e2e.mjs"));
+    const run_print = b.addSystemCommand(&.{ "python3", "-B" });
+    run_print.addFileArg(b.path("tests/browser/printing.py"));
     run_print.addDirectoryArg(extension_assets);
     run_print.addFileArg(checked_renderer);
     run_print.addArg("zig-out/print");
