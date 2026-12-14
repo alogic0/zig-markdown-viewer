@@ -17,8 +17,8 @@ Use the `llm` tag and describe where you used assistance, including the
 website and its illustration.
 
 - Show the [12-second clip](images/reader-demo.mp4). The bundled note follows
-  three temperature readings through a moving average. The web demo uses
-  alpine field notes so readers can edit a diagram immediately.
+  three temperature readings through a moving average. The web demo
+  follows a moon in orbit with an equation, a flowchart and a table.
 - Pick one implementation decision you made. For example, explain what led
   you to split the renderer and application state into two Wasm modules.
   The renderer handles parsing, typesetting, Mermaid and highlighting.
@@ -38,7 +38,7 @@ text. You can edit the source beside a live preview, including math, Mermaid
 diagrams and highlighted code.
 
 [Try the editor in a tab](https://alogic0.github.io/zig-markdown-viewer/?utm_source=reddit#playground).
-In **Field notes**, change `Lake` to `Waterfall` in the flowchart and watch
+In **Field notes**, change `Plot` to `Graph` in the flowchart and watch
 the preview update. You can try both exports without installing anything.
 The demo keeps edits in memory, so download your work before reloading.
 

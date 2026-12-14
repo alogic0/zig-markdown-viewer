@@ -72,34 +72,44 @@ website does not submit an extension package.
 
 ## Assets and referrals
 
-The site uses the extension's [favicon and icons](../extension/icons/) for
-the browser tab and header. Keep `--brand` and the theme color in sync with
-the favicon background. The page and social preview use the same
-[notebook illustration](../site/alpine-notebook.webp).
+The page selects the extension reader's dark theme with
+`data-zig-markdown-theme="dark"`. The reader stylesheet supplies the background,
+panels, borders, text, accents and code colors. Keep the browser theme color
+in sync with `--zig-md-bg` and the install button's `--brand` color in sync
+with the [extension icon](../extension/icons/favicon.svg).
+
+The page and social preview use the same [star atlas illustration](../site/orbit-atlas.webp).
+The four demo tabs explore a model moon's orbit through notes, equations,
+diagrams and code.
 
 <details>
-<summary>Illustration prompt and sources</summary>
+<summary>Illustration prompt</summary>
 
-The built-in image generator used the [original alpine scene](https://github.com/alogic0/zig-markdown-viewer/blob/4895c41/site/alpine.webp)
-and [extension icon](../extension/icons/icon128.png) as references.
-The result was encoded as a 1536 × 1024 WebP.
+The built-in image generator produced the artwork. It was encoded as a
+1536 × 1024 WebP and uses the screen blend mode against the reader background.
 
-> Turn the alpine artwork in image 1 into a crisp blue ink illustration of a
-> landscape rising from an open field notebook. Match the royal blue #2563EB of
-> the M superscript z icon in image 2. That icon is a color reference only.
-> Preserve the mountain peaks, lake, pines, tiny hiker and round sun. Let the
-> lake flow into the pages of a wide open book seen from slightly above, with a
-> slender blue cover and gracefully fanned page edges. Set the scene directly on
-> the pages, with the spine centered low in the composition. Keep the mountains
-> dominant and the book to the lower quarter. Make the sun a solid royal blue
-> disk partially hidden behind the peaks, repeated in the water. Use rich cobalt,
-> deep ink navy, pale periwinkle and pure white, with clean cut shapes, fine
-> engraved shadows and generous white snow. Echo a scientific field sketch with
-> just a few delicate pale blue geometric construction lines, small circular
-> points and a compass arc behind the peaks. Elegant and legible at a glance.
-> Wide 3:2 composition, entire illustration isolated on pure white with a slim
-> white margin all around. No warm colors, gradients, text, symbols, logo, frame,
-> or UI.
+> Draw a scientific illustration for the dark landing page of a Markdown viewer.
+> A luminous, meticulously engraved ringed planet floats above the center fold of
+> an open astronomy book. The planet, tilted like Saturn with beautifully
+> detailed elliptical rings and finely banded clouds, is the large focal point.
+> Give it a curved lit upper left rim and pronounced shadow modeling in stipple
+> and tight parallel hatching. Two small, distinctly spherical moons and slim
+> dotted orbital paths, tiny calibration ticks and a few glinting pinpoint stars
+> suggest a precise celestial mechanics plate. A single fine plumb line connects
+> the planetary system to the book. The wide open book in the bottom quarter is
+> elegantly drawn in perspective from a little above, with thin dimensional page
+> edges, delicate star chart diagrams on its pages, a dark blue cover and a fine
+> luminous line along the crease. Make it feel like the illustration has unfolded
+> from the pages. Timeless 19th century astronomy atlas engraving reimagined in
+> crisp silver-white and vivid cobalt and icy blue ink on pitch black. Delicate
+> craftsmanship, graphic and confident, a strong iconic silhouette readable at
+> small sizes. Only use blue and white inks on absolute flat pure black #000000.
+> Keep large dark areas inside the drawing. Landscape 3:2 canvas, illustration
+> fills most of the canvas, fully visible and neatly centered with a slim clear
+> black margin on all four sides. Keep the extreme outer edges solid black for
+> seamless integration into the page. No type, no letters, no labels, no numbers,
+> no logos, no borders, no panels, no mountains, no people, no atmospheric fog,
+> no lens flares, no background texture or starfield, no other objects.
 
 </details>
 

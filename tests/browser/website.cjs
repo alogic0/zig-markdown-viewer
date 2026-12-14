@@ -36,9 +36,20 @@ async function run() {
     }
     const theme = await page.locator('meta[name="theme-color"]').getAttribute('content');
     const favicon = fs.readFileSync(path.join(__dirname, '../../extension/icons/favicon.svg'), 'utf8');
-    assert.equal(theme, favicon.match(/<rect\b[^>]*fill="([^"]+)"/)[1]);
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
-      .getPropertyValue('--brand').trim()), theme);
+    const palette = await page.evaluate(() => {
+      const root = document.documentElement;
+      const css = getComputedStyle(root);
+      return {
+        mode: root.dataset.zigMarkdownTheme,
+        scheme: css.colorScheme,
+        background: css.getPropertyValue('--zig-md-bg').trim(),
+        brand: css.getPropertyValue('--brand').trim(),
+      };
+    });
+    assert.equal(palette.mode, 'dark');
+    assert.equal(palette.scheme, 'dark');
+    assert.equal(palette.background, theme);
+    assert.equal(palette.brand, favicon.match(/<rect\b[^>]*fill="([^"]+)"/)[1]);
     const artwork = await page.locator('.intro img').evaluate(async img => {
       await img.decode();
       return img.getAttribute('src');
@@ -61,12 +72,13 @@ async function run() {
     const preview = page.locator('#zig-md-document');
     const sample = name => page.locator('[data-example="' + name + '"]').click();
     const original = await input.inputValue();
+    assert.ok(await preview.locator('math').count() > 0);
     assert.equal(await preview.locator('svg').count(), 1);
     assert.equal(await preview.locator('table').count(), 1);
     const beforeTyping = requests.length;
-    await input.fill('# My field notes\n\n**Dolomites**\n\n![Mountain](https://example.org/mountain.png)');
+    await input.fill('# My field notes\n\n**Telescope**\n\n![Moon](https://example.org/moon.png)');
     assert.match(await preview.locator('h1').innerText(), /My field notes$/);
-    assert.equal(await preview.locator('strong').innerText(), 'Dolomites');
+    assert.equal(await preview.locator('strong').innerText(), 'Telescope');
     assert.equal(await preview.locator('img').count(), 0);
     await sample('math');
     assert.ok(await preview.locator('math').count() >= 2);
@@ -95,12 +107,13 @@ async function run() {
     assert.equal(fs.readFileSync(await download('md'), 'utf8'), original);
     const docx = await download('docx');
     const doc = execFileSync('unzip', ['-p', docx, 'word/document.xml'], { encoding:'utf8' });
-    assert.match(doc, /Alpine field notes/);
+    assert.match(doc, /A moon in orbit/);
     assert.match(doc, /<w:tbl>/);
     const html = await download('html');
     const offlineContext = await browser.newContext({ offline: true });
     const offline = await offlineContext.newPage();
     await offline.setContent(fs.readFileSync(html, 'utf8'));
+    assert.ok(await offline.locator('#zig-md-document math').count() > 0);
     assert.equal(await offline.locator('#zig-md-document svg').count(), 1);
     assert.equal(await offline.locator('#zig-md-document table').count(), 1);
     assert.ok(await offline.locator('#zig-md-toc nav a').count() > 0);

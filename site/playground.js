@@ -1,89 +1,96 @@
 (() => {
   'use strict';
   const samples = {
-    notes: `# Alpine field notes
+    notes: String.raw`# A moon in orbit
 
-A two-day trek through the **Dolomites**,
-from the pine forest to the summit.
+In this model, a moon completes one circular
+orbit every **8 hours** at a constant speed.
 
-## Route overview
+## Orbital angle
+
+In two hours, the moon makes a quarter turn.
+
+~~~math
+\theta = 360^\circ \times \frac{2}{8} = 90^\circ
+~~~
+
+## Observation plan
 
 ~~~mermaid
 flowchart LR
-  A[Trailhead] --> B[Lake] --> C[Summit]
+  A[Observe] --> B[Plot] --> C[Compare]
 ~~~
 
-## Trip log
+| Time | Angle | Orbit |
+| ---: | ---: | ---: |
+| 0 h | 0° | Start |
+| 2 h | 90° | Quarter |
+| 4 h | 180° | Half |
 
-| Day | Distance | Ascent |
-| --- | ---: | ---: |
-| 1 | 8.4 km | 620 m |
-| 2 | 5.2 km | 480 m |
+- [x] Mark the starting position
+- [ ] Plot the next two positions`,
+    math: String.raw`# How fast is the moon moving?
 
-- [x] Fill water bottles
-- [x] Pack a map
-- [ ] Write a trip report`,
-    math: String.raw`# Average climbing speed
+Assume a circular orbit of radius $r$ and
+a period of $T$. In one orbit the moon
+travels a distance of $2\pi r$.
 
-We climbed **620 m** on Saturday and **480 m**
-on Sunday. Total hiking time was $5.5$ hours.
-
-## Ascent per hour
+## Orbital speed
 
 ~~~math
-v = \frac{620 + 480}{5.5} = 200
+v = \frac{2\pi r}{T}
 ~~~
 
-We averaged **200 vertical metres per hour**.
+## Worked example
 
-## A general formula
-
-For $n$ climbs with elevation gains $h_i$
-and durations $t_i$ in hours,
+For a radius of **40,000 km** and a
+period of **8 hours**, the speed is
 
 ~~~math
-v = \frac{\sum_{i=1}^{n} h_i}{\sum_{i=1}^{n} t_i}
+v = \frac{2\pi \times 40{,}000}{8}
+  \approx 31{,}416\,\text{km/h}
 ~~~`,
-    diagrams: `# Route planning
+    diagrams: `# Mapping an orbit
 
-Change the names of the stops to redraw the route.
+Follow a telescope image from the camera
+to a chart of the moon's path.
 
 ~~~mermaid
 flowchart LR
-  A[Valley] --> B[Lake]
-  B --> C[Ridge]
-  B --> D[Hut]
+  A[Camera] --> B[Image]
+  B --> C[Archive]
+  B --> D[Orbit plot]
 ~~~
 
-## Weather check
+## Capturing a frame
 
 ~~~mermaid
 sequenceDiagram
-  participant Hiker
-  participant Ranger
-  Hiker->>Ranger: How is the trail?
-  Ranger-->>Hiker: Clear until noon
+  participant Observer
+  participant Telescope
+  Observer->>Telescope: Take an exposure
+  Telescope-->>Observer: Image and timestamp
 ~~~`,
-    code: `# Elevation gain
+    code: `# Where is the moon?
 
-Only count the uphill parts of the trail.
+Our model moon completes a full turn every
+**8 hours**. Wrap the angle back to zero
+at the start of each new orbit.
+
+## Python
 
 ~~~python
-def ascent(heights):
-    return sum(
-        max(0, b - a)
-        for a, b in zip(heights, heights[1:])
-    )
+def angle(hours):
+    return (360 * hours / 8) % 360
 
-print(ascent([1200, 1650, 1520, 1690]))
+print(angle(10))  # 90 degrees
 ~~~
 
-## The same idea in Zig
+## Zig
 
 ~~~zig
-fn gain(start: u32, end: u32) u32 {
-    // Saturate at zero for downhill sections.
-    return end -| start;
+fn angle(hours: f64) f64 {
+    return @mod(360.0 * hours / 8.0, 360.0);
 }
 ~~~`,
   };
