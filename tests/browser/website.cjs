@@ -3,6 +3,7 @@
 // Run against a local preview or the deployed project URL. See docs/WEBSITE.md.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 
@@ -22,6 +23,17 @@ async function run() {
     page.setDefaultTimeout(8000);
     await page.goto(url.href, { waitUntil: 'networkidle', timeout: 30000 });
     await page.waitForSelector('#indicator.ready');
+    for (const [selector, attribute, file] of [
+      ['link[rel="icon"][type="image/svg+xml"]', 'href', 'favicon.svg'],
+      ['link[rel="icon"][type="image/png"]', 'href', 'icon32.png'],
+      ['.brand img', 'src', 'icon128.png'],
+    ]) {
+      const src = await page.locator(selector).getAttribute(attribute);
+      assert.equal(src, 'icons/' + file);
+      const icon = await context.request.get(new URL(src, url).href);
+      assert.ok(icon.ok(), src);
+      assert.deepEqual(await icon.body(), fs.readFileSync(path.join(__dirname, '../../extension', src)), src);
+    }
     for (const link of await page.locator('.install').all()) {
       const destination = new URL(await link.getAttribute('href'));
       assert.equal(destination.host, 'chromewebstore.google.com');

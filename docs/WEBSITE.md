@@ -72,8 +72,9 @@ website does not submit an extension package.
 
 ## Assets and referrals
 
-The mountain illustration was generated for this page. The site mark is an
-original SVG. Inter and IBM Plex Mono come from the Latin subsets in
+The site uses the extension's [favicon and icons](../extension/icons/) for
+the browser tab and header. The mountain illustration was generated for this
+page. Inter and IBM Plex Mono come from the Latin subsets in
 `@fontsource-variable/inter` and `@fontsource/ibm-plex-mono` (both 5.2.5).
 Their licenses are in [site/fonts](../site/fonts/). The extension supplies
 the math font and its license.
