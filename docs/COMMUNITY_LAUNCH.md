@@ -1,30 +1,36 @@
 # Ziggit launch draft
 
-**Suggested title** — A Zig-powered Markdown viewer for Chromium, with local math and Mermaid rendering
+**Suggested title** — Reading and editing Markdown in Chrome with Zig and WebAssembly
+
+[Watch the 12-second demo](images/reader-demo.mp4) · [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd)
+
+I built Zig Markdown Viewer for the times a README opens as a wall of plain text. My test note follows three temperature readings through a moving average. You can see the equation, a Mermaid flowchart and the Zig function together, then edit the Markdown beside a live preview.
+
+Choose **Try a sample** to open that note offline. The sample and the file picker work without enabling automatic file access. On a raw Markdown link, choose **View once** or allow that site.
+
+The parser, math typesetter, syntax highlighter and Mermaid renderer compile from Zig to WebAssembly. The viewer can export a standalone HTML page with the rendered equation and diagram. Word export keeps the equations and diagrams as editable source.
+
+[Source and build instructions](https://github.com/alogic0/zig-markdown-viewer#build-and-load) · [Privacy](https://github.com/alogic0/zig-markdown-viewer/blob/main/PRIVACY.md)
+
+If you try it, what was the first file you opened, and where did you get stuck? A description of the file type is enough. Please leave private paths and contents out of replies.
 
 ---
 
-I built a Chromium extension for reading Markdown files that contain equations, diagrams and source code. The attached 12-second clip follows one temperature reading from a moving-average equation through a Mermaid flowchart to the Zig function that computes the result. You can switch to the original Markdown and jump to a heading from either view.
+## Posting notes
 
-Zig compiles the parser, math typesetter, syntax highlighter and Mermaid engine into WebAssembly. Once the extension is built, the example renders offline. The same rendering core can also turn the file into a standalone HTML document from the command line.
+Wait for the matching store update. Attach the captioned clip and use the
+public repository links above. The clip shows the bundled
+[moving-average example](examples/moving-average.md) in Chrome with automatic
+file access off.
 
-To try it, build with Zig 0.17.1, load the unpacked extension and open `docs/examples/moving-average.md`. The README covers installation and the file-access setting for local documents. [Source and installation instructions](https://github.com/alogic0/zig-markdown-viewer#build-and-load)
+1. Choose **Try a sample**. Check the equation, flowchart and Zig example.
+2. Choose **Edit Markdown** and rename the heading to “A moving average”.
+   The preview updates as you type.
+3. Return to the viewer and discard the temporary change. Open **Download or
+   print** and choose **Word document (.docx)** to export the original note.
 
----
-
-## Replay the demo
-
-The recording uses the unpacked 0.34.0 extension in Chromium. [Watch the captioned recording](images/reader-demo.mp4) · [Open the example Markdown](examples/moving-average.md)
-
-1. From the repository root, run `./build.sh --release=small`. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `zig-out/extension`.
-2. Open the extension details and enable **Allow access to file URLs**. Open `docs/examples/moving-average.md` in Chromium. The page shows the equation for 20 °C and the flowchart from **Probe** to **Mean**.
-3. Select **Toggle rendered and raw Markdown** in the toolbar to see the TeX and Mermaid source.
-4. Press **Alt+Shift+H**, type `Implementation`, then press **Enter**. The viewer returns to the rendered document and focuses the heading above the Zig function.
-
-This command exports the same example to a standalone HTML file.
+To export the same example to standalone HTML from the command line, run
 
 ```sh
 ./build.sh render-html -- docs/examples/moving-average.md -o zig-out/moving-average.html
 ```
-
-When posting on Ziggit, attach the recording alongside the draft and link the repository revision that contains the example.

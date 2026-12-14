@@ -27,3 +27,20 @@ test('ships square formula icons at every manifest size', () => {
     assert.equal(png.readUInt32BE(20), size);
   }
 });
+
+test('store listing matches the packaged summary and links five full-size screenshots', () => {
+  const manifest = JSON.parse(readFileSync(path.join(projectRoot, 'extension/manifest.json'), 'utf8'));
+  const listing = readFileSync(path.join(projectRoot, 'docs/CHROME_WEB_STORE.md'), 'utf8');
+  const summary = listing.match(/^## Short description\r?\n\r?\n(.+)$/m)?.[1];
+  assert.equal(summary, manifest.description);
+  assert.ok(summary.length <= 132);
+
+  const images = [...listing.matchAll(/\]\((images\/store\/[^)]+\.png)\)/g)].map(match => match[1]);
+  assert.equal(new Set(images).size, 5);
+  for (const image of images) {
+    const png = readFileSync(path.join(projectRoot, 'docs', image));
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', image);
+    assert.equal(png.readUInt32BE(16), 1280, image);
+    assert.equal(png.readUInt32BE(20), 800, image);
+  }
+});

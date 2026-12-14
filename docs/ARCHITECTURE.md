@@ -21,6 +21,22 @@ renderer.wasm ---- zig-markdown-parser
 safe renderer output -> Markdown or source UI
 ```
 
+Static content scripts match only local files. For a one-time web view,
+the popup uses activeTab to check the document type and injects the packaged
+viewer into that document. For automatic viewing, the worker derives dynamic
+Markdown matches from Chrome's current HTTP and HTTPS grants and the manifest's
+local Markdown paths. It updates the registration on startup and permission
+changes. The worker can show a newly approved page even if Chrome dismisses
+the popup during the permission prompt.
+
+The welcome page and popup also open a bundled sample or a single file
+selected with Chrome's native picker. The picker passes the handle by
+structured clone to the service worker. The worker opens an editor tab and
+hands the handle to it over a temporary BroadcastChannel. The sample and
+picker bypass Recent files. The worker serializes visits and clears, checking
+the stored history preference before writing. The Zig recent policy skips
+new web addresses with a query or fragment.
+
 The viewer can open a dedicated extension editor page for a Markdown document.
 Local HTML/HTM pages offer explicit editing through a browser context menu and
 the extension popup. Zig owns the menu URL patterns, local-file eligibility,

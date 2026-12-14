@@ -89,14 +89,15 @@ jobs:
           node --check extension/js/html-math-policy.js
           node --check extension/js/popup.js
           node --check extension/js/web-access.js
+          node --check extension/js/file-access.js
           node --check extension/js/source-languages.js
           node --check extension/js/source.js
           node --check extension/js/standalone.js
           node --check extension/js/wasm.js
           node --check tools/run_chromium_diagrams.mjs
 
-      - name: Check web permissions and worker lifecycle
-        run: node --test tests/web-access.test.cjs tests/html-entry-points.test.cjs
+      - name: Check viewer settings, permissions, worker lifecycle and listing assets
+        run: node --test tests/web-access.test.cjs tests/html-entry-points.test.cjs tests/branding.test.cjs tests/app.test.cjs
 
       - name: Run source-viewer mapping tests
         run: node --test tests/source-languages.test.cjs

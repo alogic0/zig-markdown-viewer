@@ -1,12 +1,36 @@
 # Zig Markdown Viewer
 
-A local-first Chrome/Chromium extension that renders `.md`, `.markdown`,
-`.mkd`, and `.mdx` documents and highlights supported source-code files with a
-small Zig WebAssembly core.
+Read and edit Markdown in Chrome. Preview math, Mermaid diagrams and highlighted
+code as you write. Share a standalone HTML page or an editable Word document.
+
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/zig-markdown-viewer/iailjfihfppidhdaclkhgjihgnkafkdd)** · [Privacy](PRIVACY.md) · [Build from source](#build-and-load)
+
+This page describes the development version. The store version may have fewer
+features while an update is pending.
 
 [![Zig Markdown Viewer showing a temperature equation, a Mermaid flowchart, highlighted Zig code, and a table of contents](docs/images/viewer-desktop.png)](docs/images/viewer-desktop.png)
 
-[Phone view](docs/images/viewer-phone.png) · [12-second demo](docs/images/reader-demo.mp4) · [Example Markdown](docs/examples/moving-average.md)
+[Narrow window](docs/images/viewer-phone.png) · [12-second demo](docs/images/reader-demo.mp4) · [Example Markdown](docs/examples/moving-average.md)
+
+## Open your first document
+
+- Choose **Try a sample** in the popup to explore a note with an equation, a
+  diagram and code. Choose **Open Markdown file** for a live preview of your own
+  file. Both work offline without enabling automatic file access.
+- To read files you drag into Chrome or open directly, choose **Open extension
+  settings** and enable **Allow access to file URLs**. Open or reload a local
+  `.md`, `.markdown`, `.mkd` or `.mdx` file.
+- On a raw Markdown link, click the extension and choose **View once** or
+  **Always on this site**. A site covers one scheme and hostname across ports.
+  Regular HTML pages keep their original view.
+
+New installations start with automatic website access off. Chrome can keep
+previous grants on upgrade. In **Web access**, remove a site or turn off
+**All websites** to remove all web grants. Reload open pages after revoking
+access. In **Settings**, turn off **Remember recent files** to clear the list
+and stop saving new visits.
+
+## Rendering and performance
 
 On a Ryzen 7 7840HS, version 0.24.3 rendered a 5 MB prose fixture in **145 ms**
 in Node. Chromium rendered and validated the same document in **239 ms** before
@@ -40,19 +64,6 @@ See [Mermaid adoption](docs/MERMAID_ADOPTION.md) for diagram ownership and limit
 Then open `chrome://extensions`, enable Developer mode, choose **Load
 unpacked**, and select `zig-out/extension`.
 
-Choose **Try a sample** in the popup to explore the reader offline, or
-**Open Markdown file** to open one file in the editor with a live preview.
-Neither action requires automatic file access. To render local files opened directly in Chrome,
-choose **Open extension settings** on the welcome page or in the popup, turn on
-**Allow access to file URLs**, then open or reload a local file. You can skip
-this step when reading Markdown on the web.
-
-For a raw Markdown link, click the extension and choose **View once** or
-**Always on this site**. Open **Web access** in the popup to remove a site or
-allow all HTTP and HTTPS sites. Website access starts off. A site grant covers
-one scheme and hostname, including all ports. Reload open pages after revoking
-access. Turning off **All websites** removes all web grants.
-
 Build the deterministic Chrome Web Store/GitHub release archive with:
 
 ```sh
@@ -60,7 +71,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.44.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.44.1.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -326,10 +337,12 @@ node --test tests/standalone.test.cjs
 node --test tests/mathml-policy.test.cjs
 node --test tests/html-math-policy.test.cjs
 node --test tests/settings.test.cjs
-node --test tests/branding.test.cjs
+node --test tests/branding.test.cjs tests/web-access.test.cjs tests/html-entry-points.test.cjs
 node --test tests/source-languages.test.cjs
 node --test tests/editor.test.cjs
 node --check extension/js/background.js
+node --check extension/js/web-access.js
+node --check extension/js/file-access.js
 node --check extension/js/content.js
 node --check extension/js/editor.js
 node --check extension/js/sanitizer.js

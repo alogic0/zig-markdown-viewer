@@ -1,95 +1,93 @@
-# Privacy Policy
+# Privacy policy
 
-Effective date: September 8, 2026
+Effective December 14, 2026
 
-Zig Markdown Viewer renders Markdown documents and supported source-code files
-in Chrome and Chromium-based browsers. Its single purpose is to turn developer
-text files that the user opens into readable, locally rendered pages.
+Zig Markdown Viewer lets you read, edit and export technical documents in
+Chrome and Chromium-based browsers. You can use it without an account.
+The developer receives no documents, URLs, settings or usage reports.
+The extension has no analytics, advertising or tracking pixels.
 
-## Data the extension handles
+## Limited Use
 
-The extension handles the content and URL of a supported Markdown or source
-file only when the user opens that file. Rendering, syntax highlighting,
-table-of-contents generation, and standalone HTML export happen locally on the
-user's device.
+Zig Markdown Viewer uses and transfers user data in accordance with the Chrome
+Web Store User Data Policy, including its
+[Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
+It uses document data to display, edit, reopen, refresh and export the files
+you choose. The developer does not sell or share this data, use it for
+advertising or credit decisions, or read your documents.
 
-When the user chooses **Open Markdown file**, Chrome's file picker gives the
-editor access to the selected file. A file handle passes in memory between
-extension pages and the service worker. Neither the handle nor the file
-contents are saved in extension storage. The bundled sample and files opened
-through this picker do not add entries to Recent files.
+## Documents and local storage
 
-The extension stores these values in `chrome.storage.local`:
+The viewer checks a file's address and type to decide whether it can render
+the document. When you open the popup, the extension checks the current tab's
+address to show the available actions. Markdown rendering, math, diagrams,
+syntax highlighting, search, editing and export run on your device.
 
-- display preferences, refresh settings and custom editor shortcuts;
-- up to 20 recently opened document URLs;
-- each recent document's displayed title and last-opened timestamp.
+**Open Markdown file** uses Chrome's file picker. A file handle passes in
+memory between the extension pages and service worker. The extension does
+not save the handle or file contents in extension storage. The sample and
+files opened through the picker stay out of Recent files. Saving or exporting
+creates or updates the file you choose. Removing the extension leaves those
+copies on disk.
 
-By default the extension remembers documents opened directly in Chrome.
-It skips new web addresses containing a query string or fragment. Older
-records stay available until cleared or replaced. Choose **Clear** in the
-popup to remove the list, or turn off **Remember recent files** under
-**Settings** to clear the list and stop recording visits. Stored preferences
-and history are not synchronized by this extension.
+The extension uses `chrome.storage.local` in your Chrome profile for display
+preferences, refresh settings, custom editor shortcuts and the Recent files
+list. The extension does not sync this data between devices or read Chrome's
+browsing history.
 
-## Network access
+By default, Recent files stores up to 20 document addresses, displayed titles
+and last-opened times for documents viewed directly in Chrome. Addresses
+can include local file paths. New web addresses with queries or fragments
+are skipped. Older entries remain until cleared or replaced.
 
-For an opened HTTP or HTTPS Markdown document, the extension may
-fetch that same URL to obtain its text. The request omits browser credentials
-and bypasses the HTTP cache so optional auto-refresh can detect changes. Any
-request needed to load a linked image is performed by the browser directly
-under normal browser rules.
+- Choose **Clear** under **Recent** to remove the list once.
+- Turn off **Remember recent files** under **Settings** to clear the list
+  and stop recording visits. Turning it back on starts with an empty list.
+- Preferences remain until changed, reset or removed with the extension's
+  local data. Uninstalling removes this extension storage.
 
-During auto-refresh, the extension can hold the current URL in session memory
-until the tab closes or polling receives Markdown again. This prevents repeated
-reloads when a site serves a login page to the anonymous request.
+## Network requests
 
-HTML previews can load linked images, styles and fonts. JavaScript is disabled
-by default. If the user enables it for the current document, its inline and
-linked scripts run in an isolated preview without access to extension APIs or
-the editor. Linked resources are requested by the browser. Opening another
-document resets JavaScript to disabled; this choice is not stored.
+When viewing or editing a web Markdown document, the extension can request
+that document again from its host. These requests omit browser credentials
+and bypass the HTTP cache. Optional auto-refresh checks for changes. If the
+host returns HTML, the extension can keep the document URL in session storage
+until the tab closes or polling receives Markdown again. This prevents
+repeated reloads when a site returns a login page.
 
-The extension does not send document content, URLs, settings, or usage data to
-the developer or to a developer-operated service.
+Linked images, styles and fonts can cause the browser to contact their hosts.
+HTML preview scripts are disabled by default. If you enable them, the document's
+inline and linked scripts run in an isolated preview without access to the
+editor or extension APIs. They can read the previewed document and load
+external resources. Opening a different document resets the choice. All code
+implementing the extension itself ships in the package.
 
-## Collection, sharing, and sale
+## Permissions and controls
 
-The developer does not collect, transmit, sell, rent, or share user data. The
-extension contains no analytics, telemetry, advertising, or tracking pixels.
-All code implementing its features is included in the installed package.
-User-selected HTML document scripts are handled separately as described above.
-
-## Data retention and control
-
-Preferences and recent-document metadata remain in local extension storage
-until the user changes or clears them, clears extension data, or uninstalls the
-extension. Standalone HTML files are created only when the user presses the
-download button and are saved through the browser's normal download behavior.
-
-## Permissions
-
-- `storage` stores display settings, custom editor shortcuts and the local recent-document list.
-- `contextMenus` offers explicit editing of local HTML/HTM files from Chrome's
-  right-click menu.
-- `declarativeNetRequestWithHostAccess` redirects top-level local `.sh` file
-  navigation to the source viewer before Chrome starts a download. This rule
-  is disabled when the extension or source viewer is disabled.
-- `file:///*` allows rendering local Markdown and supported non-HTML source
-  files in place after the user explicitly enables file URL access for the
-  extension, and reading local HTML/HTM source when the user opens it in the editor.
-- `activeTab` lets the popup identify the current site and view a Markdown
-  document once when the user invokes the extension.
-- `scripting` runs the packaged viewer on request and registers it for automatic
-  viewing on approved sites.
-- HTTP and HTTPS host permissions are optional. In the popup the user can
-  grant a site (one scheme and hostname, across ports) or all websites.
-  Chrome manages these grants. The popup's Web access tab can remove them.
-  A one-time view does not create a permanent grant. Changes to automatic
-  viewing apply on subsequent navigations. Source interception is local only.
+- **Local files** (`file:///*`). Turn on **Allow access to file URLs** in
+  Chrome to render local Markdown and supported source files directly and
+  to edit a local HTML page from its tab. The sample and file picker work
+  with this setting off.
+- **Current tab** (`activeTab`). Invoking the extension lets it identify
+  the current site and display a Markdown document once on request.
+- **Website access** (optional HTTP and HTTPS permissions). A new install
+  has no automatic access to websites. You can approve one scheme and
+  hostname across all ports, or all websites. Chrome can retain previous
+  grants during upgrades. In **Web access**, remove a site or turn off
+  **All websites** to remove all grants. Reload open documents for the change
+  to take effect. Source-file viewing is local only.
+- **Viewer scripts** (`scripting`). Run the packaged viewer on demand and
+  register automatic Markdown viewing on approved sites.
+- **Storage** (`storage`). Save the preferences, recent entries and temporary
+  refresh information described above.
+- **Context menu** (`contextMenus`). Offer an editing command on local
+  HTML and HTM files.
+- **Local shell files** (`declarativeNetRequestWithHostAccess`). Redirect
+  top-level local `.sh` navigation to the source viewer before Chrome downloads
+  the file. Turning off the extension or source viewer disables this rule.
 
 ## Changes and contact
 
-Material changes will be recorded in the project changelog and published with
-a new extension version. Privacy questions can be filed through the project's
-public issue tracker.
+Material changes appear in the [changelog](CHANGELOG.md) with a new extension
+version. Send questions through the [public issue tracker](https://github.com/alogic0/zig-markdown-viewer/issues).
+Please leave out private document contents, URLs and file paths.
