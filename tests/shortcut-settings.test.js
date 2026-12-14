@@ -1,12 +1,7 @@
-'use strict';
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { App } = require('../extension/js/app.js');
+import { assert, test, newApp } from './suite.js';
 
 test('shortcut storage compatibility, individual validation and independent default slots', async () => {
-  const { instance } = await WebAssembly.instantiate(readFileSync('zig-out/extension/app.wasm'));
-  const app = new App(instance);
+  const app = await newApp();
   const initial = app.keybindings({ action: 'load', storage: null });
   const theme = initial.slots.find(row => row.command === 'view.theme.cycle');
   const redo = initial.slots.find(row => row.command === 'editor.redo' && row.original.key === 'y');

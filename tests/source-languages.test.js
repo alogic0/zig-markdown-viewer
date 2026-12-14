@@ -1,15 +1,8 @@
-'use strict';
+import { assert, test, newApp } from './suite.js';
+import '../extension/js/source-languages.js';
 
-const assert = require('node:assert/strict');
-const test = require('node:test');
-
-const languages = require('../extension/js/source-languages.js');
-const { App } = require('../extension/js/app.js');
-test.before(async () => {
-  const { instance } = await WebAssembly.instantiate(require('node:fs').readFileSync('zig-out/extension/app.wasm'), {});
-  languages.initialize(new App(instance));
-});
-
+const languages = ZigSourceLanguages;
+languages.initialize(await newApp());
 test('maps supported local source URLs and special filenames', () => {
   const cases = new Map([
     ['file:///tmp/main.ZIG?raw=1', 'zig'],

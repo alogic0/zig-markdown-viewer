@@ -1,10 +1,7 @@
-'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { test } = require('node:test');
-const { App } = require('../extension/js/app.js');
-const ready = WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {})
-  .then(({ instance }) => new App(instance));
+import { assert, test, newApp } from './suite.js';
+import '../extension/js/command-palette.js';
+
+const ready = newApp();
 
 test('Zig settings preserve defaults and validate stored input', async () => {
   const app = await ready;
@@ -105,7 +102,7 @@ test('command registry keeps native input and consumes only matching contexts', 
 
 test('command catalog shares dispatch bindings, platform labels and contextual availability', async () => {
   const app = await ready;
-  const { shortcut, searchKey } = require('../extension/js/command-palette.js');
+  const { shortcut, searchKey } = ZigEditorPalette;
   const facts = { ready: true, markdown: false, canUndo: true, searchOpen: true, hasMatches: true };
   const registry = app.commandCatalog(facts);
   const byId = new Map(registry.commands.map(command => [command.id, command]));
@@ -200,8 +197,7 @@ test('portable UI decisions validate filenames, saves and search seeds', async (
 });
 
 test('message policy handles restart with fresh core state and rejects unknown actions', async () => {
-  const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
-  const fresh = new App(instance);
+  const fresh = await newApp();
   assert.equal(fresh.message({ action: 'unknown' }), null);
   const request = fresh.message({ action: 'fetchSource', senderUrl: 'file:///tmp/a.zig' });
   assert.equal(request.effect, 'fetch');
@@ -235,8 +231,7 @@ test('HTML entry points accept only local HTML files and offer matching picker t
 });
 
 test('preview scripts require an explicit state change and keep an opaque sandbox', async () => {
-  const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
-  const app = new App(instance);
+  const app = await newApp();
   assert.equal(app.transition('preview', true).previewScripts, false);
   assert.equal(app.ui('htmlPreview').sandbox, '');
   const view = app.transition('previewScripts', true);

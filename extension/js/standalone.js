@@ -99,5 +99,4 @@
   }
   const api = Object.freeze({ initialize, buildHtml, downloadName, plainText });
   globalThis.ZigMarkdownStandalone = api;
-  if (typeof module === 'object' && module.exports) module.exports = api;
 })();

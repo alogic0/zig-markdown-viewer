@@ -1,15 +1,9 @@
-'use strict';
+import '../extension/js/wasm.js';
+import { bytes as readBytes, text } from '../tests/suite.js';
 
-// Run after ./build.sh test. JSON output is suitable for before/after comparison.
-const fs = require('node:fs');
-const os = require('node:os');
-const { performance } = require('node:perf_hooks');
-const { Renderer } = require('../extension/js/wasm.js');
-const { benchmarkFixtures, benchmarkMedian } = require('./benchmark_fixtures.js');
-
-async function main() {
-  const bytes = fs.readFileSync('zig-out/extension/renderer.wasm');
-  const fixtures = benchmarkFixtures();
+export async function measure() {
+  const bytes = await readBytes('zig-out/extension/renderer.wasm');
+  const fixtures = globalThis.benchmarkFixtures();
   const samples = 5;
   const cold = [];
   for (let i = 0; i < samples; i++) {
@@ -24,7 +18,7 @@ async function main() {
       calls[key] = (calls[key] || 0) + 1;
       return value(...args);
     } : value]));
-  const renderer = new Renderer({ exports });
+  const renderer = new ZigMarkdownRenderer.Renderer({ exports });
   const measurements = {};
   for (const [name, source] of Object.entries(fixtures)) {
     const render = [], search = [];
@@ -39,23 +33,20 @@ async function main() {
       search.push(performance.now() - start);
     }
     measurements[name] = {
-      input_bytes: Buffer.byteLength(source),
+      input_bytes: new TextEncoder().encode(source).length,
       render_ms: render, search_ms: search,
-      render_median_ms: benchmarkMedian(render), search_median_ms: benchmarkMedian(search),
+      render_median_ms: globalThis.benchmarkMedian(render), search_median_ms: globalThis.benchmarkMedian(search),
       calls_per_sample: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, (v - (previous[k] || 0)) / samples])),
       wasm_memory_bytes: instance.exports.memory.buffer.byteLength,
     };
     renderer.releaseEditor();
     instance.exports.releaseOutput();
   }
-  console.log(JSON.stringify({
-    runtime: process.version, cpu: os.cpus()[0].model, platform: `${os.platform()} ${os.release()}`,
-    version: JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8')).version,
-    samples, wasm_bytes: bytes.length, app_wasm_bytes: fs.statSync('zig-out/extension/app.wasm').size,
-    js_bytes: fs.readdirSync('extension/js').filter(p => p.endsWith('.js'))
-      .reduce((sum, p) => sum + fs.statSync(`extension/js/${p}`).size, 0),
+  return {
+    version: JSON.parse(await text('extension/manifest.json')).version,
+    samples, wasm_bytes: bytes.byteLength,
+    app_wasm_bytes: (await readBytes('zig-out/extension/app.wasm')).byteLength,
     instantiate_ms: cold, measurements,
-    memory_note: 'Observed retained linear memory after each fixture; not process peak RSS. Instantiation includes engine cache effects.',
-  }, null, 2));
+    memory_note: 'Retained linear memory after each fixture. Instantiation includes engine cache effects.',
+  };
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });

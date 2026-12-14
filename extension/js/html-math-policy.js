@@ -14,5 +14,4 @@
   }
   const api = Object.freeze({ initialize, namespace, allowsElement, allowsTree, allowsGlyphText, allowsStyle });
   globalThis.ZigMarkdownHtmlMathPolicy = api;
-  if (typeof module === 'object' && module.exports) module.exports = api;
 })();

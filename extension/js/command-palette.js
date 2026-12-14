@@ -157,5 +157,4 @@
   }
 
   globalThis.ZigEditorPalette = { create, shortcut, searchKey };
-  if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigEditorPalette;
 })();

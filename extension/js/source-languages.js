@@ -23,5 +23,4 @@
   globalThis.ZigSourceLanguages = Object.freeze({
     initialize: instance => { app = instance; }, fileName, languageForUrl, shellRedirectRule,
   });
-  if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigSourceLanguages;
 })();

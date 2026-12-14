@@ -1,9 +1,6 @@
-'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const test = require('node:test');
-const manifest = require('../extension/manifest.json');
+import { assert, test, runScript, text } from './suite.js';
+const manifest = JSON.parse(await text('extension/manifest.json'));
+const webAccess = await text('extension/js/web-access.js');
 
 function browser() {
   const events = {};
@@ -24,8 +21,8 @@ function browser() {
       unregisterContentScripts: async ({ ids }) => ids.forEach(id => registrations.delete(id)),
     },
   };
-  const context = vm.createContext({ chrome, URL, console });
-  vm.runInContext(fs.readFileSync('extension/js/web-access.js', 'utf8'), context);
+  const context = { chrome, URL, console };
+  runScript(webAccess, context);
   return { web: context.ZigWebAccess, events, registrations, chrome };
 }
 
@@ -44,7 +41,7 @@ test('only files have mandatory access and sites match a single scheme and hostn
 
 test('registration mirrors grants, preserves Markdown paths and removes stale scripts', async () => {
   const { web, chrome, registrations, events } = browser();
-  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
   web.listen();
   await flush();
   assert.equal(registrations.size, 0);

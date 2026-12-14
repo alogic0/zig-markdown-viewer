@@ -1,13 +1,8 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import test from 'node:test';
+import { assert, test, bytes as loadBytes, text } from './suite.js';
+import '../extension/js/wasm.js';
 
-const require = createRequire(import.meta.url);
-const { Renderer } = require('../extension/js/wasm.js');
-
-const wasmPath = new URL('../zig-out/extension/renderer.wasm', import.meta.url);
-const bytes = await readFile(wasmPath);
+const { Renderer } = ZigMarkdownRenderer;
+const bytes = await loadBytes('zig-out/extension/renderer.wasm');
 const module = new WebAssembly.Module(bytes);
 const instance = new WebAssembly.Instance(module, {});
 const wasm = instance.exports;
@@ -24,7 +19,7 @@ test('frontmatter preserves body heading offsets and the original editable docum
       assert.match(html, /<details class="zig-md-frontmatter"><summary>Document metadata<\/summary>/);
       assert.match(html, /Café &lt;guide&gt;/);
       assert.deepEqual(browserRenderer.headings.map(h => [h.label, h.start]), [
-        ['本文', Buffer.byteLength(source.slice(0, source.indexOf(heading)))],
+        ['本文', encoder.encode(source.slice(0, source.indexOf(heading))).length],
       ]);
       browserRenderer.documentAction(1, source);
       try {
@@ -70,7 +65,7 @@ test('editor outline uses parsed Markdown and normalized UTF-16 source offsets',
     for (const [index, prefix] of ['# Same', '###### Same', 'Second **section**', '### Quoted'].entries()) {
       const offset = editable.indexOf(prefix);
       assert.equal(headings[index].offset, offset);
-      assert.equal(headings[index].start, Buffer.byteLength(editable.slice(0, offset)));
+      assert.equal(headings[index].start, encoder.encode(editable.slice(0, offset)).length);
     }
     assert.equal(browserRenderer.editorFileSource(), raw);
     browserRenderer.setEditorSource('No headings here', 0, 0);
@@ -105,7 +100,7 @@ test('GitHub alerts keep the label and formatted body in rendered and editor vie
 });
 
 test('shared diagrams retain code fallback and recover within their Wasm scratch limit', async t => {
-  const fixture = await readFile(new URL('./fixtures/diagrams.md', import.meta.url), 'utf8');
+  const fixture = await text('tests/fixtures/diagrams.md');
   const html = browserRenderer.render(fixture);
   assert.equal((html.match(/class="zig-diagram-svg"/g) || []).length, 6);
   assert.equal((html.match(/<pre data-language="mermaid">/g) || []).length, 3);

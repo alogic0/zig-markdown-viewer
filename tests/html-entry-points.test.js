@@ -1,9 +1,6 @@
-'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const test = require('node:test');
-const { App } = require('../extension/js/app.js');
+import { assert, test, runScript, text, newApp } from './suite.js';
+const browserScript = await text('extension/js/browser.js');
+const background = await text('extension/js/background.js');
 
 test('worker install, upgrade and restart entry points', async t => {
   const menus = new Map();
@@ -13,8 +10,7 @@ test('worker install, upgrade and restart entry points', async t => {
   const createdTabs = [];
   let sourceUrl = 'file:///tmp/My%20page.HtM?view=1#heading';
   async function startWorker() {
-    const { instance } = await WebAssembly.instantiate(fs.readFileSync('zig-out/extension/app.wasm'), {});
-    const app = new App(instance);
+    const app = await newApp();
     const listeners = {};
     const event = key => ({ addListener: listener => { listeners[key] = listener; } });
     const chrome = {
@@ -31,13 +27,13 @@ test('worker install, upgrade and restart entry points', async t => {
       },
       tabs: { onRemoved: event('tabRemoved'), get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
     };
-    const context = vm.createContext({ self: { addEventListener() {} }, chrome, URL, console, ZigViewerApp: { load: async () => app },
-      ZigWebAccess: { listen() {} }, ZigSourceLanguages: { initialize: () => {}, shellRedirectRule: () => ({ id: 1001 }) }, importScripts: () => {} });
-    vm.runInContext(fs.readFileSync('extension/js/browser.js', 'utf8'), context);
-    vm.runInContext(fs.readFileSync('extension/js/background.js', 'utf8'), context);
+    const context = { self: { addEventListener() {} }, chrome, URL, console, ZigViewerApp: { load: async () => app },
+      ZigWebAccess: { listen() {} }, ZigSourceLanguages: { initialize: () => {}, shellRedirectRule: () => ({ id: 1001 }) }, importScripts: () => {} };
+    runScript(browserScript, context);
+    runScript(background, context);
     return listeners;
   }
-  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
   let worker = await startWorker();
   worker.installed({ reason: 'update' });
   await flush();

@@ -1,18 +1,10 @@
-'use strict';
+import { assert, test, newApp, runScript, text } from './suite.js';
+import '../extension/js/standalone.js';
 
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
-const test = require('node:test');
-const vm = require('node:vm');
-const standalone = require('../extension/js/standalone.js');
-test.before(async () => {
-  const { App } = require('../extension/js/app.js');
-  const { instance } = await WebAssembly.instantiate(readFileSync(path.join(__dirname, '../zig-out/extension/app.wasm')), {});
-  standalone.initialize(new App(instance));
-});
-const contentCss = readFileSync(path.join(__dirname, '../extension/css/content.css'), 'utf8');
-const mathCss = readFileSync(path.join(__dirname, '../extension/css/math.css'), 'utf8');
+const standalone = ZigMarkdownStandalone;
+standalone.initialize(await newApp());
+const contentCss = await text('extension/css/content.css');
+const mathCss = await text('extension/css/math.css');
 
 class FakeClassList {
   constructor(...names) {
@@ -95,7 +87,6 @@ test('builds one standalone document with embedded CSS and JavaScript', () => {
   assert.doesNotMatch(html, /<(?:link|script)[^>]+(?:href|src)=/);
 
   const embeddedScript = html.match(/<script>\s*([\s\S]*?)\s*<\/script>/)[1];
-  assert.doesNotThrow(() => new vm.Script(embeddedScript));
 
   const root = { dataset: { zigMarkdownTheme: 'dark' }, scrollHeight: 1000 };
   const shell = { classList: new FakeClassList('has-toc') };
@@ -106,7 +97,7 @@ test('builds one standalone document with embedded CSS and JavaScript', () => {
   tocLink.classList = new FakeClassList('level-1');
   const heading = { getBoundingClientRect: () => ({ top: 0 }) };
   const mobileQuery = { matches: true, addEventListener() {} };
-  const context = vm.createContext({
+  const context = {
     document: {
       documentElement: root,
       querySelector(selector) {
@@ -132,8 +123,8 @@ test('builds one standalone document with embedded CSS and JavaScript', () => {
     scrollY: 0,
     innerHeight: 800,
     setTimeout,
-  });
-  new vm.Script(embeddedScript).runInContext(context);
+  };
+  runScript(embeddedScript, context);
 
   assert.equal(shell.classList.contains('has-toc'), false);
   assert.equal(tocToggle.attributes.get('aria-pressed'), 'false');

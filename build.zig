@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.45.4";
+const release_version = "0.45.5";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -367,7 +367,8 @@ pub fn build(b: *std.Build) void {
     }) });
     b.step("test-editor", "Run native editor and shared regex integration tests")
         .dependOn(&b.addRunArtifact(editor_tests).step);
-    test_step.dependOn(&b.addInstallFile(app_binary, "extension/app.wasm").step);
+    const install_test_app = b.addInstallFile(app_binary, "extension/app.wasm");
+    test_step.dependOn(&install_test_app.step);
     const app_tests = b.addTest(.{ .root_module = app_core });
     test_step.dependOn(&b.addRunArtifact(app_tests).step);
     const formula_logo_tests = b.addTest(.{
@@ -376,6 +377,18 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(formula_logo_tests).step);
     const install_test_renderer = b.addInstallFile(checked_renderer, "extension/renderer.wasm");
     test_step.dependOn(&install_test_renderer.step);
+    for ([_]bool{ false, true }) |benchmark| {
+        const run = b.addSystemCommand(&.{ "python3", "-B" });
+        run.addFileArg(b.path("tests/browser/unit.py"));
+        if (benchmark) run.addArg("--benchmark");
+        run.step.dependOn(&install_test_renderer.step);
+        run.step.dependOn(&install_test_app.step);
+        const step = if (benchmark)
+            b.step("benchmark-wasm", "Benchmark Wasm in Chromium through zig-cdp")
+        else
+            b.step("chromium-unit", "Run browser JavaScript and Wasm tests through zig-cdp");
+        step.dependOn(&run.step);
+    }
     if (check_wasm_size) test_step.dependOn(&run_size_checker.step);
     const strip_wasm_names_tests = b.addTest(.{
         .root_module = b.createModule(.{

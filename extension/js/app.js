@@ -78,5 +78,4 @@
     return pending;
   }
   globalThis.ZigViewerApp = { App, load, displayRecentUrl };
-  if (typeof module === 'object' && module.exports) module.exports = globalThis.ZigViewerApp;
 })();

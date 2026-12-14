@@ -1,21 +1,12 @@
-'use strict';
+import { assert, test, text } from './suite.js';
 
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
-const test = require('node:test');
-
-function read(relativePath) {
-  return readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
-}
-
-test('packages a CSP-safe editor with the shared renderer and sanitizer', () => {
-  const manifest = read('extension/manifest.json');
-  const editor = read('extension/editor.html');
-  const editorScript = read('extension/js/editor.js');
-  const editorStyles = read('extension/css/editor.css');
-  const contentScript = read('extension/js/content.js');
-  const background = read('extension/js/background.js');
+test('packages a CSP-safe editor with the shared renderer and sanitizer', async () => {
+  const manifest = await text('extension/manifest.json');
+  const editor = await text('extension/editor.html');
+  const editorScript = await text('extension/js/editor.js');
+  const editorStyles = await text('extension/css/editor.css');
+  const contentScript = await text('extension/js/content.js');
+  const background = await text('extension/js/background.js');
 
   assert.match(manifest, /"js\/sanitizer\.js", "js\/heading-picker\.js", "js\/content\.js"/);
   assert.match(editor, /<textarea id="zig-editor-source"/);
