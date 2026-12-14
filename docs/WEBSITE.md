@@ -24,8 +24,10 @@ Chrome Web Store archive.
 ## Browser check
 
 Run the check on Linux with Python 3, Chrome and
-[zig-cdp](https://github.com/alogic0/zig-cdp). Set `ZIG_CDP` to the executable
-or put it on PATH. The runner also checks `../zig-cdp/zig-out/bin/zig-cdp`.
+[zig-cdp](https://github.com/alogic0/zig-cdp). Run `./tools/build_cdp.sh` with
+Zig 0.17.0 to install the pinned CLI under `zig-out/cdp/bin/`, or set `ZIG_CDP`
+to an existing executable. The runner also checks PATH and the sibling checkout
+at `../zig-cdp/zig-out/bin/zig-cdp`.
 Set `CHROME_EXE` to override browser discovery. The check starts its own
 temporary server for a local build.
 

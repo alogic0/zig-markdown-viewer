@@ -1,0 +1,13 @@
+.{
+    .name = .viewer_browser_tests,
+    .version = "0.0.0",
+    .fingerprint = 0x589ea804b86c5e76,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .zig_cdp = .{
+            .url = "git+https://github.com/alogic0/zig-cdp.git#439af5346fab09a58d5d440927033448007f4006",
+            .hash = "zig_cdp-0.5.3-_HsZ7B07CgCUyWF4d9Za_avVyLjmI8zuNwE5yCtEIwJ8",
+        },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "main.zig" },
+}

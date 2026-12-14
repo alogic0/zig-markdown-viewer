@@ -68,8 +68,9 @@ class Browser:
 
 @contextmanager
 def browser(url):
-    executable = (os.environ.get('ZIG_CDP') or shutil.which('zig-cdp') or
-                  ROOT.parent / 'zig-cdp/zig-out/bin/zig-cdp')
+    local = ROOT / 'zig-out/cdp/bin/zig-cdp'
+    executable = (os.environ.get('ZIG_CDP') or (local if local.exists() else None) or
+                  shutil.which('zig-cdp') or ROOT.parent / 'zig-cdp/zig-out/bin/zig-cdp')
     origin = urlsplit(url)
     with tempfile.TemporaryDirectory(prefix='viewer-cdp-') as tmp:
         page = Browser(executable, tmp)

@@ -193,8 +193,8 @@ pub fn build(b: *std.Build) void {
     );
     chromium_editor_e2e_step.dependOn(&run_chromium_editor_e2e.step);
 
-    const run_diagrams = b.addSystemCommand(&.{ "node", "--experimental-websocket" });
-    run_diagrams.addFileArg(b.path("tools/run_chromium_diagrams.mjs"));
+    const run_diagrams = b.addSystemCommand(&.{ "python3", "-B" });
+    run_diagrams.addFileArg(b.path("tests/browser/diagrams.py"));
     run_diagrams.addDirectoryArg(extension_assets);
     run_diagrams.addFileArg(checked_renderer);
     run_diagrams.addFileArg(b.path("tests/browser/diagrams-e2e.html"));
