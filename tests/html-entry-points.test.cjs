@@ -31,7 +31,7 @@ test('worker install, upgrade and restart entry points', async t => {
       },
       tabs: { onRemoved: event('tabRemoved'), get: async id => ({ id, url: sourceUrl }), create: async tab => { createdTabs.push(tab); return { id: 101 }; } },
     };
-    const context = vm.createContext({ chrome, URL, console, ZigViewerApp: { load: async () => app },
+    const context = vm.createContext({ self: { addEventListener() {} }, chrome, URL, console, ZigViewerApp: { load: async () => app },
       ZigWebAccess: { listen() {} }, ZigSourceLanguages: { initialize: () => {}, shellRedirectRule: () => ({ id: 1001 }) }, importScripts: () => {} });
     vm.runInContext(fs.readFileSync('extension/js/browser.js', 'utf8'), context);
     vm.runInContext(fs.readFileSync('extension/js/background.js', 'utf8'), context);

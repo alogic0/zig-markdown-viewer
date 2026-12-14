@@ -63,7 +63,7 @@
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     await setupWebAccess(tab);
     const file = app.ui('file', globalThis.ZigBrowser.url(tab?.url));
-    button.disabled = !file.canEditHtml;
+    button.hidden = button.disabled = !file.canEditHtml;
     if (file.canEditHtml) button.title = file.sourceName;
     button.addEventListener('click', async () => {
       button.disabled = true;

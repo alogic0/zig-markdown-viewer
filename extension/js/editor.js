@@ -587,6 +587,37 @@
 
   function documentPickerOptions() { return state.app.ui('picker', { language: state.language }); }
 
+  async function loadPickedFile(handle, request) {
+    const file = await handle.getFile();
+    const text = await file.text();
+    if (!state.app.current('open', request)) return;
+    setDocument(text, file.name, { fileHandle: handle });
+    notify(`Opened ${file.name}`);
+  }
+
+  async function receivePickedFile() {
+    const channel = new BroadcastChannel(editorUrl.hash.slice('#open='.length));
+    history.replaceState(null, '', location.pathname);
+    let timer;
+    const request = state.app.begin('open');
+    try {
+      const handle = await new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(Error('File selection expired.')), 10000);
+        channel.onmessage = event => resolve(event.data);
+        channel.postMessage('ready');
+      });
+      channel.postMessage('received');
+      await loadPickedFile(handle, request);
+    } catch {
+      if (!state.app.current('open', request)) return;
+      setDocument('# Untitled\n\n', 'Untitled.md');
+      notify('Choose Open to select your file again.', true);
+    } finally {
+      clearTimeout(timer);
+      channel.close();
+    }
+  }
+
   async function chooseFileToOpen() {
     if (!window.showOpenFilePicker) {
       notify('This Chromium version does not support opening writable files.', true);
@@ -595,11 +626,7 @@
     try {
       const request = state.app.begin('open');
       const [handle] = await window.showOpenFilePicker(documentPickerOptions());
-      const file = await handle.getFile();
-      const text = await file.text();
-      if (!state.app.current('open', request)) return;
-      setDocument(text, file.name, { fileHandle: handle });
-      notify(`Opened ${file.name}`);
+      await loadPickedFile(handle, request);
     } catch (error) {
       if (error?.name !== 'AbortError') notify(`Unable to open file: ${error.message}`, true);
     }
@@ -1046,7 +1073,12 @@
       return;
     }
 
-    if (state.sourceUrl) {
+    if (editorUrl.hash.startsWith('#open=')) {
+      await receivePickedFile();
+    } else if (initialUrl === chrome.runtime.getURL('moving-average.md')) {
+      const response = await fetch(initialUrl);
+      setDocument(await response.text(), 'moving-average.md');
+    } else if (state.sourceUrl) {
       const response = await fetchSource(state.sourceUrl);
       if (response?.ok) {
         state.sourceUrl = response.url || state.sourceUrl;

@@ -136,7 +136,7 @@ select { min-width: 112px; padding: 6px 8px; }
 .empty {
   display: grid;
   gap: 4px;
-  padding: 44px 20px;
+  padding: 16px 12px;
   color: var(--muted);
   text-align: center;
 }
@@ -226,10 +226,25 @@ body.welcome {
   line-height: 1.6;
 }
 
-.welcome main { max-width: 36rem; max-height: none; margin: 12vh auto; padding: 0 24px; }
+.welcome main { max-width: 40rem; max-height: none; margin: clamp(2rem, 9vh, 6rem) auto; padding: 0 24px; }
+.welcome .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 30px; }
+.welcome h2 { font-size: 1.1rem; }
+.welcome p { margin: 8px 0 18px; color: var(--muted); }
+.welcome section { border-top: 1px solid var(--border); margin-top: 28px; padding-top: 24px; }
+.welcome strong { color: var(--text); }
 .welcome h1 { margin-top: 16px; font-size: 1.75rem; line-height: 1.2; }
 .welcome .wide-button { width: auto; margin: 0; padding: 9px 16px; }
-.welcome .muted { color: var(--muted); }
+body.popup { display: flex; flex-direction: column; max-height: 600px; }
+.popup main { min-height: 0; }
+.start-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.start-actions .wide-button { margin: 0; font-weight: 600; }
+.popup .start-actions .wide-button { width: auto; flex: 1 0 auto; }
+.start-actions .primary { background: #155ac5; color: white; border-color: #155ac5; }
+.start-actions .primary:hover { background: #10499e; }
+#open-error { color: var(--text); }
+#new-document { margin: 10px 0 18px; padding: 3px 0; }
+#file-access-guidance.file-access-notice { margin: 0 0 14px; }
+.popup button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 body.recent-page {
   width: auto;

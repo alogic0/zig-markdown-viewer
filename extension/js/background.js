@@ -115,6 +115,33 @@
     return true;
   });
 
+  // Extension runtime messages use JSON. Service worker messages and
+  // BroadcastChannel preserve the file handle selected in the native picker.
+  self.addEventListener('message', event => {
+    if (event.data?.action !== 'openPickedDocument' || event.data.handle?.kind !== 'file') return;
+    event.waitUntil(openPickedDocument(event.data.handle));
+  });
+
+  async function openPickedDocument(handle) {
+    const id = crypto.randomUUID();
+    const channel = new BroadcastChannel(id);
+    let timer;
+    try {
+      const received = new Promise(resolve => {
+        timer = setTimeout(resolve, 15000);
+        channel.onmessage = ({ data }) => {
+          if (data === 'ready') channel.postMessage(handle);
+          if (data === 'received') resolve();
+        };
+      });
+      await chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#open=' + id) });
+      await received;
+    } finally {
+      clearTimeout(timer);
+      channel.close();
+    }
+  }
+
   async function openEditor(sourceUrl, returnTabId) {
     const editorUrl = new URL(chrome.runtime.getURL('editor.html'));
     if (sourceUrl) editorUrl.searchParams.set('url', sourceUrl);

@@ -13,6 +13,12 @@ file only when the user opens that file. Rendering, syntax highlighting,
 table-of-contents generation, and standalone HTML export happen locally on the
 user's device.
 
+When the user chooses **Open Markdown file**, Chrome's file picker gives the
+editor access to the selected file. A file handle passes in memory between
+extension pages and the service worker. Neither the handle nor the file
+contents are saved in extension storage. The bundled sample and files opened
+through this picker do not add entries to Recent files.
+
 The extension stores these values in `chrome.storage.local`:
 
 - display preferences, refresh settings and custom editor shortcuts;

@@ -454,6 +454,53 @@ async function checkCompactPalette(worker) {
   }
 }
 
+async function checkFirstDocument(popup, welcome, worker) {
+  const base = new URL('/', worker.url).href;
+  async function newTabAfterClick(page, button, path) {
+    const previous = new Set((await targets()).map(t => t.id));
+    await evaluate(page, 'document.querySelector(' + JSON.stringify(button) + ').click()');
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      const tab = (await targets()).find(t => !previous.has(t.id) && t.url.startsWith(base + path));
+      if (tab) {
+        tabs.push(tab);
+        return tab;
+      }
+      await delay(50);
+    }
+    throw Error('No new tab for ' + button);
+  }
+
+  const sample = await newTabAfterClick(welcome, '#try-sample', 'sample.html');
+  await waitFor(sample, '!!document.querySelector("#zig-md-document math") && !!document.querySelector("#zig-md-document svg")');
+  await evaluate(sample, 'document.querySelector("[data-action=raw]").click()');
+  assert.ok(await evaluate(sample, 'document.querySelector("#zig-md-document").innerText.includes("flowchart LR")'));
+  await evaluate(sample, 'document.querySelector("[data-action=raw]").click()');
+  const editor = await newTabAfterClick(sample, '[data-action=edit]', 'editor.html');
+  await waitFor(editor, 'document.querySelector("#zig-editor-source")?.value.startsWith("# Smoothing")');
+  assert.equal(await evaluate(editor, 'document.querySelector("#zig-editor-name").textContent'), 'moving-average.md');
+
+  // Use an actual origin-private file handle in place of the native OS dialog.
+  // The popup, service worker, new editor tab and structured clone are real.
+  await evaluate(popup, `(async () => {
+    const dir = await navigator.storage.getDirectory();
+    const handle = await dir.getFileHandle('selected.md', {create:true});
+    const writer = await handle.createWritable();
+    await writer.write('# Picked document');
+    await writer.close();
+    window.showOpenFilePicker = async () => [handle];
+  })()`);
+  const selected = await newTabAfterClick(popup, '#open-markdown', 'editor.html');
+  await waitFor(selected, 'document.querySelector("#zig-editor-source")?.value === "# Picked document"');
+  assert.equal(await evaluate(selected, 'document.querySelector("#zig-editor-name").textContent'), 'selected.md');
+  assert.equal(await evaluate(selected, 'location.hash'), '');
+  assert.equal(await evaluate(selected, 'chrome.extension.isAllowedFileSchemeAccess()'), false);
+  assert.equal(await evaluate(selected, 'chrome.storage.local.get("recentDocuments").then(s => (s.recentDocuments || []).some(d => /selected|moving-average/.test(d.url)))'), false);
+  await evaluate(selected, 'navigator.storage.getDirectory().then(dir => dir.removeEntry("selected.md"))');
+  await fetch(debug + '/json/activate/' + welcome.id);
+  console.log('Chromium first use: sample viewer, editor and picked file without automatic file access passed');
+}
+
 async function checkFileAccess(worker) {
   const base = new URL(worker.url);
   const settingsUrl = 'chrome://extensions/?id=' + base.hostname;
@@ -494,6 +541,7 @@ async function checkFileAccess(worker) {
   await waitFor(remote, 'document.querySelector("#zig-md-document h1")?.textContent.includes("Original Markdown")');
   const welcome = await open(new URL('/welcome.html', base).href);
   await waitFor(welcome, guidance + '?.checkVisibility()');
+  await checkFirstDocument(popup, welcome, worker);
   await evaluate(welcome, 'document.querySelector("#open-extension-settings").click()');
 
   let settings;

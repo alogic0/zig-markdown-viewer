@@ -2,7 +2,9 @@
   'use strict';
 
   // The navigation already belongs to the site's HTML renderer.
-  if (document.contentType === 'text/html' || document.contentType === 'application/xhtml+xml') return;
+  const sample = location.href.split('#')[0] === chrome.runtime.getURL('sample.html');
+  const documentUrl = sample ? chrome.runtime.getURL('moving-average.md') : location.href;
+  if (!sample && (document.contentType === 'text/html' || document.contentType === 'application/xhtml+xml')) return;
 
   // A popup action can coincide with automatic injection on a newly allowed site.
   if (globalThis.zigMarkdownStarted) return;
@@ -191,7 +193,7 @@
     shell.querySelector('[data-action="download-text"]').addEventListener('click', () => {
       try {
         const document = sanitize(state.renderer.textExportHtml(state.source));
-        const name = globalThis.ZigMarkdownStandalone.downloadName(location.href, 'txt');
+        const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl, 'txt');
         globalThis.ZigBrowser.download(globalThis.ZigMarkdownStandalone.plainText(document), 'text/plain;charset=utf-8', name);
         notify(`Downloaded ${name}`);
       } catch (error) {
@@ -203,7 +205,7 @@
       try {
         const fragment = sanitize(state.renderer.textExportHtml(state.source));
         const bytes = app.docx(globalThis.ZigMarkdownDocx.parts(fragment, location.href));
-        const name = globalThis.ZigMarkdownStandalone.downloadName(location.href, 'docx');
+        const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl, 'docx');
         globalThis.ZigBrowser.download(bytes, globalThis.ZigMarkdownDocx.mime, name);
         notify(`Downloaded ${name}`);
       } catch (error) {
@@ -236,7 +238,7 @@
 
   function openEditor() {
     chrome.runtime.sendMessage(
-      { action: 'openEditor', url: window.location.href },
+      { action: 'openEditor', url: documentUrl },
       result => {
         if (chrome.runtime.lastError || !result?.ok) notify('Unable to open editor', true);
       }
@@ -386,7 +388,7 @@
         documentHtml: content.innerHTML,
         tocHtml: standaloneTocHtml(content),
       });
-      const name = globalThis.ZigMarkdownStandalone.downloadName(window.location.href);
+      const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl);
       globalThis.ZigBrowser.download(html, 'text/html;charset=utf-8', name);
       notify(`Downloaded ${name}`);
     } catch (error) {
@@ -468,7 +470,7 @@
   function startAutoRefresh() {
     if (state.refreshTimer) clearInterval(state.refreshTimer);
     state.refreshTimer = null;
-    if (!state.refreshMilliseconds) return;
+    if (sample || !state.refreshMilliseconds) return;
     const milliseconds = state.refreshMilliseconds;
     state.refreshTimer = setInterval(refreshSource, milliseconds);
   }
@@ -513,13 +515,13 @@
     const stored = await storageGet(DEFAULTS);
     transition('settings', stored);
     transition('mobile', mobileToc.matches);
-    if (!state.settings.enabled) return;
+    if (!sample && !state.settings.enabled) return;
 
     const request = app.begin('load');
     const local = location.protocol === 'file:';
     // Chromium sometimes guesses Windows-1252 for UTF-8 files without a charset.
     const legacyEncoding = document.characterSet.toLowerCase() === 'windows-1252' && /[^\x00-\x7f]/.test(extractedSource);
-    const response = local || legacyEncoding ? await fetchSource() : null;
+    const response = !sample && (local || legacyEncoding) ? await fetchSource() : null;
     if (!app.current('load', request)) return;
     const kind = response?.ok ? fetchedKind(response) : null;
     if (local && kind === 'html') return;
@@ -541,7 +543,7 @@
       applySettings();
       renderCurrent();
       document.title = state.documentTitle;
-      await saveRecent();
+      if (!sample) await saveRecent();
       if (window.location.hash) {
         requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView());
       }
@@ -559,7 +561,7 @@
       }
     }
     transition('settings', state.settings);
-    if (changes.enabled?.newValue === false) {
+    if (!sample && changes.enabled?.newValue === false) {
       restoreRawDocument();
       return;
     }
@@ -572,9 +574,9 @@
 
   async function start() {
     app = await globalThis.ZigViewerApp.load();
-    if (documentKind(location.href, document.contentType) !== 'markdown') return;
-    const source = extractSource();
-    if (documentKind(location.href, document.contentType, source) !== 'markdown') return;
+    if (!sample && documentKind(location.href, document.contentType) !== 'markdown') return;
+    const source = sample ? await (await fetch(documentUrl)).text() : extractSource();
+    if (!sample && documentKind(location.href, document.contentType, source) !== 'markdown') return;
     globalThis.ZigMarkdownStandalone.initialize(app);
     globalThis.ZigMarkdownSanitizer.initialize(app);
     DEFAULTS = app.settings();
@@ -586,5 +588,8 @@
     await initialize(source);
   }
 
-  start().catch(error => console.error('Zig Markdown Viewer failed to start:', error));
+  start().catch(error => {
+    if (sample) document.body.textContent = 'Unable to open the sample. Reload this tab to try again.';
+    console.error('Zig Markdown Viewer failed to start:', error);
+  });
 })();
