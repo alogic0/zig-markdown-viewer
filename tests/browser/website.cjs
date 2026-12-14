@@ -34,6 +34,18 @@ async function run() {
       assert.ok(icon.ok(), src);
       assert.deepEqual(await icon.body(), fs.readFileSync(path.join(__dirname, '../../extension', src)), src);
     }
+    const theme = await page.locator('meta[name="theme-color"]').getAttribute('content');
+    const favicon = fs.readFileSync(path.join(__dirname, '../../extension/icons/favicon.svg'), 'utf8');
+    assert.equal(theme, favicon.match(/<rect\b[^>]*fill="([^"]+)"/)[1]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
+      .getPropertyValue('--brand').trim()), theme);
+    const artwork = await page.locator('.intro img').evaluate(async img => {
+      await img.decode();
+      return img.getAttribute('src');
+    });
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    const socialImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    assert.equal(socialImage, new URL(artwork, canonical).href);
     for (const link of await page.locator('.install').all()) {
       const destination = new URL(await link.getAttribute('href'));
       assert.equal(destination.host, 'chromewebstore.google.com');

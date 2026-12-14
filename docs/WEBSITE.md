@@ -73,8 +73,37 @@ website does not submit an extension package.
 ## Assets and referrals
 
 The site uses the extension's [favicon and icons](../extension/icons/) for
-the browser tab and header. The mountain illustration was generated for this
-page. Inter and IBM Plex Mono come from the Latin subsets in
+the browser tab and header. Keep `--brand` and the theme color in sync with
+the favicon background. The page and social preview use the same
+[notebook illustration](../site/alpine-notebook.webp).
+
+<details>
+<summary>Illustration prompt and sources</summary>
+
+The built-in image generator used the [original alpine scene](https://github.com/alogic0/zig-markdown-viewer/blob/4895c41/site/alpine.webp)
+and [extension icon](../extension/icons/icon128.png) as references.
+The result was encoded as a 1536 × 1024 WebP.
+
+> Turn the alpine artwork in image 1 into a crisp blue ink illustration of a
+> landscape rising from an open field notebook. Match the royal blue #2563EB of
+> the M superscript z icon in image 2. That icon is a color reference only.
+> Preserve the mountain peaks, lake, pines, tiny hiker and round sun. Let the
+> lake flow into the pages of a wide open book seen from slightly above, with a
+> slender blue cover and gracefully fanned page edges. Set the scene directly on
+> the pages, with the spine centered low in the composition. Keep the mountains
+> dominant and the book to the lower quarter. Make the sun a solid royal blue
+> disk partially hidden behind the peaks, repeated in the water. Use rich cobalt,
+> deep ink navy, pale periwinkle and pure white, with clean cut shapes, fine
+> engraved shadows and generous white snow. Echo a scientific field sketch with
+> just a few delicate pale blue geometric construction lines, small circular
+> points and a compass arc behind the peaks. Elegant and legible at a glance.
+> Wide 3:2 composition, entire illustration isolated on pure white with a slim
+> white margin all around. No warm colors, gradients, text, symbols, logo, frame,
+> or UI.
+
+</details>
+
+Inter and IBM Plex Mono come from the Latin subsets in
 `@fontsource-variable/inter` and `@fontsource/ibm-plex-mono` (both 5.2.5).
 Their licenses are in [site/fonts](../site/fonts/). The extension supplies
 the math font and its license.

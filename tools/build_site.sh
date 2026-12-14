@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 ext=zig-out/extension
 out=${1:-zig-out/site}
 mkdir -p "$out/icons" "$out/fonts" "$out/engine/fonts" "$out/licenses"
-cp site/index.html site/site.css site/playground.js site/alpine.webp "$out/"
+cp site/index.html site/site.css site/playground.js site/alpine-notebook.webp "$out/"
 cp "$ext/icons/favicon.svg" "$ext/icons/icon32.png" "$ext/icons/icon128.png" "$out/icons/"
 cp site/fonts/*.woff2 site/fonts/*-LICENSE.txt "$out/fonts/"
 cp "$ext/app.wasm" "$ext/renderer.wasm" "$ext/css/content.css" "$out/engine/"
