@@ -4,8 +4,8 @@ let emit, resume;
 
 function request(step) {
   if (resume) throw Error('Await the previous browser operation first');
-  return new Promise(resolve => {
-    resume = resolve;
+  return new Promise((resolve, reject) => {
+    resume = (value, error) => error ? reject(Error(error)) : resolve(value);
     emit(step);
   });
 }
@@ -17,12 +17,12 @@ export const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 export async function start(name, config) {
   const { run } = await import('./' + name + '-e2e.js');
   let fail;
-  globalThis.nextStep = value => new Promise((resolve, reject) => {
+  globalThis.nextStep = (value, error) => new Promise((resolve, reject) => {
     emit = resolve;
     fail = reject;
     const previous = resume;
     resume = null;
-    if (previous) previous(value);
+    if (previous) previous(value, error);
     else run(config).then(result => emit({ done: result ?? true }), error => fail(error));
   });
   return globalThis.nextStep();

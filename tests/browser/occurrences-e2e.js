@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import { assert } from './assert.js';
 
 export async function checkOccurrences({ worker, origin, open, command, evaluate, press, waitFor }) {
   for (const [suffix, language] of [['md', 'Markdown'], ['html', 'HTML']]) {

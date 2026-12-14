@@ -161,8 +161,8 @@ pub fn build(b: *std.Build) void {
     run_browser_benchmark.addArg("zig-out/migration-browser-benchmark.json");
     b.step("chromium-migration-benchmark", "Measure application startup and validated render/search pipeline in Chromium").dependOn(&run_browser_benchmark.step);
 
-    const run_chromium_source_e2e = b.addSystemCommand(&.{"sh"});
-    run_chromium_source_e2e.addFileArg(b.path("tools/run_chromium_source_e2e.sh"));
+    const run_chromium_source_e2e = b.addSystemCommand(&.{ "python3", "-B" });
+    run_chromium_source_e2e.addFileArg(b.path("tests/browser/navigation.py"));
     run_chromium_source_e2e.addDirectoryArg(extension_assets);
     run_chromium_source_e2e.addFileArg(checked_renderer);
     run_chromium_source_e2e.addFileArg(b.path("tests/browser/source-sample.zig"));

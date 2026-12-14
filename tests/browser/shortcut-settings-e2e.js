@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import { assert } from './assert.js';
 
 export async function checkShortcutSettings(worker, { open, reload, evaluate, command, press, waitFor }) {
   const url = new URL('/editor.html', worker.url).href;
@@ -68,7 +68,17 @@ export async function checkShortcutSettings(worker, { open, reload, evaluate, co
   await capture(first, 'J', 'KeyJ', 74, 1 | 8);
   await edit(other, 'Back to viewer');
   await capture(other, 'K', 'KeyK', 75, 1 | 8);
-  await Promise.all([click(first, 'shortcut-save'), click(other, 'shortcut-save')]);
+  // Signal both editors from one task so the storage writes race even on a serial CDP channel.
+  await evaluate(other, `(() => {
+    const sync = new BroadcastChannel('save-shortcuts');
+    sync.onmessage = () => { sync.close(); document.getElementById('shortcut-save').click(); };
+  })()`);
+  await evaluate(first, `(() => {
+    const sync = new BroadcastChannel('save-shortcuts');
+    sync.postMessage('save');
+    sync.close();
+    document.getElementById('shortcut-save').click();
+  })()`);
   await waitFor(first, 'chrome.storage.local.get("editorKeybindings").then(s => s.editorKeybindings?.overrides.length === 2)');
   await waitFor(other, byId('toggle-theme') + '.title.includes("Shift+J")');
   assert.ok(await evaluate(first, dirty), 'recording shortcut modified the source');

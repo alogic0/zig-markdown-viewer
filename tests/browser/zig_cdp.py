@@ -24,7 +24,13 @@ def serve(directory):
         def log_message(self, *args):
             pass
 
-    with ThreadingHTTPServer(('127.0.0.1', 0), Files) as server:
+    with loopback(Files) as host:
+        yield host
+
+
+@contextmanager
+def loopback(handler):
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

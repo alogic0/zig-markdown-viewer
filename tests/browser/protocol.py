@@ -53,6 +53,10 @@ def chrome(profile, extension=None):
                 process.kill()
 
 
+class ProtocolError(RuntimeError):
+    """A command rejected by Chrome, surfaced to the calling scenario."""
+
+
 class Protocol:
     """The Zig child owns framing, routing, event handling and deadlines."""
     def __init__(self, child):
@@ -67,7 +71,7 @@ class Protocol:
             raise RuntimeError(f'zig-cdp disconnected on {method}')
         reply = json.loads(self.child.stdout.read(int(length)))
         if 'error' in reply:
-            raise RuntimeError(f"{method}: {reply['error']}")
+            raise ProtocolError(f"{method}: {reply['error']['message']}")
         return reply['result']
 
     def evaluate(self, session, script):
@@ -100,7 +104,11 @@ class Protocol:
                     if 'done' in step:
                         return step['done']
                     if 'method' in step:
-                        result = self.call(step['method'], step['params'], step.get('session'))
+                        try:
+                            result = self.call(step['method'], step['params'], step.get('session'))
+                        except ProtocolError as error:
+                            script = 'globalThis.nextStep(null, ' + json.dumps(str(error)) + ')'
+                            continue
                     else:
                         result = fixture(step['action'], step.get('value'))
                     script = 'globalThis.nextStep(' + json.dumps(result, ensure_ascii=False) + ')'

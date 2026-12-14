@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import { assert } from './assert.js';
 
 export async function checkEditorNavigation({ worker, open, waitFor, evaluate, command, press }) {
   const tab = await open(new URL('/editor.html', worker.url).href);
