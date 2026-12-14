@@ -7,33 +7,45 @@ server. Reloading clears the edits. Exporting HTML loads the shared stylesheet
 and, for typeset math, the math font. The demo replaces images with their alt
 text to avoid fetching URLs from the document.
 
-## Preview locally
+## Build the website
 
-From the repository root, use the [pinned Zig toolchain](../README.md#build-and-load).
+From the repository root, use the [pinned Zig 0.17.1 toolchain](../README.md#build-and-load).
 
 ```sh
 ./tools/build_site.sh
-python3 -m http.server 8794 --bind 127.0.0.1 --directory zig-out/site
 ```
 
-Open <http://127.0.0.1:8794/>. The build combines the files in `site/` with
+The build combines the files in `site/` with
 the extension's renderer, app, sanitizer, style sheets and export modules.
-Edit those shared modules at their source. The website stays outside the
-Chrome Web Store archive.
+It writes the Pages tree to `zig-out/site/`. Edit the shared modules at
+their source. The website stays outside the Chrome Web Store archive.
+
+## Preview locally
+
+On Linux, run `./tools/build_cdp.sh` once per checkout and after updating
+the browser tools. It builds the native website runner with the pinned
+[zig-cdp](https://github.com/alogic0/zig-cdp) and
+[zig-http-fixture](https://github.com/alogic0/zig-http-fixture) libraries.
+They use Zig 0.17.0. Set `CDP_ZIG_EXE` to that compiler if needed.
+
+```sh
+./tools/build_cdp.sh
+./zig-out/cdp/bin/website --serve
+```
+
+Open <http://127.0.0.1:8794/>. To choose a different port, pass it after
+`--serve`. The preview serves a snapshot of the generated site. After
+edits, rebuild the site and restart the preview. Press Ctrl+C to stop it.
 
 ## Browser check
 
-Run the check on Linux with Python 3, Chrome and
-[zig-cdp](https://github.com/alogic0/zig-cdp). Run `./tools/build_cdp.sh` with
-Zig 0.17.0 to install the pinned CLI under `zig-out/cdp/bin/`, or set `ZIG_CDP`
-to an existing executable. The runner also checks PATH and the sibling checkout
-at `../zig-cdp/zig-out/bin/zig-cdp`.
-Set `CHROME_EXE` to override browser discovery. The check starts its own
-temporary server for a local build.
+Install Chrome or Chromium and build the runner as described above.
+Set `CHROME_EXE` to select a browser executable. The local check starts
+and stops its own server on an available loopback port.
 
 ```sh
 ./tools/build_site.sh
-python3 -B tests/browser/website.py
+./zig-out/cdp/bin/website
 ```
 
 It checks dark mode through the footer and linked pages, the example
@@ -68,7 +80,7 @@ printf 'Publish the Markdown playground from %s\n' "$(git rev-parse --short HEAD
 git -C "$pages" commit -F "$message_file" && rm "$message_file"
 git -C "$pages" push origin HEAD:refs/heads/gh-pages
 git worktree remove "$pages"
-python3 -B tests/browser/website.py https://alogic0.github.io/zig-markdown-viewer/
+./zig-out/cdp/bin/website https://alogic0.github.io/zig-markdown-viewer/
 ```
 
 The website and extension have separate release processes. Publishing the

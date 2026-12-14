@@ -8,6 +8,10 @@
             .url = "git+https://github.com/alogic0/zig-cdp.git#439af5346fab09a58d5d440927033448007f4006",
             .hash = "zig_cdp-0.5.3-_HsZ7B07CgCUyWF4d9Za_avVyLjmI8zuNwE5yCtEIwJ8",
         },
+        .http_fixture = .{
+            .url = "git+https://github.com/alogic0/zig-http-fixture.git#b51873725fecd7936078e64026b6ea664783773e",
+            .hash = "http_fixture-0.2.1-FEx3WHtDAQAw_rDcdJV2y3jHnhkNv4dpO4s4sxccS1sh",
+        },
     },
-    .paths = .{ "build.zig", "build.zig.zon", "main.zig" },
+    .paths = .{ "build.zig", "build.zig.zon", "main.zig", "website.zig", "site_server.zig" },
 }

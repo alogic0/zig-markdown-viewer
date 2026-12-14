@@ -340,12 +340,14 @@ Run the native tests and the renderer size check with Zig 0.17.1.
 ./build.sh check-wasm-size
 ```
 
-The browser suite runs on Linux with Chrome or Chromium, Python 3 and
-[alogic0/zig-cdp](https://github.com/alogic0/zig-cdp). The print check also
-uses Poppler's `pdftotext`. Set `CHROME_EXE` if needed.
+Browser checks run on Linux with Chrome or Chromium and
+[alogic0/zig-cdp](https://github.com/alogic0/zig-cdp). Set `CHROME_EXE`
+if needed. The [website build, preview and tests](docs/WEBSITE.md) use
+Zig and shell. The extension tests also use Python 3, and the print
+check uses Poppler's `pdftotext`.
 
 Run `./tools/build_cdp.sh` once per checkout and after a browser tool update.
-It builds the pinned CLI and test driver under `zig-out/cdp/bin/` with
+It builds the pinned CLI, test driver and website runner under `zig-out/cdp/bin/` with
 Zig 0.17.0, as required by zig-cdp 0.5.3. Set `CDP_ZIG_EXE` to that compiler
 if it is outside `~/.zig/0.17.0/files/zig` and `PATH`. The viewer continues
 to use Zig 0.17.1. The browser tools stay outside the extension package.
@@ -359,7 +361,7 @@ to use Zig 0.17.1. The browser tools stay outside the extension package.
 ./build.sh chromium-diagrams-e2e
 ./build.sh chromium-print-e2e
 ./tools/build_site.sh
-python3 -B tests/browser/website.py
+./zig-out/cdp/bin/website
 ```
 
 `chromium-unit` builds the Wasm modules, checks script syntax and discovers

@@ -59,18 +59,6 @@ class Browser:
         return self('eval', '--script', '-', '--timeout', str(timeout * 1000),
                     stdin=source, timeout=timeout)
 
-    def check(self, expression):
-        result = self.evaluate(expression)
-        if result is not True:
-            raise AssertionError(f'{expression} returned {result!r}')
-
-    def viewport(self, width, *steps):
-        sequence = {'version': 1, 'steps': [
-            {'command': cmd, 'args': list(args)} for cmd, *args in steps
-        ]}
-        return self('sequence', '--emulate-viewport', f'{width}x840', '--file', '-',
-                    stdin=json.dumps(sequence))['results']
-
 
 @contextmanager
 def browser(url):

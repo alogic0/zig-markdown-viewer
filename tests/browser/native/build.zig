@@ -16,4 +16,17 @@ pub fn build(b: *std.Build) void {
         }),
     });
     b.installArtifact(driver);
+    const website = b.addExecutable(.{
+        .name = "website",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("website.zig"),
+            .target = options.target,
+            .optimize = options.optimize,
+            .imports = &.{
+                .{ .name = "cdp", .module = dep.module("cdp") },
+                .{ .name = "http_fixture", .module = b.dependency("http_fixture", options).module("http_fixture") },
+            },
+        }),
+    });
+    b.installArtifact(website);
 }

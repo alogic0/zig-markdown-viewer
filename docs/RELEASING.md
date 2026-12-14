@@ -41,7 +41,7 @@ zig fmt --check build.zig src tools
 ./build.sh chromium-migration-benchmark
 ./build.sh benchmark-wasm > zig-out/benchmark-wasm.json
 ./tools/build_site.sh
-python3 -B tests/browser/website.py
+./zig-out/cdp/bin/website
 ./build.sh package-extension
 unzip -t zig-out/dist/zig-markdown-viewer-0.45.5.zip
 sha256sum zig-out/dist/zig-markdown-viewer-0.45.5.zip

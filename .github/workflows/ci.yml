@@ -57,6 +57,12 @@ jobs:
         shell: bash
         run: ./build.sh test
 
+      - name: Build and test the website with Zig and Chromium
+        if: runner.os == 'Linux'
+        run: |
+          ./tools/build_site.sh
+          ./zig-out/cdp/bin/website
+
       - name: Run Wasm and JavaScript suites and parse all extension scripts
         if: runner.os == 'Linux'
         run: ./build.sh chromium-unit
@@ -88,12 +94,6 @@ jobs:
             sudo apt-get install -y poppler-utils
           fi
           ./build.sh chromium-print-e2e
-
-      - name: Exercise the website in Chromium
-        if: runner.os == 'Linux'
-        run: |
-          ./tools/build_site.sh
-          python3 -B tests/browser/website.py
 
   package:
     name: Build release package

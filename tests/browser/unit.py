@@ -14,7 +14,7 @@ def stage(directory):
     for name in ('extension', 'tests/fixtures', 'docs/images/store'):
         shutil.copytree(ROOT / name, directory / name)
     for name in ('tests/*.js', 'docs/CHROME_WEB_STORE.md', 'zig-out/extension/*.wasm',
-                 'tools/benchmark_fixtures.js', 'tools/benchmark_wasm.js', 'site/playground.js'):
+                 'tools/benchmark_fixtures.js', 'tools/benchmark_wasm.js'):
         for source in ROOT.glob(name):
             target = directory / source.relative_to(ROOT)
             target.parent.mkdir(exist_ok=True, parents=True)
@@ -23,7 +23,7 @@ def stage(directory):
 
 
 def run(page, directory, suites):
-    scripts = sorted((directory / 'extension/js').glob('*.js')) + [directory / 'site/playground.js']
+    scripts = sorted((directory / 'extension/js').glob('*.js'))
     for script in scripts:
         # Parse scripts without executing entry points that require extension APIs.
         page.evaluate('new Function(' + json.dumps(script.read_text()) + '); true')
