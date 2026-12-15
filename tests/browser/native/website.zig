@@ -60,6 +60,7 @@ fn run(init: std.process.Init, base: []const u8) !void {
     try page.wait(ready);
     try check(page, "document.documentElement.style.scrollBehavior='auto'; Promise.all([document.fonts.ready, document.querySelector('.intro img').decode()]).then(() => true)");
     try branding(page);
+    try assetRevision(page);
     try check(page, dark);
     try check(page,
         \\getComputedStyle(document.documentElement).colorScheme === 'dark' &&
@@ -168,6 +169,24 @@ fn branding(page: *Page) !void {
         \\  return dest.host === 'chromewebstore.google.com' && dest.pathname.endsWith('/iailjfihfppidhdaclkhgjihgnkafkdd')
         \\    && dest.searchParams.get('utm_source') === 'ziggit';
         \\})
+    );
+}
+
+// Compare the actual module fetches with the URLs in the generated page.
+// Relative syntax here also checks deployments below a repository subpath.
+fn assetRevision(page: *Page) !void {
+    try check(page,
+        \\(() => {
+        \\  const entry = document.querySelector('script[src$="/playground.js"]')?.getAttribute('src');
+        \\  if (!/^assets\/[0-9a-f]{64}\/playground\.js$/.test(entry)) return false;
+        \\  const base = new URL('./', new URL(entry, document.baseURI)).href;
+        \\  const urls = performance.getEntriesByType('resource').map(r => r.name);
+        \\  const engine = ['app.wasm', 'renderer.wasm'].map(name => base + 'engine/' + name);
+        \\  return engine.every(url => urls.includes(url))
+        \\    && urls.filter(url => /\.(js|css|wasm|woff2)(\?|$)/.test(url)).every(url => url.startsWith(base))
+        \\    && !document.querySelector('[data-node-id], [data-zg-app]')
+        \\    && document.querySelectorAll('textarea[data-source]').length === 4;
+        \\})()
     );
 }
 

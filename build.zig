@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.45.13";
+const release_version = "0.45.14";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -343,17 +343,14 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
 
-    const site_index = b.createModule(.{
-        .root_source_file = b.path("tools/generate_site_index.zig"),
-        .target = b.graph.host,
-        .optimize = .debug,
-        .imports = &.{.{ .name = "app_core", .module = app_core }},
+    addSite(b, .{
+        .app = site_app,
+        .renderer = checked_renderer,
+        .renderer_core = renderer_core,
+        .app_core = app_core,
+        .assets = assets_module,
+        .test_step = test_step,
     });
-    const run_site_index = b.addRunArtifact(b.addExecutable(.{ .name = "generate-site-index", .root_module = site_index }));
-    run_site_index.setCwd(b.path("."));
-    run_site_index.addPassthruArgs();
-    b.step("generate-site-index", "Embed editable Markdown examples in the website").dependOn(&run_site_index.step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = site_index })).step);
 
     const native_test_optimize = b.option(
         std.builtin.OptimizeMode,
@@ -483,6 +480,96 @@ pub fn build(b: *std.Build) void {
     run_grapheme_generator.addPassthruArgs();
     b.step("generate-editor-graphemes", "Regenerate editor grapheme tables from a Unicode 16.0 UCD directory")
         .dependOn(&run_grapheme_generator.step);
+}
+
+fn addSite(b: *std.Build, input: struct {
+    app: std.Build.LazyPath,
+    renderer: std.Build.LazyPath,
+    renderer_core: *std.Build.Module,
+    app_core: *std.Build.Module,
+    assets: *std.Build.Module,
+    test_step: *std.Build.Step,
+}) void {
+    const gui = @import("zg_gui");
+    const host = b.dependency("zg_gui", .{ .@"static-only" = true, .target = b.graph.host });
+    const index = b.createModule(.{
+        .root_source_file = b.path("tools/generate_site_index.zig"),
+        .target = b.graph.host,
+        .optimize = .debug,
+        .imports = &.{.{ .name = "zg_gui", .module = host.module("zg_gui") }},
+    });
+    gui.addTemplate(b, .{ .dependency = host, .owner = index, .name = "example_button", .source = b.path("site/example-button.gui.html") });
+    gui.addTemplate(b, .{ .dependency = host, .owner = index, .name = "example_editor", .source = b.path("site/example-editor.gui.html") });
+    input.test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = index })).step);
+    const generate = b.addRunArtifact(b.addExecutable(.{ .name = "generate-site-index", .root_module = index }));
+    const page = generate.addOutputFileArg("index.html");
+    generate.addFileArg(b.path("site/index.html"));
+    inline for (.{ "field-notes", "math", "diagrams", "code" }) |name|
+        generate.addFileArg(b.path("site/examples/" ++ name ++ ".md"));
+
+    const documents = b.addRunArtifact(b.addExecutable(.{
+        .name = "generate-site-documents",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/generate_site_documents.zig"),
+            .target = b.graph.host,
+            .optimize = .debug,
+            .imports = &.{
+                .{ .name = "renderer_core", .module = input.renderer_core },
+                .{ .name = "viewer_assets", .module = input.assets },
+                .{ .name = "app_core", .module = input.app_core },
+            },
+        }),
+    }));
+    documents.addFileArg(b.path("PRIVACY.md"));
+    documents.addFileArg(b.path("LICENSE"));
+    const privacy = documents.addOutputFileArg("privacy.html");
+    const license = documents.addOutputFileArg("license.html");
+    const math_css = documents.addOutputFileArg("math.css");
+    const tree = gui.addStaticSite(b, .{
+        .dependency = host,
+        .pages = &.{.{ .path = "index.html", .source = page }},
+        .assets = &.{
+            .{ .path = "site.css", .source = b.path("site/site.css") },
+            .{ .path = "playground.js", .source = b.path("site/playground.js") },
+            .{ .path = "fonts/inter.woff2", .source = b.path("site/fonts/inter.woff2") },
+            .{ .path = "fonts/plex-mono.woff2", .source = b.path("site/fonts/plex-mono.woff2") },
+            .{ .path = "engine/app.wasm", .source = input.app },
+            .{ .path = "engine/renderer.wasm", .source = input.renderer },
+            .{ .path = "engine/content.css", .source = b.path("extension/css/content.css") },
+            .{ .path = "engine/math.css", .source = math_css },
+            .{ .path = "engine/fonts/ZigMathSTIX.woff2", .source = b.path("extension/css/fonts/ZigMathSTIX.woff2") },
+            .{ .path = "engine/app.js", .source = b.path("extension/js/app.js") },
+            .{ .path = "engine/wasm.js", .source = b.path("extension/js/wasm.js") },
+            .{ .path = "engine/sanitizer.js", .source = b.path("extension/js/sanitizer.js") },
+            .{ .path = "engine/standalone.js", .source = b.path("extension/js/standalone.js") },
+            .{ .path = "engine/docx.js", .source = b.path("extension/js/docx.js") },
+        },
+        .files = &.{
+            .{ .path = "privacy.html", .source = privacy },
+            .{ .path = "license.html", .source = license },
+            .{ .path = ".nojekyll", .source = b.addWriteFiles().add("empty", "") },
+            .{ .path = "orbit-atlas.webp", .source = b.path("site/orbit-atlas.webp") },
+            .{ .path = "icons/favicon.svg", .source = b.path("extension/icons/favicon.svg") },
+            .{ .path = "icons/icon32.png", .source = b.path("extension/icons/icon32.png") },
+            .{ .path = "icons/icon128.png", .source = b.path("extension/icons/icon128.png") },
+            .{ .path = "licenses/inter-LICENSE.txt", .source = b.path("site/fonts/inter-LICENSE.txt") },
+            .{ .path = "licenses/plex-mono-LICENSE.txt", .source = b.path("site/fonts/plex-mono-LICENSE.txt") },
+            .{ .path = "licenses/OFL.txt", .source = b.path("extension/css/fonts/OFL.txt") },
+            .{ .path = "licenses/LICENSE", .source = b.path("LICENSE") },
+            .{ .path = "licenses/unicode.txt", .source = b.path("docs/UNICODE_LICENSE.md") },
+            .{ .path = "licenses/scripty.txt", .source = b.path("extension/licenses/scripty.txt") },
+            .{ .path = "licenses/zig-html-tokenizer.txt", .source = b.path("extension/licenses/zig-html-tokenizer.txt") },
+            .{ .path = "licenses/zig-mermaid-viewer.txt", .source = b.path("extension/licenses/zig-mermaid-viewer.txt") },
+            .{ .path = "licenses/zig-regex.txt", .source = b.path("extension/licenses/zig-regex.txt") },
+            .{ .path = "licenses/ziggy.txt", .source = b.path("extension/licenses/ziggy.txt") },
+        },
+    });
+    const at_prefix = b.option(bool, "site-at-prefix", "Put the website at the installation prefix") orelse false;
+    b.step("site", "Build the static website with its document-only engine").dependOn(&b.addInstallDirectory(.{
+        .source_dir = tree,
+        .install_dir = .prefix,
+        .install_subdir = if (at_prefix) "" else "site",
+    }).step);
 }
 
 fn formulaLogoModule(

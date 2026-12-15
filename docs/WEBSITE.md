@@ -15,18 +15,27 @@ From the repository root, use the [pinned Zig 0.17.1 toolchain](../README.md#bui
 ./tools/build_site.sh
 ```
 
+The wrapper runs the native `site` build step with the pinned compiler.
+You can also use `./build.sh site --release=small`. For a fresh output
+directory pass its path to `./tools/build_site.sh`. An existing installation
+can retain older files, including previous asset revisions.
+
 The build combines the files in `site/` with the extension's renderer,
-sanitizer, style sheets and export modules. The `site-engine` step compiles
-a smaller `app.wasm` from the same Zig sources. It includes document
+sanitizer, style sheets and export modules. The site and the standalone
+`site-engine` step share a smaller `app.wasm`. It includes document
 validation and HTML and Word export. The extension build also includes
 settings, editor commands, shortcuts, permissions and recent files.
 It writes the Pages tree to `zig-out/site/`. Edit the shared modules at
 their source. The website stays outside the Chrome Web Store archive.
 
-Edit the four Markdown examples under `site/examples/`. The Zig generator
-in `tools/generate_site_index.zig` defines their order, labels and filenames.
-It escapes the text into the generated HTML so the first example is editable
-while Wasm loads. Each example's textarea keeps its draft until reload.
+Edit the four Markdown examples under `site/examples/`. The native generator
+streams the compiled `site/example-button.gui.html` and
+`site/example-editor.gui.html` templates into the index. The first example
+is editable while Wasm loads. Each textarea keeps its draft until reload.
+The [zg-gui static site API](https://github.com/alogic0/zg-gui/blob/main/docs/static-sites.md)
+runs only during the build. The browser uses the existing scripts and Wasm
+modules. To try a sibling checkout use
+`./build.sh site --release=small --fork ../zg-gui`.
 
 ## Preview locally
 
@@ -56,7 +65,8 @@ and stops its own server on an available loopback port.
 ./zig-out/cdp/bin/website
 ```
 
-It checks dark mode through the footer and linked pages, the example
+It checks the revision of the loaded assets, dark mode through the footer
+and linked pages, the example
 previews, local editing, clipboard, keyboard controls, responsive layout,
 referral links, and Markdown, Word and offline HTML downloads. It uses
 a temporary Chrome profile.
@@ -72,13 +82,14 @@ against the public store listing before updating it. Start on a clean
 git fetch origin gh-pages
 pages="$(mktemp -d)"
 git worktree add --detach "$pages" origin/gh-pages
-git -C "$pages" rm -r -- .
 ./tools/build_site.sh "$pages"
 git -C "$pages" add -- .
 git -C "$pages" diff --cached --stat
 ```
 
 Check the staged paths and ensure the changes match the intended site update.
+Keep the preceding revision available for visitors with cached HTML. Remove
+older, unreferenced asset directories when those pages have expired.
 Then publish the reviewed build and repeat the browser check on the public URL
 once GitHub finishes deploying it.
 
@@ -104,9 +115,11 @@ with the [extension icon](../extension/icons/favicon.svg).
 
 The build generates dark reader pages from `PRIVACY.md` and `LICENSE`.
 The playground's standalone HTML downloads also open in dark mode. Their
-reader toolbar still lets visitors switch themes. A shared checksum on the
-script, stylesheet and Wasm URLs keeps the browser adapters in sync with
-their compiled modules across deployments.
+reader toolbar still lets visitors switch themes. The assembler puts fonts,
+scripts, stylesheets and both Wasm files under `assets/<sha256>/`. The hash
+covers their destination paths and contents. URLs in the source page use
+`@assets@/`. The script resolves its Wasm and export resources relative to
+its own location. Icons, the social image and linked pages keep stable URLs.
 
 The page and social preview use the same [star atlas illustration](../site/orbit-atlas.webp).
 The four demo tabs explore a model moon's orbit through notes, equations,

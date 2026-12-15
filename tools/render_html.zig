@@ -11,6 +11,7 @@ const Theme = enum { auto, light, dark };
 const Options = struct {
     input_path: []const u8,
     output_path: ?[]const u8 = null,
+    title: ?[]const u8 = null,
     theme: Theme = .auto,
     centered: bool = true,
     toc_visible: bool = true,
@@ -76,26 +77,10 @@ pub fn main(init: std.process.Init) !void {
     });
     defer init.gpa.free(source);
 
-    var metadata: std.Io.Writer.Allocating = .init(init.gpa);
-    defer metadata.deinit();
-    const document_html = renderer.renderAllocOptions(init.gpa, source, .{
-        .escape_raw_html = true,
-        .safe_urls = true,
-        .heading_metadata = &metadata.writer,
-    }) catch |err| return fatal(init, "cannot render '{s}': {s}", .{
+    const html = renderSource(init.gpa, source, options) catch |err| return fatal(init, "cannot render '{s}': {s}", .{
         options.input_path,
         @errorName(err),
     });
-    defer init.gpa.free(document_html);
-
-    var export_options = options;
-    export_options.heading_metadata = metadata.written();
-    const html = try buildStandaloneAlloc(
-        init.gpa,
-        std.Io.Dir.path.basename(options.input_path),
-        document_html,
-        export_options,
-    );
     defer init.gpa.free(html);
 
     var output = std.Io.Dir.cwd().createFile(init.io, output_path, .{}) catch |err| {
@@ -246,6 +231,21 @@ fn pathsReferToSameFile(
         return false;
     defer allocator.free(output_real);
     return std.mem.eql(u8, input_real, output_real);
+}
+
+/// Render the same standalone reader for the CLI and generated site pages.
+pub fn renderSource(allocator: std.mem.Allocator, source: []const u8, options: Options) ![]u8 {
+    var metadata: std.Io.Writer.Allocating = .init(allocator);
+    defer metadata.deinit();
+    const document_html = try renderer.renderAllocOptions(allocator, source, .{
+        .escape_raw_html = true,
+        .safe_urls = true,
+        .heading_metadata = &metadata.writer,
+    });
+    defer allocator.free(document_html);
+    var export_options = options;
+    export_options.heading_metadata = metadata.written();
+    return buildStandaloneAlloc(allocator, options.title orelse std.Io.Dir.path.basename(options.input_path), document_html, export_options);
 }
 
 fn buildStandaloneAlloc(allocator: std.mem.Allocator, title: []const u8, document_html: []const u8, options: Options) ![]u8 {

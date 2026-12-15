@@ -5,6 +5,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- The site build uses compiled Zig templates for examples and gives each
+  set of scripts, fonts, styles and Wasm modules its own versioned directory.
 - The playground loads less JavaScript and a smaller application module.
   Each example keeps its own draft until you reload the page.
 - Zig now formats Word downloads and editor shortcut labels. The native

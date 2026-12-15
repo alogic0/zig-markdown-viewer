@@ -181,9 +181,9 @@
       cta.href = url.href;
     }
   }
-  const revision = new URL(document.currentScript.src).search;
+  const engineBase = new URL('engine/', document.currentScript.src);
   async function wasm(name) {
-    const response = await fetch('engine/' + name + '.wasm' + revision);
+    const response = await fetch(new URL(name + '.wasm', engineBase));
     if (!response.ok) throw Error('Missing module ' + name);
     return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
   }
@@ -191,7 +191,7 @@
   Promise.all([wasm('app'), wasm('renderer')]).then(([core, engine]) => {
     app = new ZigViewerApp.App(core);
     ZigMarkdownSanitizer.initialize(app);
-    ZigMarkdownStandalone.initialize(app, new URL('engine/', location.href));
+    ZigMarkdownStandalone.initialize(app, engineBase);
     renderer = new ZigMarkdownRenderer.Renderer(engine);
     byId('export').disabled = false;
     render();
