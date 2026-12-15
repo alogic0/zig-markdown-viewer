@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.45.14",
+    .version = "0.45.15",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -25,8 +25,8 @@
             .hash = "regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A",
         },
         .zg_gui = .{
-            .url = "git+https://github.com/alogic0/zg-gui.git#ce04f9946e353cf0599aa976452294e99cd321e4",
-            .hash = "zg_gui-0.1.0-KI0IQnqmLgBkXGWBF7rYwUeLAKK7lNmf1RI7iL-vhvLc",
+            .url = "git+https://github.com/alogic0/zg-gui.git#9111c5a6c89f34b29a5eb5e01ce1052d19996ff5",
+            .hash = "zg_gui-0.1.0-KI0IQievLgBO4UZufcBsgD8caGhjbc2oIgiot2zaKnir",
         },
     },
     .paths = .{
