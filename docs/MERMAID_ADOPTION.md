@@ -1,6 +1,8 @@
 # Shared Mermaid engine adoption
 
-Viewer 0.33.0 pins Mermaid engine 0.12.0 at commit
+Viewer 0.46.4 pins Mermaid engine 0.14.0 at commit
+`fa8c1b600ad54d930c28462501e0d5fded99d97f`.
+Viewer 0.33.0 adopted Mermaid engine 0.12.0 at commit
 `ea013f48432bada81760bc365cd272be78607ede`. The initial adoption used
 engine 0.9.0 at `37b4d4960ad85b4455fb03cc45f58164fd48bb46` and viewer
 0.20.1 at `3ed583e`.
@@ -18,6 +20,22 @@ existing policy.
 
 Normal builds fetch the engine from its GitHub repository. Zig verifies the
 source at the pinned commit against the package hash in [the viewer manifest](../build.zig.zon).
+
+## Engine update in 0.46.4
+
+The viewer continues to use automatic layout and its own themed SVG export.
+The new engine also offers placement hints and standalone SVG exports for
+other hosts. Both options remain unused in the viewer.
+
+On Linux with Zig 0.17.1 and Chrome 158, `./build.sh chromium-diagrams-e2e`
+produced byte-identical light and dark screenshots at 1280×900 and 390×844
+before and after the update. Each run rendered six diagrams, preserved three
+literal fallback blocks and rejected the same 14 invalid SVG cases. The
+fixture used 6,291,456 bytes of linear memory in both runs.
+
+The release-small renderer grew from 1,003,322 to 1,005,016 bytes
+(+1,694 bytes, 0.17%). The app stayed at 223,301 bytes. The exact renderer
+size check runs with `./build.sh test`.
 
 ## Entity-relationship diagrams in 0.33.0
 
@@ -82,7 +100,7 @@ page. The packed renderer is 956,472 bytes, up 5,114 bytes from 0.25.0.
 - [x] Run native/Wasm/browser checks, record measurements and create a reproducible
   local extension package. Publishing is outside this task.
 
-## Measurements
+## Initial measurements in 0.21.0
 
 Before integration the renderer was 961,524 bytes, 4,698 bytes above the recorded
 956,826-byte baseline. The combined shared-regex/diagram build is 971,746 bytes.

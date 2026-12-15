@@ -5,6 +5,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- The viewer now uses Mermaid engine 0.14.0. Existing diagrams retain their
+  automatic layout, theme colors and source fallback.
 - Browser checks and the website preview now build with the viewer's Zig
   0.17.1 compiler.
 - The optimized build shares its section reader with `zig-wasm-tools` and

@@ -43,8 +43,8 @@ zig fmt --check build.zig src tools tests/browser/native/*.zig tests/browser/nat
 ./tools/build_site.sh
 ./zig-out/cdp/bin/website
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.46.3.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.46.3.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.46.4.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.46.4.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.
