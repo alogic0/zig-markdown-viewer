@@ -74,7 +74,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.45.15.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.46.0.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -145,6 +145,39 @@ link and image URL schemes are removed.
 Use `./build.sh render-html --help` for theme, wide-screen, wrapping, and
 table-of-contents options. This native tool imports the same Zig rendering core
 as the extension; it does not instantiate the WebAssembly renderer.
+
+## Use the native renderer in a Zig project
+
+With Zig 0.17.1, add the Viewer to your package dependencies. For sibling
+checkouts, use `.markdown_viewer = .{ .path = "../zig-markdown-viewer" }`.
+Import its `renderer` module from your build script.
+
+```zig
+const viewer = b.dependency("markdown_viewer", .{ .target = target, .optimize = optimize });
+exe.root_module.addImport("renderer", viewer.module("renderer"));
+```
+
+Call the module to render an HTML fragment. The native API shares Markdown,
+highlighting, math and diagram rendering with the extension. It leaves the
+surrounding page, styles and output files to the caller.
+
+```zig
+const renderer = @import("renderer");
+const html = try renderer.renderAllocOptions(allocator, source, .{
+    .escape_raw_html = true,
+    .safe_urls = true,
+});
+defer allocator.free(html);
+```
+
+Both options default to false in `renderAlloc`. Enable them to escape raw
+HTML and filter unsafe links and image URLs. To collect an ordered JSON array
+of headings, also pass a writer as `.heading_metadata`. The writer and any
+`.math_macros` remain yours. Use `renderSourceAlloc(allocator, language, source)`
+for a highlighted source fragment. All three functions return owned slices.
+`renderer.version` identifies the Viewer release used to build your program.
+
+Run `./build.sh test-renderer` in the Viewer checkout for focused examples.
 
 ## Included behavior
 

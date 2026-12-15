@@ -1,8 +1,16 @@
 const std = @import("std");
 
-const release_version = "0.45.15";
+const release_version = "0.46.0";
 
 pub fn build(b: *std.Build) void {
+    // A native consumer only needs the renderer and its dependencies.
+    if (b.pkg_hash.len != 0) {
+        const target = b.standardTargetOptions(.{});
+        const optimize = b.standardOptimizeOption(.{});
+        _ = addNativeRenderer(b, rendererCoreModule(b, target, optimize, "", ""));
+        return;
+    }
+
     const optimize = b.standardOptimizeOption(.{
         .preferred_optimize_mode = .ReleaseSmall,
     });
@@ -318,6 +326,7 @@ pub fn build(b: *std.Build) void {
     size_report_step.dependOn(&run_size_report.step);
 
     const renderer_core = rendererCoreModule(b, b.graph.host, optimize, syntax_inclusions, syntax_exclusions);
+    const native_renderer = addNativeRenderer(b, renderer_core);
     const render_html_root = b.createModule(.{
         .root_source_file = b.path("tools/render_html.zig"),
         .target = b.graph.host,
@@ -342,6 +351,15 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = rendererCoreModule(b, b.graph.host, .debug, syntax_inclusions, syntax_exclusions) });
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+    const consumer = b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("tests/native_renderer.zig"),
+        .target = b.graph.host,
+        .optimize = optimize,
+        .imports = &.{.{ .name = "renderer", .module = native_renderer }},
+    }) });
+    const check_renderer = b.addRunArtifact(consumer);
+    b.step("test-renderer", "Check the public native renderer module").dependOn(&check_renderer.step);
+    test_step.dependOn(&check_renderer.step);
 
     addSite(b, .{
         .app = site_app,
@@ -699,6 +717,19 @@ fn addWasmRenderer(
     const run_strip = b.addRunArtifact(strip_wasm_names);
     run_strip.addFileArg(renderer.getEmittedBin());
     return run_strip.addOutputFileArg(b.fmt("{s}.wasm", .{name}));
+}
+
+fn addNativeRenderer(b: *std.Build, core: *std.Build.Module) *std.Build.Module {
+    const options = b.addOptions();
+    options.addOption([]const u8, "version", release_version);
+    const module = b.addModule("renderer", .{
+        .root_source_file = b.path("src/native_renderer.zig"),
+        .target = core.resolved_target.?,
+        .optimize = core.optimize.?,
+    });
+    module.addImport("core", core);
+    module.addOptions("renderer_build", options);
+    return module;
 }
 
 fn rendererCoreModule(

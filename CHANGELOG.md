@@ -5,6 +5,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- Zig applications can import the native `renderer` module to turn Markdown
+  or source code into HTML fragments. The browser entry points and editor
+  state stay in the Wasm build.
+
 - The site build uses compiled Zig templates for examples and gives each
   set of scripts, fonts, styles and Wasm modules its own versioned directory.
 - The playground loads less JavaScript and a smaller application module.

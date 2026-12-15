@@ -58,529 +58,585 @@ const RenderContext = struct {
     hide_document_settings: bool,
 };
 
-var input: []u8 = &.{};
-var output: []u8 = &.{};
-var editor_state = editor.State.init(allocator);
-var last_error: ErrorCode = .none;
+// Native consumers only use the allocator-based API. Loading this namespace
+// on Wasm registers the browser entry points and their shared editor state.
+comptime {
+    if (builtin.target.cpu.arch.isWasm()) _ = Browser;
+}
 
-const ErrorCode = enum(u32) {
-    none = 0,
-    out_of_memory = 1,
-    parse = 2,
-    render = 3,
-    invalid_input = 4,
-    invalid_pattern = 5,
-    pattern_too_long = 6,
-    pattern_too_complex = 7,
-    too_many_matches = 8,
-    document_too_large = 9,
-    too_many_selections = 10,
-};
+const Browser = struct {
+    var input: []u8 = &.{};
+    var output: []u8 = &.{};
+    var editor_state = editor.State.init(allocator);
+    var last_error: ErrorCode = .none;
 
-/// Reserves a source buffer in WebAssembly memory. A later call invalidates
-/// the previous input pointer.
-export fn allocateSource(length: u32) u32 {
-    releaseSource();
-    last_error = .none;
-    input = allocator.alloc(u8, length) catch {
-        last_error = .out_of_memory;
-        return 0;
+    const ErrorCode = enum(u32) {
+        none = 0,
+        out_of_memory = 1,
+        parse = 2,
+        render = 3,
+        invalid_input = 4,
+        invalid_pattern = 5,
+        pattern_too_long = 6,
+        pattern_too_complex = 7,
+        too_many_matches = 8,
+        document_too_large = 9,
+        too_many_selections = 10,
     };
-    return @intCast(@intFromPtr(input.ptr));
-}
 
-/// Parses the source buffer and returns the rendered HTML pointer. The output
-/// remains valid until the next render or releaseOutput call.
-export fn renderMarkdown(length: u32) u32 {
-    releaseOutput();
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-
-    output = renderAllocWithMathSession(
-        allocator,
-        input[0..length],
-        .{},
-        null,
-    ) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.ParseFailed => .parse,
-            error.RenderFailed => .render,
-        };
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-
-/// Highlights a complete source file. The input buffer contains the language
-/// name followed immediately by the source bytes.
-export fn renderSource(language_length: u32, source_length: u32) u32 {
-    releaseOutput();
-    last_error = .none;
-
-    const language_end: usize = language_length;
-    const source_len: usize = source_length;
-    if (language_end > input.len or source_len > input.len - language_end) {
-        last_error = .invalid_input;
-        return 0;
-    }
-
-    output = renderSourceAlloc(
-        allocator,
-        input[0..language_end],
-        input[language_end..][0..source_len],
-    ) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.ParseFailed => .parse,
-            error.RenderFailed => .render,
-        };
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-
-/// Replaces the editor's UTF-8 source snapshot and maps the browser's UTF-16
-/// selection offsets onto scalar-safe byte boundaries.
-export fn editorSetSource(length: u32, anchor_utf16: u32, focus_utf16: u32) u32 {
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    editor_state.setSourceUtf16(input[0..length], anchor_utf16, focus_utf16) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.InvalidUtf8 => .invalid_input,
-        };
-        return 0;
-    };
-    return 1;
-}
-
-/// Synchronizes a native textarea selection without copying the source again.
-export fn editorSetSelection(anchor_utf16: u32, focus_utf16: u32) void {
-    editor_state.setSelectionUtf16(anchor_utf16, focus_utf16);
-}
-
-export fn editorOccurrenceCount() u32 {
-    return @intCast(@max(1, editor_state.selections.len));
-}
-
-/// Snapshot returns directed UTF-16 ranges and copy returns plain text.
-export fn editorOccurrenceAction(action: u32, length: u32) u32 {
-    releaseOutput();
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    output = occurrenceOutput(action, input[0..length]) catch |err| {
-        last_error = switch (err) {
-            error.TooManySelections => .too_many_selections,
-            error.DocumentTooLarge => .document_too_large,
-            error.OutOfMemory, error.WriteFailed => .out_of_memory,
-            else => .invalid_input,
-        };
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-
-fn occurrenceOutput(action: u32, data: []const u8) ![]u8 {
-    const occurrences = editor.occurrences;
-    if (action != 0 and action != 4) editor_state.endInputGroup();
-    switch (action) {
-        0 => return occurrences.snapshot(&editor_state, allocator),
-        1, 2 => try occurrences.select(&editor_state, action == 2),
-        3 => editor_state.clearSelections(),
-        4 => return occurrences.clipboard(&editor_state, allocator),
-        5...12 => try occurrences.edit(&editor_state, @fromBackingInt(@intCast(action - 5)), data),
-        else => return error.InvalidAction,
-    }
-    return &.{};
-}
-
-/// Moves the cursor or extends a directed selection using a registered command ID.
-export fn editorMoveNamed(length: u32) u32 {
-    if (length > input.len or length > 64) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    const id = input[0..length];
-    const extend = std.mem.startsWith(u8, id, "editor.selection.");
-    if (extend or std.mem.startsWith(u8, id, "editor.cursor.")) {
-        const names = std.StaticStringMap(editor.Command).initComptime(.{
-            .{ "graphemePrevious", .left },            .{ "graphemeNext", .right },
-            .{ "wordPrevious", .word_backward },       .{ "wordNext", .word_forward },
-            .{ "lineStart", .line_start },             .{ "lineEnd", .line_end },
-            .{ "documentStart", .document_start },     .{ "documentEnd", .document_end },
-            .{ "headingPrevious", .heading_previous }, .{ "headingNext", .heading_next },
-        });
-        const prefix: []const u8 = if (extend) "editor.selection." else "editor.cursor.";
-        const command = names.get(id[prefix.len..]) orelse {
-            last_error = .invalid_input;
-            return 0;
-        };
-        return moveEditorDirected(command, extend);
-    }
-    var name: [64]u8 = undefined;
-    for (input[0..length], name[0..length]) |byte, *target| target.* = if (byte == '-') '_' else byte;
-    const command = std.meta.stringToEnum(editor.Command, name[0..length]) orelse {
-        last_error = .invalid_input;
-        return 0;
-    };
-    return editorMove(@backingInt(command));
-}
-
-export fn editorMove(command_value: u32) u32 {
-    last_error = .none;
-    const command = std.enums.fromInt(editor.Command, command_value) orelse {
-        last_error = .invalid_input;
-        return 0;
-    };
-    return moveEditorDirected(command, false);
-}
-
-fn moveEditorDirected(command: editor.Command, extend: bool) u32 {
-    last_error = .none;
-    if (command == .heading_previous or command == .heading_next) {
-        // Use the same parsed heading spans as the picker, including Setext
-        // headings and container headings while excluding fenced source.
-        var document = parseMarkdown(allocator, editor_state.source) catch {
-            last_error = .parse;
-            return 0;
-        };
-        defer document.deinit(allocator);
-        const backward = command == .heading_previous;
-        const cursor = editor_state.focus;
-        var target: usize = if (backward) 0 else editor_state.source.len;
-        for (0..document.nodeCount()) |i| {
-            const view = document.nodeAt(i).?;
-            if (view.tag != .heading) continue;
-            if (backward and view.span.start < cursor) target = @max(target, view.span.start);
-            if (!backward and view.span.start > cursor) target = @min(target, view.span.start);
-        }
-        editor_state.endInputGroup();
-        editor_state.clearSelections();
-        if (!extend) editor_state.anchor = target;
-        editor_state.focus = target;
-    } else editor_state.moveDirected(command, extend);
-    return 1;
-}
-
-export fn editorSelectionStart() u32 {
-    return @intCast(editor_state.selectionStartUtf16());
-}
-
-export fn editorSelectionEnd() u32 {
-    return @intCast(editor_state.selectionEndUtf16());
-}
-
-/// Compiles a literal or regular-expression query and records every bounded,
-/// non-overlapping match in UTF-16 coordinates for the browser textarea.
-export fn editorSearch(length: u32, flags: u32) u32 {
-    last_error = .none;
-    if (length > input.len or flags & ~@as(u32, 0b111) != 0) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    editor_state.search(input[0..length], .{
-        .case_sensitive = flags & 0b001 != 0,
-        .whole_word = flags & 0b010 != 0,
-        .regex = flags & 0b100 != 0,
-    }) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.InvalidPattern => .invalid_pattern,
-            error.PatternTooLong => .pattern_too_long,
-            error.PatternTooComplex => .pattern_too_complex,
-        };
-        return 0;
-    };
-    return 1;
-}
-
-/// Versioned batch: version/count/active/flags/selection, then UTF-16 start/end pairs.
-export fn editorSearchSnapshot() u32 {
-    releaseOutput();
-    last_error = .none;
-    output = searchSnapshotAlloc(allocator) catch {
-        last_error = .out_of_memory;
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-fn searchSnapshotAlloc(gpa: std.mem.Allocator) ![]u8 {
-    var writer: std.Io.Writer.Allocating = .init(gpa);
-    errdefer writer.deinit();
-    try writer.writer.writeInt(u32, 1, .little);
-    try writer.writer.writeInt(u32, editorSearchMatchCount(), .little);
-    try writer.writer.writeInt(u32, editorSearchActiveIndex(), .little);
-    try writer.writer.writeInt(u32, editorSearchTruncated(), .little);
-    try writer.writer.writeInt(u32, editorSelectionStart(), .little);
-    try writer.writer.writeInt(u32, editorSelectionEnd(), .little);
-    for (editor_state.search_matches) |match| {
-        try writer.writer.writeInt(u32, @intCast(match.start_utf16), .little);
-        try writer.writer.writeInt(u32, @intCast(match.end_utf16), .little);
-    }
-    return writer.toOwnedSlice();
-}
-
-export fn editorSearchMatchCount() u32 {
-    return @intCast(editor_state.search_matches.len);
-}
-
-export fn editorSearchMatchStart(index: u32) u32 {
-    if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
-    return @intCast(editor_state.search_matches[index].start_utf16);
-}
-
-export fn editorSearchMatchEnd(index: u32) u32 {
-    if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
-    return @intCast(editor_state.search_matches[index].end_utf16);
-}
-
-export fn editorSearchActiveIndex() u32 {
-    return if (editor_state.search_active) |index|
-        @intCast(index)
-    else
-        std.math.maxInt(u32);
-}
-
-export fn editorSearchTruncated() u32 {
-    return @intFromBool(editor_state.search_truncated);
-}
-
-export fn editorSearchMove(backward: u32) u32 {
-    if (backward > 1) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    return @intFromBool(editor_state.moveSearch(backward == 1));
-}
-
-export fn editorClearSearch() void {
-    editor_state.clearSearch();
-}
-
-/// Replaces the active search match, or every stored match, expanding numbered
-/// capture references for regex searches in the shared input buffer.
-export fn editorSubstitute(length: u32, replace_all: u32) u32 {
-    last_error = .none;
-    if (length > input.len or replace_all > 1) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    const replaced = editor_state.substitute(input[0..length], replace_all == 1) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.InvalidUtf8 => .invalid_input,
-            error.TooManyMatches => .too_many_matches,
-            error.DocumentTooLarge => .document_too_large,
-        };
-        return 0;
-    };
-    return @intCast(replaced);
-}
-
-export fn editorSourcePointer() u32 {
-    if (editor_state.source.len == 0) return 0;
-    return @intCast(@intFromPtr(editor_state.source.ptr));
-}
-
-export fn editorSourceLength() u32 {
-    return @intCast(editor_state.source.len);
-}
-
-export fn editorLineForOffset(offset_utf16: u32) u32 {
-    return @intCast(editor_state.index.lineForUtf16(offset_utf16));
-}
-
-/// UTF-16 offset of a one-based logical line, or maxInt(u32) if it is absent.
-export fn editorLineStart(line: u32) u32 {
-    const lines = editor_state.index.lines;
-    if (line == 0 or line > lines.len) return std.math.maxInt(u32);
-    return @intCast(lines[line - 1].utf16);
-}
-
-/// Ordered Markdown headings for the current, newline-normalized editor source.
-export fn editorHeadings() u32 {
-    releaseOutput();
-    last_error = .none;
-    output = editorHeadingsAlloc(allocator, &editor_state) catch |err| {
-        last_error = switch (err) {
-            error.OutOfMemory => .out_of_memory,
-            error.ParseFailed => .parse,
-            else => .render,
-        };
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-
-fn editorHeadingsAlloc(gpa: std.mem.Allocator, state: *const editor.State) ![]u8 {
-    var document = try parseMarkdown(gpa, state.source);
-    defer document.deinit(gpa);
-    var headings = try HeadingIndex.init(gpa, document);
-    defer headings.deinit();
-    var metadata: std.Io.Writer.Allocating = .init(gpa);
-    errdefer metadata.deinit();
-    try writeHeadingMetadata(document, headings, &metadata.writer, state);
-    return metadata.toOwnedSlice();
-}
-
-export fn editorInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32) u32 {
-    return editorTimedInput(kind, start, end, anchor, focus, total, length, std.math.nan(f64));
-}
-
-export fn editorTimedInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32, time_ms: f64) u32 {
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    return @intFromBool(editor_state.applyTimedInput(kind, start, end, anchor, focus, total, input[0..length], time_ms) catch |err| {
-        last_error = if (err == error.OutOfMemory) .out_of_memory else .invalid_input;
-        return 0;
-    });
-}
-
-export fn editorTextCommand(length: u32) u32 {
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    return @intFromBool(editor_state.textCommand(input[0..length]) catch {
-        last_error = .out_of_memory;
-        return 0;
-    });
-}
-
-export fn editorRender(kind: u32) u32 {
-    last_error = .none;
-    releaseOutput();
-    output = switch (kind) {
-        1 => renderAlloc(allocator, editor_state.source) catch {
-            last_error = .render;
-            return 0;
-        },
-        2, 3 => renderEditorSourceAlloc(allocator, if (kind == 3) "html" else "markdown") catch {
-            last_error = .render;
-            return 0;
-        },
-        else => {
-            last_error = .invalid_input;
-            return 0;
-        },
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
-
-fn renderEditorSourceAlloc(gpa: std.mem.Allocator, language: []const u8) ![]u8 {
-    const html = highlight.renderAlloc(gpa, language, editor_state.source) orelse return error.OutOfMemory;
-    defer gpa.free(html);
-    var writer: std.Io.Writer.Allocating = .init(gpa);
-    errdefer writer.deinit();
-    try writer.writer.print("<pre data-language=\"{s}\"><code class=\"language-{s}\">", .{ language, language });
-    try highlight.writeSearch(html, editor_state.source, editor_state.search_matches, editor_state.search_active, &writer.writer);
-    try writer.writer.writeAll("</code></pre>\n");
-    return writer.toOwnedSlice();
-}
-
-/// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
-/// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes, 10 end a native input group.
-/// Load/mark-saved use the shared input buffer; all others require length=0.
-export fn editorDocumentAction(command: u32, length: u32) u32 {
-    last_error = .none;
-    if (length > input.len or (command > 2 and length != 0)) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    switch (command) {
-        1 => {
-            editor_state.load(input[0..length]) catch {
-                last_error = .out_of_memory;
-                return 0;
-            };
-            return 1;
-        },
-        2 => {
-            editor_state.markSavedBytes(input[0..length]) catch {
-                last_error = .out_of_memory;
-                return 0;
-            };
-            return 1;
-        },
-        3, 4 => return @intFromBool(editor_state.restoreHistory(command == 4) catch {
+    /// Reserves a source buffer in WebAssembly memory. A later call invalidates
+    /// the previous input pointer.
+    export fn allocateSource(length: u32) u32 {
+        releaseSource();
+        last_error = .none;
+        input = allocator.alloc(u8, length) catch {
             last_error = .out_of_memory;
             return 0;
-        }),
-        5 => return @as(u32, @intFromBool(editor_state.isDirty())) |
-            (@as(u32, @intFromBool(editor_state.history.undo_items.items.len > 0)) << 1) |
-            (@as(u32, @intFromBool(editor_state.history.redo_items.items.len > 0)) << 2),
-        10 => {
+        };
+        return @intCast(@intFromPtr(input.ptr));
+    }
+
+    /// Parses the source buffer and returns the rendered HTML pointer. The output
+    /// remains valid until the next render or releaseOutput call.
+    export fn renderMarkdown(length: u32) u32 {
+        releaseOutput();
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+
+        output = renderAllocWithMathSession(
+            allocator,
+            input[0..length],
+            .{},
+            null,
+        ) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.ParseFailed => .parse,
+                error.RenderFailed => .render,
+            };
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+
+    /// Highlights a complete source file. The input buffer contains the language
+    /// name followed immediately by the source bytes.
+    export fn renderSource(language_length: u32, source_length: u32) u32 {
+        releaseOutput();
+        last_error = .none;
+
+        const language_end: usize = language_length;
+        const source_len: usize = source_length;
+        if (language_end > input.len or source_len > input.len - language_end) {
+            last_error = .invalid_input;
+            return 0;
+        }
+
+        output = renderSourceAlloc(
+            allocator,
+            input[0..language_end],
+            input[language_end..][0..source_len],
+        ) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.ParseFailed => .parse,
+                error.RenderFailed => .render,
+            };
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+
+    /// Replaces the editor's UTF-8 source snapshot and maps the browser's UTF-16
+    /// selection offsets onto scalar-safe byte boundaries.
+    export fn editorSetSource(length: u32, anchor_utf16: u32, focus_utf16: u32) u32 {
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        editor_state.setSourceUtf16(input[0..length], anchor_utf16, focus_utf16) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.InvalidUtf8 => .invalid_input,
+            };
+            return 0;
+        };
+        return 1;
+    }
+
+    /// Synchronizes a native textarea selection without copying the source again.
+    export fn editorSetSelection(anchor_utf16: u32, focus_utf16: u32) void {
+        editor_state.setSelectionUtf16(anchor_utf16, focus_utf16);
+    }
+
+    export fn editorOccurrenceCount() u32 {
+        return @intCast(@max(1, editor_state.selections.len));
+    }
+
+    /// Snapshot returns directed UTF-16 ranges and copy returns plain text.
+    export fn editorOccurrenceAction(action: u32, length: u32) u32 {
+        releaseOutput();
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        output = occurrenceOutput(action, input[0..length]) catch |err| {
+            last_error = switch (err) {
+                error.TooManySelections => .too_many_selections,
+                error.DocumentTooLarge => .document_too_large,
+                error.OutOfMemory, error.WriteFailed => .out_of_memory,
+                else => .invalid_input,
+            };
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+
+    fn occurrenceOutput(action: u32, data: []const u8) ![]u8 {
+        const occurrences = editor.occurrences;
+        if (action != 0 and action != 4) editor_state.endInputGroup();
+        switch (action) {
+            0 => return occurrences.snapshot(&editor_state, allocator),
+            1, 2 => try occurrences.select(&editor_state, action == 2),
+            3 => editor_state.clearSelections(),
+            4 => return occurrences.clipboard(&editor_state, allocator),
+            5...12 => try occurrences.edit(&editor_state, @fromBackingInt(@intCast(action - 5)), data),
+            else => return error.InvalidAction,
+        }
+        return &.{};
+    }
+
+    /// Moves the cursor or extends a directed selection using a registered command ID.
+    export fn editorMoveNamed(length: u32) u32 {
+        if (length > input.len or length > 64) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        const id = input[0..length];
+        const extend = std.mem.startsWith(u8, id, "editor.selection.");
+        if (extend or std.mem.startsWith(u8, id, "editor.cursor.")) {
+            const names = std.StaticStringMap(editor.Command).initComptime(.{
+                .{ "graphemePrevious", .left },            .{ "graphemeNext", .right },
+                .{ "wordPrevious", .word_backward },       .{ "wordNext", .word_forward },
+                .{ "lineStart", .line_start },             .{ "lineEnd", .line_end },
+                .{ "documentStart", .document_start },     .{ "documentEnd", .document_end },
+                .{ "headingPrevious", .heading_previous }, .{ "headingNext", .heading_next },
+            });
+            const prefix: []const u8 = if (extend) "editor.selection." else "editor.cursor.";
+            const command = names.get(id[prefix.len..]) orelse {
+                last_error = .invalid_input;
+                return 0;
+            };
+            return moveEditorDirected(command, extend);
+        }
+        var name: [64]u8 = undefined;
+        for (input[0..length], name[0..length]) |byte, *target| target.* = if (byte == '-') '_' else byte;
+        const command = std.meta.stringToEnum(editor.Command, name[0..length]) orelse {
+            last_error = .invalid_input;
+            return 0;
+        };
+        return editorMove(@backingInt(command));
+    }
+
+    export fn editorMove(command_value: u32) u32 {
+        last_error = .none;
+        const command = std.enums.fromInt(editor.Command, command_value) orelse {
+            last_error = .invalid_input;
+            return 0;
+        };
+        return moveEditorDirected(command, false);
+    }
+
+    fn moveEditorDirected(command: editor.Command, extend: bool) u32 {
+        last_error = .none;
+        if (command == .heading_previous or command == .heading_next) {
+            // Use the same parsed heading spans as the picker, including Setext
+            // headings and container headings while excluding fenced source.
+            var document = parseMarkdown(allocator, editor_state.source) catch {
+                last_error = .parse;
+                return 0;
+            };
+            defer document.deinit(allocator);
+            const backward = command == .heading_previous;
+            const cursor = editor_state.focus;
+            var target: usize = if (backward) 0 else editor_state.source.len;
+            for (0..document.nodeCount()) |i| {
+                const view = document.nodeAt(i).?;
+                if (view.tag != .heading) continue;
+                if (backward and view.span.start < cursor) target = @max(target, view.span.start);
+                if (!backward and view.span.start > cursor) target = @min(target, view.span.start);
+            }
             editor_state.endInputGroup();
-            return 1;
-        },
-        6 => return @intCast(editor_state.line_count),
-        7 => return @intFromBool(editor_state.anchor > editor_state.focus),
-        8 => {
-            releaseOutput();
-            var writer: std.Io.Writer.Allocating = .init(allocator);
-            defer writer.deinit();
-            for (0..editor_state.line_count) |line| {
-                writer.writer.print("{s}{d}", .{ if (line == 0) "" else "\n", line + 1 }) catch {
+            editor_state.clearSelections();
+            if (!extend) editor_state.anchor = target;
+            editor_state.focus = target;
+        } else editor_state.moveDirected(command, extend);
+        return 1;
+    }
+
+    export fn editorSelectionStart() u32 {
+        return @intCast(editor_state.selectionStartUtf16());
+    }
+
+    export fn editorSelectionEnd() u32 {
+        return @intCast(editor_state.selectionEndUtf16());
+    }
+
+    /// Compiles a literal or regular-expression query and records every bounded,
+    /// non-overlapping match in UTF-16 coordinates for the browser textarea.
+    export fn editorSearch(length: u32, flags: u32) u32 {
+        last_error = .none;
+        if (length > input.len or flags & ~@as(u32, 0b111) != 0) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        editor_state.search(input[0..length], .{
+            .case_sensitive = flags & 0b001 != 0,
+            .whole_word = flags & 0b010 != 0,
+            .regex = flags & 0b100 != 0,
+        }) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.InvalidPattern => .invalid_pattern,
+                error.PatternTooLong => .pattern_too_long,
+                error.PatternTooComplex => .pattern_too_complex,
+            };
+            return 0;
+        };
+        return 1;
+    }
+
+    /// Versioned batch: version/count/active/flags/selection, then UTF-16 start/end pairs.
+    export fn editorSearchSnapshot() u32 {
+        releaseOutput();
+        last_error = .none;
+        output = searchSnapshotAlloc(allocator) catch {
+            last_error = .out_of_memory;
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+    fn searchSnapshotAlloc(gpa: std.mem.Allocator) ![]u8 {
+        var writer: std.Io.Writer.Allocating = .init(gpa);
+        errdefer writer.deinit();
+        try writer.writer.writeInt(u32, 1, .little);
+        try writer.writer.writeInt(u32, editorSearchMatchCount(), .little);
+        try writer.writer.writeInt(u32, editorSearchActiveIndex(), .little);
+        try writer.writer.writeInt(u32, editorSearchTruncated(), .little);
+        try writer.writer.writeInt(u32, editorSelectionStart(), .little);
+        try writer.writer.writeInt(u32, editorSelectionEnd(), .little);
+        for (editor_state.search_matches) |match| {
+            try writer.writer.writeInt(u32, @intCast(match.start_utf16), .little);
+            try writer.writer.writeInt(u32, @intCast(match.end_utf16), .little);
+        }
+        return writer.toOwnedSlice();
+    }
+
+    export fn editorSearchMatchCount() u32 {
+        return @intCast(editor_state.search_matches.len);
+    }
+
+    export fn editorSearchMatchStart(index: u32) u32 {
+        if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
+        return @intCast(editor_state.search_matches[index].start_utf16);
+    }
+
+    export fn editorSearchMatchEnd(index: u32) u32 {
+        if (index >= editor_state.search_matches.len) return std.math.maxInt(u32);
+        return @intCast(editor_state.search_matches[index].end_utf16);
+    }
+
+    export fn editorSearchActiveIndex() u32 {
+        return if (editor_state.search_active) |index|
+            @intCast(index)
+        else
+            std.math.maxInt(u32);
+    }
+
+    export fn editorSearchTruncated() u32 {
+        return @intFromBool(editor_state.search_truncated);
+    }
+
+    export fn editorSearchMove(backward: u32) u32 {
+        if (backward > 1) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        return @intFromBool(editor_state.moveSearch(backward == 1));
+    }
+
+    export fn editorClearSearch() void {
+        editor_state.clearSearch();
+    }
+
+    /// Replaces the active search match, or every stored match, expanding numbered
+    /// capture references for regex searches in the shared input buffer.
+    export fn editorSubstitute(length: u32, replace_all: u32) u32 {
+        last_error = .none;
+        if (length > input.len or replace_all > 1) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        const replaced = editor_state.substitute(input[0..length], replace_all == 1) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.InvalidUtf8 => .invalid_input,
+                error.TooManyMatches => .too_many_matches,
+                error.DocumentTooLarge => .document_too_large,
+            };
+            return 0;
+        };
+        return @intCast(replaced);
+    }
+
+    export fn editorSourcePointer() u32 {
+        if (editor_state.source.len == 0) return 0;
+        return @intCast(@intFromPtr(editor_state.source.ptr));
+    }
+
+    export fn editorSourceLength() u32 {
+        return @intCast(editor_state.source.len);
+    }
+
+    export fn editorLineForOffset(offset_utf16: u32) u32 {
+        return @intCast(editor_state.index.lineForUtf16(offset_utf16));
+    }
+
+    /// UTF-16 offset of a one-based logical line, or maxInt(u32) if it is absent.
+    export fn editorLineStart(line: u32) u32 {
+        const lines = editor_state.index.lines;
+        if (line == 0 or line > lines.len) return std.math.maxInt(u32);
+        return @intCast(lines[line - 1].utf16);
+    }
+
+    /// Ordered Markdown headings for the current, newline-normalized editor source.
+    export fn editorHeadings() u32 {
+        releaseOutput();
+        last_error = .none;
+        output = editorHeadingsAlloc(allocator, &editor_state) catch |err| {
+            last_error = switch (err) {
+                error.OutOfMemory => .out_of_memory,
+                error.ParseFailed => .parse,
+                else => .render,
+            };
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+
+    fn editorHeadingsAlloc(gpa: std.mem.Allocator, state: *const editor.State) ![]u8 {
+        var document = try parseMarkdown(gpa, state.source);
+        defer document.deinit(gpa);
+        var headings = try HeadingIndex.init(gpa, document);
+        defer headings.deinit();
+        var metadata: std.Io.Writer.Allocating = .init(gpa);
+        errdefer metadata.deinit();
+        try writeHeadingMetadata(document, headings, &metadata.writer, state);
+        return metadata.toOwnedSlice();
+    }
+
+    export fn editorInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32) u32 {
+        return editorTimedInput(kind, start, end, anchor, focus, total, length, std.math.nan(f64));
+    }
+
+    export fn editorTimedInput(kind: u32, start: u32, end: u32, anchor: u32, focus: u32, total: u32, length: u32, time_ms: f64) u32 {
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        return @intFromBool(editor_state.applyTimedInput(kind, start, end, anchor, focus, total, input[0..length], time_ms) catch |err| {
+            last_error = if (err == error.OutOfMemory) .out_of_memory else .invalid_input;
+            return 0;
+        });
+    }
+
+    export fn editorTextCommand(length: u32) u32 {
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        return @intFromBool(editor_state.textCommand(input[0..length]) catch {
+            last_error = .out_of_memory;
+            return 0;
+        });
+    }
+
+    export fn editorRender(kind: u32) u32 {
+        last_error = .none;
+        releaseOutput();
+        output = switch (kind) {
+            1 => renderAlloc(allocator, editor_state.source) catch {
+                last_error = .render;
+                return 0;
+            },
+            2, 3 => renderEditorSourceAlloc(allocator, if (kind == 3) "html" else "markdown") catch {
+                last_error = .render;
+                return 0;
+            },
+            else => {
+                last_error = .invalid_input;
+                return 0;
+            },
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+
+    fn renderEditorSourceAlloc(gpa: std.mem.Allocator, language: []const u8) ![]u8 {
+        const html = highlight.renderAlloc(gpa, language, editor_state.source) orelse return error.OutOfMemory;
+        defer gpa.free(html);
+        var writer: std.Io.Writer.Allocating = .init(gpa);
+        errdefer writer.deinit();
+        try writer.writer.print("<pre data-language=\"{s}\"><code class=\"language-{s}\">", .{ language, language });
+        try highlight.writeSearch(html, editor_state.source, editor_state.search_matches, editor_state.search_active, &writer.writer);
+        try writer.writer.writeAll("</code></pre>\n");
+        return writer.toOwnedSlice();
+    }
+
+    /// Document commands: 1 load, 2 mark saved, 3 undo, 4 redo, 5 flags,
+    /// 6 line count, 7 selection direction (backward=1), 8 line-number text, 9 file bytes, 10 end a native input group.
+    /// Load/mark-saved use the shared input buffer; all others require length=0.
+    export fn editorDocumentAction(command: u32, length: u32) u32 {
+        last_error = .none;
+        if (length > input.len or (command > 2 and length != 0)) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        switch (command) {
+            1 => {
+                editor_state.load(input[0..length]) catch {
                     last_error = .out_of_memory;
                     return 0;
                 };
-            }
-            output = writer.toOwnedSlice() catch {
+                return 1;
+            },
+            2 => {
+                editor_state.markSavedBytes(input[0..length]) catch {
+                    last_error = .out_of_memory;
+                    return 0;
+                };
+                return 1;
+            },
+            3, 4 => return @intFromBool(editor_state.restoreHistory(command == 4) catch {
                 last_error = .out_of_memory;
                 return 0;
-            };
-            return @intCast(@intFromPtr(output.ptr));
-        },
-        9 => {
-            releaseOutput();
-            output = editor_state.fileSourceAlloc(allocator) catch {
-                last_error = .out_of_memory;
+            }),
+            5 => return @as(u32, @intFromBool(editor_state.isDirty())) |
+                (@as(u32, @intFromBool(editor_state.history.undo_items.items.len > 0)) << 1) |
+                (@as(u32, @intFromBool(editor_state.history.redo_items.items.len > 0)) << 2),
+            10 => {
+                editor_state.endInputGroup();
+                return 1;
+            },
+            6 => return @intCast(editor_state.line_count),
+            7 => return @intFromBool(editor_state.anchor > editor_state.focus),
+            8 => {
+                releaseOutput();
+                var writer: std.Io.Writer.Allocating = .init(allocator);
+                defer writer.deinit();
+                for (0..editor_state.line_count) |line| {
+                    writer.writer.print("{s}{d}", .{ if (line == 0) "" else "\n", line + 1 }) catch {
+                        last_error = .out_of_memory;
+                        return 0;
+                    };
+                }
+                output = writer.toOwnedSlice() catch {
+                    last_error = .out_of_memory;
+                    return 0;
+                };
+                return @intCast(@intFromPtr(output.ptr));
+            },
+            9 => {
+                releaseOutput();
+                output = editor_state.fileSourceAlloc(allocator) catch {
+                    last_error = .out_of_memory;
+                    return 0;
+                };
+                return @intCast(@intFromPtr(output.ptr));
+            },
+            else => {
+                last_error = .invalid_input;
                 return 0;
-            };
-            return @intCast(@intFromPtr(output.ptr));
-        },
-        else => {
+            },
+        }
+    }
+
+    export fn releaseEditor() void {
+        editor_state.deinit();
+    }
+
+    export fn renderedLength() u32 {
+        return @intCast(output.len);
+    }
+
+    export fn errorCode() u32 {
+        return @backingInt(last_error);
+    }
+
+    export fn releaseSource() void {
+        if (input.len != 0) allocator.free(input);
+        input = &.{};
+    }
+
+    export fn releaseOutput() void {
+        if (output.len != 0) allocator.free(output);
+        output = &.{};
+    }
+
+    /// Combined HTML and metadata share one render and one output lifetime.
+    export fn renderMarkdownDocument(length: u32) u32 {
+        releaseOutput();
+        last_error = .none;
+        if (length > input.len) {
             last_error = .invalid_input;
             return 0;
-        },
+        }
+        output = renderDocumentAlloc(allocator, input[0..length]) catch {
+            last_error = .render;
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
     }
-}
 
-export fn releaseEditor() void {
-    editor_state.deinit();
-}
-
-export fn renderedLength() u32 {
-    return @intCast(output.len);
-}
-
-export fn errorCode() u32 {
-    return @backingInt(last_error);
-}
-
-export fn releaseSource() void {
-    if (input.len != 0) allocator.free(input);
-    input = &.{};
-}
-
-export fn releaseOutput() void {
-    if (output.len != 0) allocator.free(output);
-    output = &.{};
-}
+    /// Semantic HTML for the browser's inert HTML parser. Keep code, TeX and
+    /// Mermaid source available without running highlighting, layout or typesetting.
+    export fn renderTextExportHtml(length: u32) u32 {
+        releaseOutput();
+        last_error = .none;
+        if (length > input.len) {
+            last_error = .invalid_input;
+            return 0;
+        }
+        var document = parseMarkdown(allocator, input[0..length]) catch |err| {
+            last_error = if (err == error.OutOfMemory) .out_of_memory else .parse;
+            return 0;
+        };
+        defer document.deinit(allocator);
+        var buffer: std.Io.Writer.Allocating = .init(allocator);
+        defer buffer.deinit();
+        var headings = HeadingIndex.init(allocator, document) catch {
+            last_error = .out_of_memory;
+            return 0;
+        };
+        defer headings.deinit();
+        const renderer: TextExportRenderer = .{ .context = .{ .hide_fence = collectDocumentSettings(document).hide_fence, .headings = &headings }, .renderFn = renderTextExportNode };
+        renderer.render(document, &buffer.writer) catch {
+            last_error = .render;
+            return 0;
+        };
+        output = buffer.toOwnedSlice() catch {
+            last_error = .out_of_memory;
+            return 0;
+        };
+        return @intCast(@intFromPtr(output.ptr));
+    }
+};
 
 pub const RenderError = error{ OutOfMemory, ParseFailed, RenderFailed };
 
@@ -749,20 +805,6 @@ fn writeHeadingMetadata(document: markdown.Document, headings: HeadingIndex, out
     try out.writeByte(']');
 }
 
-/// Combined HTML and metadata share one render and one output lifetime.
-export fn renderMarkdownDocument(length: u32) u32 {
-    releaseOutput();
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    output = renderDocumentAlloc(allocator, input[0..length]) catch {
-        last_error = .render;
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
-}
 fn renderDocumentAlloc(gpa: std.mem.Allocator, source: []const u8) ![]u8 {
     var metadata: std.Io.Writer.Allocating = .init(gpa);
     defer metadata.deinit();
@@ -777,39 +819,6 @@ fn renderDocumentAlloc(gpa: std.mem.Allocator, source: []const u8) ![]u8 {
     try result.writer.writeAll(html);
     try result.writer.writeAll(metadata.written());
     return result.toOwnedSlice();
-}
-
-/// Semantic HTML for the browser's inert HTML parser. Keep code, TeX and
-/// Mermaid source available without running highlighting, layout or typesetting.
-export fn renderTextExportHtml(length: u32) u32 {
-    releaseOutput();
-    last_error = .none;
-    if (length > input.len) {
-        last_error = .invalid_input;
-        return 0;
-    }
-    var document = parseMarkdown(allocator, input[0..length]) catch |err| {
-        last_error = if (err == error.OutOfMemory) .out_of_memory else .parse;
-        return 0;
-    };
-    defer document.deinit(allocator);
-    var buffer: std.Io.Writer.Allocating = .init(allocator);
-    defer buffer.deinit();
-    var headings = HeadingIndex.init(allocator, document) catch {
-        last_error = .out_of_memory;
-        return 0;
-    };
-    defer headings.deinit();
-    const renderer: TextExportRenderer = .{ .context = .{ .hide_fence = collectDocumentSettings(document).hide_fence, .headings = &headings }, .renderFn = renderTextExportNode };
-    renderer.render(document, &buffer.writer) catch {
-        last_error = .render;
-        return 0;
-    };
-    output = buffer.toOwnedSlice() catch {
-        last_error = .out_of_memory;
-        return 0;
-    };
-    return @intCast(@intFromPtr(output.ptr));
 }
 
 const TextExportRenderer = markdown.Renderer(struct { hide_fence: bool, headings: *const HeadingIndex });
