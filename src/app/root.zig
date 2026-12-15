@@ -69,23 +69,11 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             defer parsed.deinit();
             break :blk presentation.build(allocator, parsed.value);
         },
-        9 => blk: {
-            var arena = std.heap.ArenaAllocator.init(allocator);
-            defer arena.deinit();
-            const html = try standalone.build(allocator, try standalone.fromValue(arena.allocator(), value));
-            defer allocator.free(html);
-            break :blk std.json.Stringify.valueAlloc(allocator, html, .{});
-        },
         10 => blk: {
             const format = std.meta.stringToEnum(standalone.DownloadFormat, string(value, "format")) orelse .html;
             const name = try standalone.downloadName(allocator, string(value, "name"), format);
             defer allocator.free(name);
             break :blk std.json.Stringify.valueAlloc(allocator, name, .{});
-        },
-        11 => blk: {
-            const parsed = try std.json.parseFromValue(html_policy.Input, allocator, value, .{ .ignore_unknown_fields = true });
-            defer parsed.deinit();
-            break :blk html_policy.validate(allocator, parsed.value);
         },
         12, 13 => blk: {
             const parsed = try std.json.parseFromValue(html_policy.math.Element, allocator, value, .{ .ignore_unknown_fields = true });
@@ -102,8 +90,32 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             break :blk commands.catalogWith(allocator, parsed.value, editor_keys.active(&current, parsed.value.mac));
         },
         19 => keymap.request(allocator, value, &editor_keys),
+        else => dispatchDocument(allocator, operation, value),
+    };
+}
+
+/// The playground only needs these two JSON operations. Word export has a
+/// separate binary path. Keep extension state out of the website module.
+pub fn dispatchDocument(allocator: std.mem.Allocator, operation: u32, value: std.json.Value) ![]u8 {
+    return switch (operation) {
+        9 => blk: {
+            var arena = std.heap.ArenaAllocator.init(allocator);
+            defer arena.deinit();
+            const html = try standalone.build(allocator, try standalone.fromValue(arena.allocator(), value));
+            defer allocator.free(html);
+            break :blk std.json.Stringify.valueAlloc(allocator, html, .{});
+        },
+        11 => blk: {
+            const parsed = try std.json.parseFromValue(html_policy.Input, allocator, value, .{ .ignore_unknown_fields = true });
+            defer parsed.deinit();
+            break :blk html_policy.validate(allocator, parsed.value);
+        },
         else => error.UnknownOperation,
     };
+}
+
+test "website dispatch excludes extension settings" {
+    try std.testing.expectError(error.UnknownOperation, dispatchDocument(std.testing.allocator, 1, .null));
 }
 
 test {

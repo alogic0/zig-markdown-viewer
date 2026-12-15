@@ -15,8 +15,11 @@ From the repository root, use the [pinned Zig 0.17.1 toolchain](../README.md#bui
 ./tools/build_site.sh
 ```
 
-The build combines the files in `site/` with
-the extension's renderer, app, sanitizer, style sheets and export modules.
+The build combines the files in `site/` with the extension's renderer,
+sanitizer, style sheets and export modules. The `site-engine` step compiles
+a smaller `app.wasm` from the same Zig sources. It includes document
+validation and HTML and Word export. The extension build also includes
+settings, editor commands, shortcuts, permissions and recent files.
 It writes the Pages tree to `zig-out/site/`. Edit the shared modules at
 their source. The website stays outside the Chrome Web Store archive.
 

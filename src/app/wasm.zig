@@ -62,7 +62,8 @@ export fn appDispatch(operation: u32, length: u32) u32 {
         return 0;
     };
     defer parsed.deinit();
-    output = app.dispatch(allocator, operation, parsed.value) catch {
+    const dispatch = if (@import("app_options").website) app.dispatchDocument else app.dispatch;
+    output = dispatch(allocator, operation, parsed.value) catch {
         status = 4;
         return 0;
     };

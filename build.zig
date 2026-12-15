@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.45.10";
+const release_version = "0.45.11";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -109,20 +109,11 @@ pub fn build(b: *std.Build) void {
         .optimize = .debug,
         .imports = &.{.{ .name = "viewer_assets", .module = assets_module }},
     });
-    const app_module = b.createModule(.{
-        .root_source_file = b.path("src/app/wasm.zig"),
-        .target = wasm_target,
-        .optimize = .small,
-        .single_threaded = true,
-        .strip = true,
-    });
-    app_module.addImport("viewer_assets", assets_module);
-    app_module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appAllocateDocx", "appDispatch" };
-    const app_wasm = b.addExecutable(.{ .name = "app", .root_module = app_module });
-    app_wasm.entry = .disabled;
-    const app_strip = b.addRunArtifact(strip_wasm_names);
-    app_strip.addFileArg(app_wasm.getEmittedBin());
-    const app_binary = app_strip.addOutputFileArg("app.wasm");
+    const app_binary = addApplicationWasm(b, strip_wasm_names, assets_module, wasm_target, .extension);
+    const site_app = addApplicationWasm(b, strip_wasm_names, assets_module, wasm_target, .website);
+    const site_engine = b.step("site-engine", "Build the renderer and document-only application for the playground");
+    site_engine.dependOn(&b.addInstallFile(site_app, "site-engine/app.wasm").step);
+    site_engine.dependOn(&b.addInstallFile(checked_renderer, "site-engine/renderer.wasm").step);
     const staged_assets = b.addWriteFiles();
     _ = staged_assets.addCopyDirectory(b.path("extension"), "", .{});
     _ = staged_assets.addCopyFile(b.path("docs/examples/moving-average.md"), "moving-average.md");
@@ -509,6 +500,32 @@ fn formulaLogoModule(
         .optimize = optimize,
         .imports = &.{.{ .name = "math_typesetter", .module = math_typesetter }},
     });
+}
+
+fn addApplicationWasm(
+    b: *std.Build,
+    strip_wasm_names: *std.Build.Step.Compile,
+    assets: *std.Build.Module,
+    target: std.Build.ResolvedTarget,
+    client: enum { extension, website },
+) std.Build.LazyPath {
+    const options = b.addOptions();
+    options.addOption(bool, "website", client == .website);
+    const module = b.createModule(.{
+        .root_source_file = b.path("src/app/wasm.zig"),
+        .target = target,
+        .optimize = .small,
+        .single_threaded = true,
+        .strip = true,
+    });
+    module.addImport("viewer_assets", assets);
+    module.addOptions("app_options", options);
+    module.export_symbol_names = &.{ "appVersion", "appStatus", "appOutputLength", "appRelease", "appAllocate", "appAllocateDocx", "appDispatch" };
+    const wasm = b.addExecutable(.{ .name = "app", .root_module = module });
+    wasm.entry = .disabled;
+    const strip = b.addRunArtifact(strip_wasm_names);
+    strip.addFileArg(wasm.getEmittedBin());
+    return strip.addOutputFileArg("app.wasm");
 }
 
 fn addWasmRenderer(

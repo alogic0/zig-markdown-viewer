@@ -2,14 +2,14 @@
 # Build a Pages tree with the extension's branding and rendering modules.
 set -eu
 cd "$(dirname "$0")/.."
-./build.sh --release=small
-ext=zig-out/extension
+./build.sh site-engine --release=small
+ext=extension
 out=${1:-zig-out/site}
 mkdir -p "$out/icons" "$out/fonts" "$out/engine/fonts" "$out/licenses"
 cp site/site.css site/playground.js site/orbit-atlas.webp "$out/"
 cp "$ext/icons/favicon.svg" "$ext/icons/icon32.png" "$ext/icons/icon128.png" "$out/icons/"
 cp site/fonts/*.woff2 site/fonts/*-LICENSE.txt "$out/fonts/"
-cp "$ext/app.wasm" "$ext/renderer.wasm" "$ext/css/content.css" "$out/engine/"
+cp zig-out/site-engine/app.wasm zig-out/site-engine/renderer.wasm "$ext/css/content.css" "$out/engine/"
 modules='app wasm sanitizer standalone docx'
 for module in $modules; do
     cp "$ext/js/$module.js" "$out/engine/"
@@ -17,6 +17,7 @@ done
 sed 's|chrome-extension://__MSG_@@extension_id__/css/fonts/|fonts/|g' "$ext/css/math.css" > "$out/engine/math.css"
 cp "$ext/css/fonts/ZigMathSTIX.woff2" "$ext/css/fonts/OFL.txt" "$out/engine/fonts/"
 cp "$ext/licenses/"*.txt LICENSE "$out/licenses/"
+cp docs/UNICODE_LICENSE.md "$out/licenses/unicode.txt"
 # Change all script and Wasm URLs together when either side of the ABI changes.
 revision=$({
     cat "$out/site.css" "$out/playground.js" "$out/engine/content.css" "$out/engine/math.css"
