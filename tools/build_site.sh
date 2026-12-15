@@ -10,7 +10,7 @@ cp site/site.css site/playground.js site/orbit-atlas.webp "$out/"
 cp "$ext/icons/favicon.svg" "$ext/icons/icon32.png" "$ext/icons/icon128.png" "$out/icons/"
 cp site/fonts/*.woff2 site/fonts/*-LICENSE.txt "$out/fonts/"
 cp "$ext/app.wasm" "$ext/renderer.wasm" "$ext/css/content.css" "$out/engine/"
-for module in app wasm sanitizer mathml-policy html-math-policy standalone docx; do
+for module in app wasm sanitizer standalone docx; do
     cp "$ext/js/$module.js" "$out/engine/"
 done
 sed 's|chrome-extension://__MSG_@@extension_id__/css/fonts/|fonts/|g' "$ext/css/math.css" > "$out/engine/math.css"

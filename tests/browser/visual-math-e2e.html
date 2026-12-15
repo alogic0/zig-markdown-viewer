@@ -78,8 +78,6 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
     } };
   </script>
   <script src="js/wasm.js"></script>
-  <script src="js/mathml-policy.js"></script>
-  <script src="js/html-math-policy.js"></script>
   <script src="js/sanitizer.js"></script>
 </head>
 <body><pre>loading visual math fixture</pre>
@@ -194,8 +192,8 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
         invariant(visual.matches('span.zig-math-html[aria-hidden="true"]'), 'visual subtree contract changed');
         invariant(semantic.matches('math.zig-math'), 'accessible MathML sibling is missing');
         invariant(semantic.namespaceURI === 'http://www.w3.org/1998/Math/MathML', 'MathML namespace changed');
-        invariant(globalThis.ZigMarkdownHtmlMathPolicy.allowsTree(composite), 'visual policy rejected rendered output');
-        invariant(globalThis.ZigMarkdownMathMlPolicy.allowsTree(semantic), 'MathML policy rejected rendered output');
+        invariant(ZigMarkdownSanitizer.check("visual_tree", composite), 'visual policy rejected rendered output');
+        invariant(ZigMarkdownSanitizer.check("math_tree", semantic), 'MathML policy rejected rendered output');
       }
 
       invariant(document.querySelector('.zig-math-display-start .zig-math-composite'), 'start-aligned display math is missing');
@@ -215,7 +213,7 @@ Inline before $\frac{-b+\sqrt{b^2-4ac}+x_2^3+\alpha}{2a}$ after math.
       const glyph = composites[0].querySelector('.zig-math-glyph');
       const glyphs = [...documentRoot.querySelectorAll('.zig-math-glyph')];
       invariant(glyph && glyphs.every(element =>
-        globalThis.ZigMarkdownHtmlMathPolicy.allowsGlyphText(element.textContent)
+        core.call(14, { text: element.textContent })
       ), 'glyph text escaped the reviewed Unicode and private-use ranges');
       invariant(composites[0].children[0].textContent.includes('𝑥'), 'ordinary x glyph is not mathematical italic Unicode');
       invariant(composites[0].children[0].textContent.includes('𝛼'), 'ordinary alpha glyph is not mathematical italic Unicode');

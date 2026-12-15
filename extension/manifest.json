@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zig Markdown Viewer",
   "short_name": "Zig MD",
-  "version": "0.45.6",
+  "version": "0.45.7",
   "description": "Read and edit Markdown in Chrome. Preview math, Mermaid diagrams and highlighted code. Export to Word or standalone HTML.",
   "icons": {
     "16": "icons/icon16.png",
@@ -44,7 +44,7 @@
         "file://*/*.MKD?*",
         "file://*/*.MDX?*"
       ],
-      "js": ["js/app.js", "js/browser.js", "js/standalone.js", "js/docx.js", "js/wasm.js", "js/mathml-policy.js", "js/html-math-policy.js", "js/sanitizer.js", "js/heading-picker.js", "js/content.js"],
+      "js": ["js/app.js", "js/browser.js", "js/standalone.js", "js/docx.js", "js/wasm.js", "js/sanitizer.js", "js/heading-picker.js", "js/content.js"],
       "run_at": "document_end"
     },
     {

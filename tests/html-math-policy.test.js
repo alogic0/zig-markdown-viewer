@@ -1,72 +1,72 @@
 import { assert, test, newApp } from './suite.js';
-import '../extension/js/html-math-policy.js';
 
-const policy = ZigMarkdownHtmlMathPolicy;
-policy.initialize(await newApp());
-const ns = policy.namespace;
+const app = await newApp();
+const ns = "http://www.w3.org/1999/xhtml";
+const allowsElement = (name, namespace, attributes, root) => app.call(13, { name, namespace, attributes, root });
+const allowsGlyphText = text => app.call(14, { text });
 
 test('accepts only the fixed visual root contract', () => {
   for (const mode of ['zig-math-inline', 'zig-math-display']) {
-    assert.equal(policy.allowsElement('span', ns, [
+    assert.equal(allowsElement('span', ns, [
       ['class', `zig-math-html ${mode}`],
       ['aria-hidden', 'true'],
     ], true), true);
   }
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-html zig-math-inline'],
     ['aria-hidden', 'false'],
   ], true), false);
-  assert.equal(policy.allowsElement('div', ns, [
+  assert.equal(allowsElement('div', ns, [
     ['class', 'zig-math-html zig-math-inline'],
     ['aria-hidden', 'true'],
   ], true), false);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-html zig-math-inline attacker'],
     ['aria-hidden', 'true'],
   ], true), false);
 });
 
 test('accepts generated box classes and canonical em styles', () => {
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-list zig-math-hlist'],
     ['style', 'width:1.25em;height:2em;vertical-align:-0.5em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-shift'],
     ['style', 'width:1.25em;height:2em;vertical-align:-0.5em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-position'],
     ['style', 'top:-0.5em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-position'],
     ['style', 'left:-0.166666em;top:0em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-baseline'],
     ['style', 'width:1.25em;height:2em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-anchor'],
     ['style', 'height:1.5em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-hbox'],
     ['style', 'width:1.25em;height:2em;vertical-align:-0.5em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-glyph'],
     ['style', 'font-size:0.699996em;width:0.5em;height:0.7em;vertical-align:-0.2em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-delimiter zig-math-delimiter-vertical zig-math-assembled'],
     ['style', 'width:1em;height:3em;vertical-align:-1em'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-scope zig-math-color-purple'],
   ], false), true);
-  assert.equal(policy.allowsElement('span', ns, [
+  assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-scope zig-math-list'],
   ], false), false);
 
@@ -78,7 +78,7 @@ test('accepts generated box classes and canonical em styles', () => {
     ['zig-math-hbox', 'width:1em;height:1em'],
     ['zig-math-shift', 'margin-left:0em;top:0em'],
     ['zig-math-glyph', 'width:0.5em;height:0.7em;vertical-align:-0.2em'],
-  ]) assert.equal(policy.allowsElement('span', ns, [
+  ]) assert.equal(allowsElement('span', ns, [
     ['class', className],
     ['style', style],
   ], false), false, `${className}: ${style}`);
@@ -89,18 +89,18 @@ test('accepts generated box classes and canonical em styles', () => {
     'width:1em;background:url(javascript:alert(1))',
     'width:01em',
     'width:1.1234567em',
-  ]) assert.equal(policy.allowsElement('span', ns, [
+  ]) assert.equal(allowsElement('span', ns, [
     ['class', 'zig-math-kern'],
     ['style', style],
   ], false), false, style);
 });
 
 test('accepts reviewed Unicode glyph text and exact private glyph mappings', () => {
-  assert.equal(policy.allowsGlyphText(String.fromCodePoint(0xF0000, 0xF1234)), true);
-  assert.equal(policy.allowsGlyphText('x∀∑α𝑥'), true);
-  assert.equal(policy.allowsGlyphText('<&>'), true);
-  assert.equal(policy.allowsGlyphText('\n'), false);
-  assert.equal(policy.allowsGlyphText('😀'), false);
-  assert.equal(policy.allowsGlyphText(String.fromCodePoint(0x100000)), false);
-  assert.equal(policy.allowsGlyphText(''), false);
+  assert.equal(allowsGlyphText(String.fromCodePoint(0xF0000, 0xF1234)), true);
+  assert.equal(allowsGlyphText('x∀∑α𝑥'), true);
+  assert.equal(allowsGlyphText('<&>'), true);
+  assert.equal(allowsGlyphText('\n'), false);
+  assert.equal(allowsGlyphText('😀'), false);
+  assert.equal(allowsGlyphText(String.fromCodePoint(0x100000)), false);
+  assert.equal(allowsGlyphText(''), false);
 });
