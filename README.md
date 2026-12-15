@@ -59,6 +59,9 @@ pinned in `build.zig.zon` and verifies their Zig package hashes.
 `zig-regex` supplies the public regex package used by editor search; see
 [shared regex adoption](docs/SHARED_REGEX.md) for the contract and checks.
 See [Mermaid adoption](docs/MERMAID_ADOPTION.md) for diagram ownership and limits.
+The optimized build uses the pinned `zig-wasm-tools` section reader on the
+host. The Viewer removes the `name` and `.debug_*` custom sections and copies
+every other section unchanged.
 
 ```sh
 ./build.sh --release=small
@@ -74,7 +77,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.46.0.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.46.1.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:

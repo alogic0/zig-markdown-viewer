@@ -1,6 +1,6 @@
 .{
     .name = .zig_markdown_viewer,
-    .version = "0.46.0",
+    .version = "0.46.1",
     .fingerprint = 0xf144d88b71f63db,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
@@ -23,6 +23,10 @@
         .regex = .{
             .url = "git+https://github.com/alogic0/zig-regex.git#e69cf9f03a79bc1c6fb31ee84594d769f011fa72",
             .hash = "regex-0.2.4-ez7ct-BpDwCPWFTD4es2TsD1iAtb_QMKaNaDNqd1LV5A",
+        },
+        .wasm_tools = .{
+            .url = "git+https://github.com/alogic0/zig-wasm-tools.git#e6650ecc579204ed3cc66fcf029035985049662a",
+            .hash = "wasm_tools-0.1.0-knQL2t7jAACnQYBQTAj1H7S6idkDY__ancctdCSUTBZc",
         },
         .zg_gui = .{
             .url = "git+https://github.com/alogic0/zg-gui.git#9111c5a6c89f34b29a5eb5e01ce1052d19996ff5",

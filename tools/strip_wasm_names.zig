@@ -1,4 +1,5 @@
 const std = @import("std");
+const wasm_tools = @import("wasm_tools");
 
 const Error = error{
     InvalidHeader,
@@ -33,52 +34,21 @@ pub fn main(init: std.process.Init) !void {
 }
 
 fn stripMetadataSections(allocator: std.mem.Allocator, input: []const u8) (Error || std.Io.Writer.Error || std.mem.Allocator.Error)![]u8 {
-    if (input.len < 8 or !std.mem.eql(u8, input[0..8], "\x00asm\x01\x00\x00\x00")) {
-        return error.InvalidHeader;
-    }
-
+    var sections = wasm_tools.Sections.init(input) catch return error.InvalidHeader;
     var output: std.Io.Writer.Allocating = .init(allocator);
     defer output.deinit();
     try output.writer.writeAll(input[0..8]);
 
-    var cursor: usize = 8;
-    while (cursor < input.len) {
-        const section_start = cursor;
-        cursor += 1;
-        const size = try readUleb(input, &cursor);
-        const section_end = std.math.add(usize, cursor, size) catch return error.InvalidSection;
-        if (section_end > input.len) return error.InvalidSection;
-
-        const remove = input[section_start] == 0 and try isBuildMetadataSection(input[cursor..section_end]);
-        if (!remove) try output.writer.writeAll(input[section_start..section_end]);
-        cursor = section_end;
+    while (sections.next() catch |err| switch (err) {
+        error.InvalidLeb => return error.IntegerOverflow,
+        else => return error.InvalidSection,
+    }) |section| {
+        // Viewer strips function names as well as the DWARF sections removed by wasm_tools.strip.
+        if (section.id == 0 and (std.mem.eql(u8, section.name, "name") or
+            std.mem.startsWith(u8, section.name, ".debug_"))) continue;
+        try output.writer.writeAll(input[section.header_start..section.payload_end]);
     }
     return output.toOwnedSlice();
-}
-
-fn isBuildMetadataSection(payload: []const u8) Error!bool {
-    var cursor: usize = 0;
-    const name_len = try readUleb(payload, &cursor);
-    const name_end = std.math.add(usize, cursor, name_len) catch return error.InvalidSection;
-    if (name_end > payload.len) return error.InvalidSection;
-    const name = payload[cursor..name_end];
-    return std.mem.eql(u8, name, "name") or std.mem.startsWith(u8, name, ".debug_");
-}
-
-fn readUleb(bytes: []const u8, cursor: *usize) Error!usize {
-    var value: u64 = 0;
-    var shift: std.math.Log2Int(u64) = 0;
-    while (cursor.* < bytes.len) {
-        const byte = bytes[cursor.*];
-        cursor.* += 1;
-        const payload = byte & 0x7f;
-        if (shift == 63 and payload > 1) return error.IntegerOverflow;
-        value |= @as(u64, payload) << shift;
-        if (byte & 0x80 == 0) return std.math.cast(usize, value) orelse error.IntegerOverflow;
-        if (shift > 56) return error.IntegerOverflow;
-        shift += 7;
-    }
-    return error.InvalidSection;
 }
 
 fn fatal(init: std.process.Init, comptime format: []const u8, args: anytype) noreturn {
@@ -105,10 +75,29 @@ test "removes name and DWARF custom sections" {
     try std.testing.expectEqualSlices(u8, expected, output);
 }
 
+test "already stripped modules retain similar names and padded section sizes byte for byte" {
+    const input =
+        "\x00asm\x01\x00\x00\x00" ++
+        "\x00\x86\x00\x05names" ++
+        "\x00\x07\x06.debug" ++
+        "\x01\x81\x00\x00";
+    const output = try stripMetadataSections(std.testing.allocator, input);
+    defer std.testing.allocator.free(output);
+    try std.testing.expectEqualSlices(u8, input, output);
+}
+
 test "rejects malformed modules" {
+    const header = "\x00asm\x01\x00\x00\x00";
     try std.testing.expectError(error.InvalidHeader, stripMetadataSections(std.testing.allocator, "not wasm"));
+    for ([_][]const u8{
+        header ++ "\x00\x05\x04na", // truncated section
+        header ++ "\x00\x03\x04na\x01\x01\x00", // custom name exceeds its section
+        header ++ "\x00\x02\x01\xff", // invalid UTF-8 name
+    }) |input| {
+        try std.testing.expectError(error.InvalidSection, stripMetadataSections(std.testing.allocator, input));
+    }
     try std.testing.expectError(
-        error.InvalidSection,
-        stripMetadataSections(std.testing.allocator, "\x00asm\x01\x00\x00\x00\x00\x05\x04na"),
+        error.IntegerOverflow,
+        stripMetadataSections(std.testing.allocator, header ++ "\x01\x80\x80\x80\x80\x10"),
     );
 }

@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.46.0";
+const release_version = "0.46.1";
 
 pub fn build(b: *std.Build) void {
     // A native consumer only needs the renderer and its dependencies.
@@ -18,13 +18,18 @@ pub fn build(b: *std.Build) void {
         .cpu_arch = .wasm32,
         .os_tag = .freestanding,
     });
+    const strip_module = b.createModule(.{
+        .root_source_file = b.path("tools/strip_wasm_names.zig"),
+        .target = b.graph.host,
+        .optimize = .debug,
+    });
+    strip_module.addImport("wasm_tools", b.dependency("wasm_tools", .{
+        .target = b.graph.host,
+        .optimize = .debug,
+    }).module("wasm_tools"));
     const strip_wasm_names = b.addExecutable(.{
         .name = "strip-wasm-metadata",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("tools/strip_wasm_names.zig"),
-            .target = b.graph.host,
-            .optimize = .debug,
-        }),
+        .root_module = strip_module,
     });
     const syntax_exclusions = b.option(
         []const u8,
@@ -409,13 +414,7 @@ pub fn build(b: *std.Build) void {
         step.dependOn(&run.step);
     }
     if (check_wasm_size) test_step.dependOn(&run_size_checker.step);
-    const strip_wasm_names_tests = b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("tools/strip_wasm_names.zig"),
-            .target = b.graph.host,
-            .optimize = .debug,
-        }),
-    });
+    const strip_wasm_names_tests = b.addTest(.{ .root_module = strip_module });
     test_step.dependOn(&b.addRunArtifact(strip_wasm_names_tests).step);
     const size_checker_tests = b.addTest(.{
         .root_module = b.createModule(.{
