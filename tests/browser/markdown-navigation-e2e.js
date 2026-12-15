@@ -173,7 +173,8 @@ async function checkRecentNavigation(worker) {
     assert.ok(picker, 'recent command did not open an extension tab');
     tabs.push(picker);
     await waitFor(picker, '!!document.querySelector("#recent-status")?.textContent');
-    assert.equal(await evaluate(picker, 'document.activeElement === ' + search), true);
+    // Chrome can apply autofocus after storage has populated the status.
+    await waitFor(picker, 'document.activeElement === ' + search);
     assert.equal(await evaluate(picker, 'chrome.tabs.getCurrent().then(t => chrome.tabs.get(t.openerTabId)).then(t => t.url)'), opener.url);
     return picker;
   }
