@@ -95,27 +95,12 @@
     return res;
   }
 
-  async function htmlExport(source) {
+  function htmlExport(source) {
     const article = document.createElement('article');
     article.append(documentFragment(source));
-    const headings = renderer.headings.filter(h => h.level <= 3);
-    let css = await (await asset('content.css')).text();
-    if (article.querySelector('.zig-math-composite')) {
-      const font = 'fonts/ZigMathSTIX.woff2';
-      const fontData = await (await asset(font)).blob();
-      const url = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(fontData);
-      });
-      css += (await (await asset('math.css')).text()).replace(font, url);
-    }
-    return ZigMarkdownStandalone.buildHtml({
-      documentHtml: article.innerHTML, css, centered: true,
+    return ZigMarkdownStandalone.exportHtml(article, {
+      headings: renderer.headings, centered: true,
       theme: document.documentElement.dataset.zigMarkdownTheme,
-      title: headings[0]?.label || 'Markdown document',
-      tocHtml: app.presentation({ headings }).toc, tocVisible: headings.length > 1,
     });
   }
 
@@ -210,7 +195,7 @@
   Promise.all([wasm('app'), wasm('renderer')]).then(([core, engine]) => {
     app = new ZigViewerApp.App(core);
     ZigMarkdownSanitizer.initialize(app);
-    ZigMarkdownStandalone.initialize(app);
+    ZigMarkdownStandalone.initialize(app, new URL('engine/', location.href));
     renderer = new ZigMarkdownRenderer.Renderer(engine);
     byId('export').disabled = false;
     render();

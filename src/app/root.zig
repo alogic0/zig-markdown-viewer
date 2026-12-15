@@ -70,7 +70,9 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
             break :blk presentation.build(allocator, parsed.value);
         },
         9 => blk: {
-            const html = try standalone.build(allocator, try standalone.fromValue(value));
+            var arena = std.heap.ArenaAllocator.init(allocator);
+            defer arena.deinit();
+            const html = try standalone.build(allocator, try standalone.fromValue(arena.allocator(), value));
             defer allocator.free(html);
             break :blk std.json.Stringify.valueAlloc(allocator, html, .{});
         },

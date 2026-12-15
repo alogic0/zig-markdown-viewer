@@ -27,8 +27,6 @@
     scrollFrame: null,
     tocOpen: true,
     documentTitle: document.title,
-    exportStylesPromise: null,
-    mathExportStylesPromise: null,
   };
 
   function transition(event, value = null) {
@@ -194,7 +192,7 @@
       try {
         const document = sanitize(state.renderer.textExportHtml(state.source));
         const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl, 'txt');
-        globalThis.ZigBrowser.download(globalThis.ZigMarkdownStandalone.plainText(document), 'text/plain;charset=utf-8', name);
+        globalThis.ZigBrowser.download(globalThis.ZigMarkdownPlainText(document), 'text/plain;charset=utf-8', name);
         notify(`Downloaded ${name}`);
       } catch (error) {
         console.error('Unable to export plain text:', error);
@@ -329,45 +327,6 @@
     applySettings();
   }
 
-  async function exportStyles(includeMath) {
-    if (!state.exportStylesPromise) {
-      state.exportStylesPromise = fetch(chrome.runtime.getURL('css/content.css')).then(response => {
-        if (!response.ok) throw new Error(`Unable to load viewer styles (${response.status})`);
-        return response.text();
-      });
-    }
-    if (!includeMath) return state.exportStylesPromise;
-    if (!state.mathExportStylesPromise) {
-      const mathFontPath = 'css/fonts/ZigMathSTIX.woff2';
-      const mathFontUrl = chrome.runtime.getURL(mathFontPath);
-      state.mathExportStylesPromise = Promise.all([
-        fetch(chrome.runtime.getURL('css/math.css')),
-        fetch(mathFontUrl),
-      ]).then(async responses => {
-        for (const response of responses) {
-          if (!response.ok) throw new Error(`Unable to load math styles (${response.status})`);
-        }
-        const mathStyles = await responses[0].text();
-        const fontBuffer = await responses[1].arrayBuffer();
-        let binary = '';
-        const bytes = new Uint8Array(fontBuffer);
-        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-        }
-        const fontUrl = `data:font/woff2;base64,${btoa(binary)}`;
-        return mathStyles
-          .replace(`chrome-extension://__MSG_@@extension_id__/${mathFontPath}`, fontUrl)
-          .replace(mathFontUrl, fontUrl);
-      });
-    }
-    try {
-      return `${await state.exportStylesPromise}\n${await state.mathExportStylesPromise}`;
-    } catch (error) {
-      state.mathExportStylesPromise = null;
-      throw error;
-    }
-  }
-
   async function downloadStandalone(button) {
     button.disabled = true;
     try {
@@ -375,7 +334,7 @@
       content.append(sanitize(state.renderer.render(state.source)));
       enhanceCodeBlocks(content);
 
-      const html = globalThis.ZigMarkdownStandalone.buildHtml({
+      const html = await globalThis.ZigMarkdownStandalone.exportHtml(content, {
         title: state.documentTitle,
         theme: state.settings.theme,
         centered: state.settings.centered,
@@ -384,9 +343,7 @@
         maxWidth: state.settings.maxWidth,
         fontSize: state.settings.fontSize,
         lineHeight: state.settings.lineHeight,
-        css: await exportStyles(content.querySelector('.zig-math-composite') !== null),
-        documentHtml: content.innerHTML,
-        tocHtml: standaloneTocHtml(content),
+        headings: headingSnapshot(content),
       });
       const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl);
       globalThis.ZigBrowser.download(html, 'text/html;charset=utf-8', name);
@@ -578,7 +535,7 @@
     if (!sample && documentKind(location.href, document.contentType) !== 'markdown') return;
     const source = sample ? await (await fetch(documentUrl)).text() : extractSource();
     if (!sample && documentKind(location.href, document.contentType, source) !== 'markdown') return;
-    globalThis.ZigMarkdownStandalone.initialize(app);
+    globalThis.ZigMarkdownStandalone.initialize(app, chrome.runtime.getURL('css/'));
     globalThis.ZigMarkdownSanitizer.initialize(app);
     DEFAULTS = app.settings();
     chrome.storage.onChanged.addListener(settingsChanged);

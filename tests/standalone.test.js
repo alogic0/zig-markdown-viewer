@@ -256,3 +256,30 @@ test('falls back to safe display settings', () => {
   assert.match(html, /class="" style="--zig-md-width:960px;--zig-md-font-size:16px;--zig-md-line-height:1.65"/);
   assert.match(html, /<title>Markdown document<\/title>/);
 });
+
+test('Zig derives title and contents from navigable headings and respects explicit viewer choices', () => {
+  const headings = [
+    { level: 4, label: 'Deep', id: 'deep' },
+    { level: 2, label: 'A & B', id: 'title' },
+    { level: 3, label: 'Section', id: 'two words' },
+  ];
+  const html = standalone.buildHtml({ headings });
+  assert.match(html, /<title>A &amp; B<\/title>/);
+  assert.match(html, /class="has-toc"/);
+  assert.match(html, /href="#two%20words"/);
+  assert.doesNotMatch(html, /href="#deep"/);
+  const single = standalone.buildHtml({ headings: headings.slice(0, 2) });
+  assert.doesNotMatch(single, /class="has-toc"/);
+  assert.match(standalone.buildHtml({ headings: [] }), /<title>Markdown document<\/title>/);
+  const manual = standalone.buildHtml({ headings, tocVisible: false, title: 'Custom' });
+  assert.match(manual, /<title>Custom<\/title>/);
+  assert.doesNotMatch(manual, /class="has-toc"/);
+});
+
+test('Zig only inlines the math font when supplied and rejects invalid CSS data', () => {
+  const math = standalone.buildHtml({ mathFont: 'd09GMg==' });
+  assert.match(math, /data:font\/woff2;base64,d09GMg==/);
+  assert.doesNotMatch(math, /__MSG_@@extension_id__/);
+  assert.doesNotMatch(standalone.buildHtml({}), /data:font\/woff2/);
+  assert.throws(() => standalone.buildHtml({ mathFont: '</style>' }), /operation failed/);
+});

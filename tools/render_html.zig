@@ -4,9 +4,7 @@ const viewer_assets = @import("viewer_assets");
 
 const max_input_size = 256 * 1024 * 1024;
 const content_css = viewer_assets.content_css;
-const math_css = viewer_assets.math_css;
-const math_font = viewer_assets.math_font;
-const font_url = "chrome-extension://__MSG_@@extension_id__/css/fonts/ZigMathSTIX.woff2";
+const font_url = @import("app_core").standalone.math_font_url;
 
 const Theme = enum { auto, light, dark };
 
@@ -251,15 +249,8 @@ fn pathsReferToSameFile(
 }
 
 fn buildStandaloneAlloc(allocator: std.mem.Allocator, title: []const u8, document_html: []const u8, options: Options) ![]u8 {
-    var css: std.Io.Writer.Allocating = .init(allocator);
-    defer css.deinit();
-    try css.writer.writeAll(content_css);
-    if (std.mem.indexOf(u8, document_html, "zig-math-composite") != null) try writeStandaloneMathCss(&css.writer);
-    var toc: std.Io.Writer.Allocating = .init(allocator);
-    defer toc.deinit();
     const headings = try std.json.parseFromSlice([]const @import("app_core").presentation.Heading, allocator, options.heading_metadata, .{ .ignore_unknown_fields = true });
     defer headings.deinit();
-    try @import("app_core").presentation.toc(&toc.writer, headings.value);
     var enhanced: std.Io.Writer.Allocating = .init(allocator);
     defer enhanced.deinit();
     try writeEnhancedCodeBlocks(document_html, &enhanced.writer);
@@ -269,18 +260,11 @@ fn buildStandaloneAlloc(allocator: std.mem.Allocator, title: []const u8, documen
         .centered = options.centered,
         .tocVisible = options.toc_visible,
         .codeWrap = options.code_wrap,
-        .css = css.written(),
-        .tocHtml = toc.written(),
+        .css = content_css,
+        .mathFont = if (std.mem.indexOf(u8, document_html, "zig-math-composite") != null) .{ .bytes = viewer_assets.math_font } else null,
+        .headings = headings.value,
         .documentHtml = enhanced.written(),
     });
-}
-
-fn writeStandaloneMathCss(out: *std.Io.Writer) std.Io.Writer.Error!void {
-    const start = std.mem.indexOf(u8, math_css, font_url) orelse unreachable;
-    try out.writeAll(math_css[0..start]);
-    try out.writeAll("data:font/woff2;base64,");
-    try out.printBase64(math_font);
-    try out.writeAll(math_css[start + font_url.len ..]);
 }
 
 fn writeEnhancedCodeBlocks(html: []const u8, writer: *std.Io.Writer) !void {

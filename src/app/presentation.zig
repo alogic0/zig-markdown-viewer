@@ -13,7 +13,16 @@ pub const font_size_controls = "<span class=\"zig-md-font-controls\" role=\"grou
     fontButton("increase", "Increase font size", settings.font_size_step, settings.max_font_size, "M19 8v6") ++
     fontButton("decrease", "Decrease font size", -settings.font_size_step, settings.min_font_size, "") ++ "</span>";
 
-pub const Heading = struct { id: []const u8, label: []const u8, level: u8, raw: bool = false };
+pub const Heading = struct {
+    id: []const u8,
+    label: []const u8,
+    level: u8,
+    raw: bool = false,
+
+    pub fn inToc(self: Heading) bool {
+        return self.level >= 1 and self.level <= 3;
+    }
+};
 pub const Input = struct { headings: []const Heading = &.{}, languages: []const []const u8 = &.{}, raw: ?[]const u8 = null };
 
 pub fn escape(out: *std.Io.Writer, value: []const u8) !void {
@@ -37,7 +46,7 @@ fn fragment(out: *std.Io.Writer, value: []const u8) !void {
 pub fn toc(out: *std.Io.Writer, headings: []const Heading) !void {
     var count: usize = 0;
     for (headings) |heading| {
-        if (heading.level < 1 or heading.level > 3) continue;
+        if (!heading.inToc()) continue;
         try out.writeAll("<a href=\"#");
         try fragment(out, heading.id);
         try out.print("\" class=\"level-{d}\">", .{heading.level});
