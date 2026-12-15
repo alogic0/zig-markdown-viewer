@@ -1,22 +1,8 @@
 (() => {
   'use strict';
 
-  function shortcut(binding, mac) {
-    const keys = [];
-    if (binding.primary) keys.push(mac ? 'Command' : 'Ctrl');
-    if (binding.alt) keys.push(mac ? 'Option' : 'Alt');
-    if (binding.shift) keys.push('Shift');
-    keys.push(binding.key === ' ' ? 'Space' : binding.key.length === 1 ? binding.key.toUpperCase() : binding.key);
-    return keys.join('+');
-  }
-
-  function context(binding) {
-    const labels = { source: 'Source focused', search: 'Find field focused', replacement: 'Replacement field focused' };
-    const conditions = [];
-    if (binding.context) conditions.push(labels[binding.context]);
-    if (binding.search_open !== null) conditions.push(binding.search_open ? 'Find open' : 'Find closed');
-    return conditions.join(', ') || 'Editor';
-  }
+  // Preserve the browser's casing of single UTF-16 keys without bundling a Unicode table.
+  const keycaps = text => text.replace(/[\u0080-\uffff]/gu, key => key.toUpperCase());
 
   function searchKey(text) {
     const normalized = text.toLowerCase().replaceAll('⌘', 'command+').replaceAll('⌥', 'option+')
@@ -35,7 +21,7 @@
     const output = dialog.querySelector('[role=status]');
     let origin, catalog, reference, active;
     let matches = [];
-    const settingsPanel = globalThis.ZigShortcutSettings.panel({ getSettings, shortcut, context, mac });
+    const settingsPanel = globalThis.ZigShortcutSettings.panel({ getSettings, keycaps, mac });
 
     function select(index) {
       if (!matches.length) return;
@@ -45,7 +31,7 @@
       option.setAttribute('aria-selected', 'true');
       input.setAttribute('aria-activedescendant', option.id);
       if (dialog.open) option.scrollIntoView({ block: 'nearest' });
-      settingsPanel.show(matches[active], catalog, reference);
+      settingsPanel.show(matches[active], reference);
     }
 
     function filter(keep) {
@@ -64,22 +50,22 @@
         const label = document.createElement('strong');
         label.textContent = command.label;
         const detail = document.createElement('span');
-        detail.textContent = command.category + ' · ' + (reference ? command.reference : command.keys);
+        detail.textContent = command.category + ' · ' + (reference ? command.reference : keycaps(command.keys) || 'Unbound');
         option.append(label, detail);
         if (!reference && command.unavailable) {
           const reason = document.createElement('small');
           reason.textContent = command.unavailable;
           option.append(reason);
         }
-        if (reference && command.conflicts.length) {
+        if (reference && command.warning) {
           const warning = document.createElement('small');
-          warning.textContent = 'Shortcut conflict: ' + command.conflicts.join(', ');
+          warning.textContent = 'Shortcut conflict: ' + keycaps(command.warning);
           option.append(warning);
         }
         list.append(option);
       }
       if (matches.length) select(Math.max(0, matches.findIndex(command => command.id === keep)));
-      else settingsPanel.show(null, catalog, reference);
+      else settingsPanel.show(null, reference);
       output.textContent = matches.length ? matches.length + (matches.length === 1 ? ' command' : ' commands') : 'No matching commands.';
     }
 
@@ -105,13 +91,7 @@
     function prepare() {
       catalog = getCatalog();
       for (const command of catalog.commands) {
-        const bindings = catalog.bindings.filter(binding => binding.command === command.id);
-        command.keys = [...new Set(bindings.map(binding => shortcut(binding, mac)))].join(', ') || 'Unbound';
-        command.reference = bindings.map(binding => shortcut(binding, mac) + ' (' + context(binding) + ')').join(' · ') || 'Unbound';
-        command.conflicts = catalog.conflicts.filter(c => c.first === command.id || c.second === command.id).map(c => {
-          const other = catalog.commands.find(other => other.id === (c.first === command.id ? c.second : c.first));
-          return shortcut(c.binding, mac) + ' also runs ' + other.label;
-        });
+        command.reference = keycaps(command.reference);
         command.search = searchKey([command.label, command.category, command.reference].join(' '));
       }
     }
@@ -156,5 +136,5 @@
     return { open, refresh };
   }
 
-  globalThis.ZigEditorPalette = { create, shortcut, searchKey };
+  globalThis.ZigEditorPalette = { create, keycaps, searchKey };
 })();

@@ -20,14 +20,14 @@
     return { version: 1, overrides };
   }
 
-  function create(app, onChange) {
+  function create(app, mac, onChange) {
     let revision = 0;
     let model;
     let storage;
     const read = async () => bounded((await chrome.storage.local.get(name))[name]);
     function apply(value) {
       storage = value;
-      model = app.keybindings({ action: 'load', storage });
+      model = app.keybindings({ action: 'load', storage, mac });
       onChange();
     }
     async function refresh() {
@@ -49,7 +49,7 @@
       // latest storage inside it so independent edits merge and conflicts surface.
       return navigator.locks.request(name, async () => {
         const latest = await read();
-        const result = app.keybindings({ ...edit, storage: latest });
+        const result = app.keybindings({ ...edit, storage: latest, mac });
         if (result.errorMessage) return result;
         // A user can open an older build between upgrades. Keep v1 slots that
         // belong to a command or default chord this build does not recognize.
@@ -63,10 +63,10 @@
         return result;
       });
     }
-    return { start, save, check: edit => app.keybindings({ ...edit, storage }), get model() { return model; } };
+    return { start, save, check: edit => app.keybindings({ ...edit, storage, mac }), get model() { return model; } };
   }
 
-  function panel({ getSettings, shortcut, context, mac }) {
+  function panel({ getSettings, keycaps, mac }) {
     const section = document.querySelector('#shortcut-settings');
     const toggle = document.querySelector('#shortcut-edit');
     const dialog = section.closest('dialog');
@@ -79,7 +79,7 @@
     const restore = section.querySelector('#shortcut-restore');
     const reset = section.querySelector('#shortcut-reset');
     const status = section.querySelector('[role=status]');
-    let command, catalog, rows = [], editing = false, recording = false, writing = false, candidate;
+    let command, rows = [], editing = false, recording = false, writing = false, candidate;
 
     function buttons() {
       const row = rows[select.selectedIndex];
@@ -99,30 +99,20 @@
       status.textContent = '';
       buttons();
     }
-    function show(selected, currentCatalog, reference) {
+    function show(selected, reference) {
       toggle.hidden = !reference;
       toggle.disabled = !selected;
       if (!reference) { leave(); command = null; return; }
       if (!selected) leave();
       const oldSlot = command?.id === selected?.id ? select.value : '';
-      catalog = currentCatalog;
       command = selected;
       rows = getSettings().model.slots.filter(row => row.command === selected?.id && (row.original?.mac == null || row.original.mac === mac));
-      select.replaceChildren(...rows.map(row => {
-        const name = row.current ? shortcut(row.current, mac) : 'Unbound';
-        const scope = row.current || row.original;
-        const original = row.changed && row.original ? ' (default ' + shortcut(row.original, mac) + ')' : '';
-        return new Option(name + original + ' · ' + (scope ? context(scope) : 'Editor'), row.slot);
-      }));
+      select.replaceChildren(...rows.map(row => new Option(keycaps(row.label), row.slot)));
       if (rows.some(row => row.slot === oldSlot)) select.value = oldSlot;
       if (select.value !== oldSlot || !rows.length) stop();
       label.textContent = selected ? 'Shortcut for ' + selected.label : 'Shortcut';
       if (getSettings().model.future) status.textContent = 'Shortcuts were saved by a newer version. Restore all defaults to replace them.';
       buttons();
-    }
-    function feedback(result) {
-      const other = catalog.commands.find(c => c.id === result.conflictCommand);
-      return result.errorMessage + (other ? ': ' + other.label + '.' : '');
     }
     async function commit(edit, message) {
       if (writing) return;
@@ -130,7 +120,7 @@
       buttons();
       try {
         const result = await getSettings().save(edit);
-        if (result.errorMessage) status.textContent = feedback(result);
+        if (result.errorMessage) status.textContent = result.errorMessage;
         else { stop(); status.textContent = message; }
       } catch (error) { status.textContent = 'Unable to save shortcuts: ' + error.message; }
       finally {
@@ -162,14 +152,10 @@
         const chord = { key: event.key, primary: mac ? event.metaKey : event.ctrlKey, shift: event.shiftKey, alt: event.altKey };
         const edit = { action: 'set', slot: select.value, chord };
         const result = getSettings().check(edit);
-        if (result.errorMessage) status.textContent = feedback(result);
+        if (result.errorMessage) status.textContent = result.errorMessage;
         else {
           candidate = edit;
-          const likelyReserved = (chord.primary && /^[lnpqrtw1-9]$/i.test(chord.key)) ||
-            (chord.alt && ['F4', 'ArrowLeft', 'ArrowRight'].includes(chord.key)) || ['F1', 'F5', 'F11', 'F12'].includes(chord.key);
-          status.textContent = shortcut(result.slots.find(row => row.slot === edit.slot).current, mac) + (likelyReserved
-            ? ' is also used by the browser or operating system and may be intercepted.'
-            : ' recorded. Save to apply.');
+          status.textContent = keycaps(result.recorded);
         }
       }
       buttons();

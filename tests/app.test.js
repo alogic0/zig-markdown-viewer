@@ -102,7 +102,7 @@ test('command registry keeps native input and consumes only matching contexts', 
 
 test('command catalog shares dispatch bindings, platform labels and contextual availability', async () => {
   const app = await ready;
-  const { shortcut, searchKey } = ZigEditorPalette;
+  const { searchKey } = ZigEditorPalette;
   const facts = { ready: true, markdown: false, canUndo: true, searchOpen: true, hasMatches: true };
   const registry = app.commandCatalog(facts);
   const byId = new Map(registry.commands.map(command => [command.id, command]));
@@ -120,14 +120,28 @@ test('command catalog shares dispatch bindings, platform labels and contextual a
       context: binding.context || 'page', searchOpen: !!binding.search_open,
     }).command, binding.command);
   }
-  const palette = registry.bindings.find(b => b.command === 'workbench.palette.open');
-  assert.equal(shortcut(palette, false), 'Ctrl+Shift+P');
-  assert.equal(shortcut(palette, true), 'Command+Shift+P');
-  assert.equal(searchKey('⇧⌘P'), searchKey(shortcut(palette, true)));
-  assert.equal(searchKey('⌘⇧P'), searchKey(shortcut(palette, true)));
-  assert.equal(searchKey('cmd + Shift + P'), searchKey(shortcut(palette, true)));
-  assert.equal(searchKey('control+shift+p'), searchKey(shortcut(palette, false)));
-  assert.equal(shortcut(registry.bindings.find(b => b.command === 'heading.open'), true), 'Option+Shift+H');
+  const mac = app.commandCatalog({ ...facts, compact: true, mac: true });
+  assert.deepEqual(mac.bindings, []);
+  const macCommands = new Map(mac.commands.map(command => [command.id, command]));
+  const palette = byId.get('workbench.palette.open');
+  const macPalette = macCommands.get('workbench.palette.open');
+  assert.equal(palette.keys, 'Ctrl+Shift+P');
+  assert.equal(palette.aria, 'Control+Shift+P');
+  assert.equal(macPalette.keys, 'Command+Shift+P');
+  assert.equal(macPalette.aria, 'Meta+Shift+P');
+  assert.equal(searchKey('⇧⌘P'), searchKey(macPalette.keys));
+  assert.equal(searchKey('⌘⇧P'), searchKey(macPalette.keys));
+  assert.equal(searchKey('cmd + Shift + P'), searchKey(macPalette.keys));
+  assert.equal(searchKey('control+shift+p'), searchKey(palette.keys));
+  assert.equal(macCommands.get('heading.open').keys, 'Option+Shift+H');
+  assert.equal(macCommands.get('heading.open').aria, 'Alt+Shift+H');
+  assert.equal(macCommands.get('editor.cursor.wordNext').keys, 'Option+ArrowRight');
+  assert.equal(byId.get('editor.cursor.wordNext').keys, 'Ctrl+ArrowRight');
+  assert.equal(byId.get('search.close').keys, 'Escape');
+  assert.equal(byId.get('search.close').reference, 'Escape (Find field focused) · Escape (Replacement field focused)');
+  assert.equal(byId.get('line.open').reference, 'Ctrl+G (Source focused, Find closed)');
+  assert.equal(byId.get('view.return').reference, 'Unbound');
+  assert.equal(registry.hints, 'Ctrl+F Find · Ctrl+H Find and replace · Ctrl+O Open document · Ctrl+S Save');
   assert.ok(!registry.bindings.some(b => b.command === 'view.return' || b.command === 'view.theme.cycle'));
   assert.equal(app.command({ key: '/', primary: true, shift: true }).command, 'workbench.shortcuts.open');
   assert.equal(app.command({ key: '?', primary: true, shift: true }).command, 'workbench.shortcuts.open');

@@ -191,11 +191,34 @@ fn load(allocator: std.mem.Allocator, storage: Value) !Map {
     return map;
 }
 
+fn slotLabel(arena: std.mem.Allocator, mac: bool, current: ?Binding, original: ?Binding, changed: bool) ![]const u8 {
+    const name = if (current) |binding| try commands.shortcut(arena, binding, mac, false) else "Unbound";
+    const context = if (current orelse original) |scope| try commands.contextLabel(arena, scope) else "Editor";
+    if (changed and original != null) {
+        const default = try commands.shortcut(arena, original.?, mac, false);
+        return std.mem.concat(arena, u8, &.{ name, " (default ", default, ") · ", context });
+    }
+    return std.mem.concat(arena, u8, &.{ name, " · ", context });
+}
+
+fn likelyReserved(binding: Binding) bool {
+    const key = binding.key;
+    if (binding.primary == true and key.len == 1 and std.mem.indexOfScalar(u8, "lnpqrtw123456789", std.ascii.toLower(key[0])) != null) return true;
+    if (binding.alt == true and (eq(u8, key, "F4") or eq(u8, key, "ArrowLeft") or eq(u8, key, "ArrowRight"))) return true;
+    return eq(u8, key, "F1") or eq(u8, key, "F5") or eq(u8, key, "F11") or eq(u8, key, "F12");
+}
+
 pub fn request(allocator: std.mem.Allocator, v: Value, live: *Map) ![]u8 {
+    var scratch = std.heap.ArenaAllocator.init(allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    const platform = field(v, "mac");
+    const mac = platform == .bool and platform.bool;
     const action = field(v, "action");
     var map = try load(allocator, field(v, "storage"));
     var problem: ?[]const u8 = null;
     var conflict_command: ?[]const u8 = null;
+    var recorded: ?[]const u8 = null;
     if (is(action, "load")) {
         live.* = map;
     } else if (is(action, "resetAll")) {
@@ -208,13 +231,18 @@ pub fn request(allocator: std.mem.Allocator, v: Value, live: *Map) ![]u8 {
             if (try proposed(allocator, v, i)) |edit| map.assign(i, edit) else problem = "Choose a modified key or a function key. Tab, Escape and F6 are reserved for navigation.";
         } else return error.UnknownAction;
         if (map.conflict(i)) |j| {
-            problem = "Already assigned in this context";
             conflict_command = slots[j].command;
+            problem = try std.mem.concat(arena, u8, &.{ "Already assigned in this context: ", commands.labelFor(slots[j].command), "." });
+        } else if (problem == null and is(action, "set")) {
+            if (map.binding(i)) |b| {
+                const message = if (likelyReserved(b)) " is also used by the browser or operating system and may be intercepted." else " recorded. Save to apply.";
+                recorded = try std.mem.concat(arena, u8, &.{ try commands.shortcut(arena, b, mac, false), message });
+            }
         }
     }
     const Stored = struct { slot: []const u8, chord: ?Chord };
     var overrides: [slots.len]Stored = undefined;
-    const Row = struct { slot: []const u8, command: []const u8, original: ?Binding, current: ?Binding, changed: bool };
+    const Row = struct { slot: []const u8, command: []const u8, original: ?Binding, current: ?Binding, changed: bool, label: []const u8 };
     var rows: [slots.len]Row = undefined;
     var len: usize = 0;
     for (slots, 0..) |slot, i| {
@@ -223,9 +251,17 @@ pub fn request(allocator: std.mem.Allocator, v: Value, live: *Map) ![]u8 {
             overrides[len] = .{ .slot = slot.id, .chord = edit.chord() };
             len += 1;
         }
-        rows[i] = .{ .slot = slot.id, .command = slot.command, .original = slot.original, .current = map.binding(i), .changed = edit.changed };
+        const binding = map.binding(i);
+        rows[i] = .{
+            .slot = slot.id,
+            .command = slot.command,
+            .original = slot.original,
+            .current = binding,
+            .changed = edit.changed,
+            .label = try slotLabel(arena, mac, binding, slot.original, edit.changed),
+        };
     }
-    return std.json.Stringify.valueAlloc(allocator, .{ .errorMessage = problem, .conflictCommand = conflict_command, .slots = &rows, .future = map.future, .storage = .{ .version = @as(u8, 1), .overrides = overrides[0..len] } }, .{});
+    return std.json.Stringify.valueAlloc(allocator, .{ .errorMessage = problem, .conflictCommand = conflict_command, .recorded = recorded, .slots = &rows, .future = map.future, .storage = .{ .version = @as(u8, 1), .overrides = overrides[0..len] } }, .{});
 }
 
 test "overrides retain the original scope, allow disjoint chords and recover after a conflicting stored edit" {

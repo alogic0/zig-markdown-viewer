@@ -1,4 +1,24 @@
 import { assert, test, newApp } from './suite.js';
+import '../extension/js/command-palette.js';
+
+test('shortcut labels, recording warnings and toolbar hints follow active overrides', async () => {
+  const app = await newApp();
+  const initial = app.keybindings({ action: 'load', storage: null });
+  const theme = initial.slots.find(row => row.command === 'view.theme.cycle');
+  const search = initial.slots.find(row => row.command === 'search.open');
+  assert.equal(theme.label, 'Unbound · Editor');
+  const edit = chord => app.keybindings({ action: 'set', slot: theme.slot, chord, mac: true });
+  assert.match(edit({ key: 'T', primary: true }).recorded, /^Command\+T .*may be intercepted/);
+  assert.match(edit({ key: 'F4', alt: true }).recorded, /^Option\+F4 .*may be intercepted/);
+  assert.equal(edit({ key: ' ', primary: true }).recorded, 'Command+Space recorded. Save to apply.');
+  assert.equal(ZigEditorPalette.keycaps(edit({ key: 'é', primary: true }).recorded), 'Command+É recorded. Save to apply.');
+  const storage = { version: 1, overrides: [{ slot: search.slot, chord: null }] };
+  const model = app.keybindings({ action: 'load', storage, mac: true });
+  assert.equal(model.slots.find(r => r.slot === search.slot).label, 'Unbound (default Command+F) · Editor');
+  const catalog = app.commandCatalog({ mac: true, compact: true });
+  assert.equal(catalog.hints, 'Command+H Find and replace · Command+O Open document · Command+S Save');
+  assert.equal(catalog.commands.find(c => c.id === search.command).aria, '');
+});
 
 test('shortcut storage compatibility, individual validation and independent default slots', async () => {
   const app = await newApp();

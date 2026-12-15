@@ -260,6 +260,9 @@ fn movementBindings() [motions.len * 2 + 4]Binding {
 }
 
 pub const Facts = struct {
+    // The editor needs the presentation only. Diagnostics can also inspect the
+    // bindings used to dispatch keyboard events.
+    compact: bool = false,
     multiple: bool = false,
     mac: bool = false,
     ready: bool = false,
@@ -306,25 +309,125 @@ pub fn catalog(allocator: std.mem.Allocator, facts: Facts) ![]u8 {
     return catalogWith(allocator, facts, &bindings);
 }
 
-pub fn catalogWith(allocator: std.mem.Allocator, facts: Facts, current: []const Binding) ![]u8 {
-    const Entry = struct { id: []const u8, label: []const u8, category: []const u8, unavailable: ?[]const u8 };
-    var entries: [definitions.len]Entry = undefined;
-    for (definitions, &entries) |def, *entry| entry.* = .{
-        .id = def.id,
-        .label = def.label,
-        .category = def.category,
-        .unavailable = unavailable(def.requirement, facts),
+// These strings live in the caller's temporary presentation arena. Chromium
+// supplies Unicode casing for custom non-ASCII keycaps at display time.
+pub fn shortcut(arena: std.mem.Allocator, binding: Binding, mac: bool, aria: bool) ![]const u8 {
+    const primary = if (aria) (if (mac) "Meta+" else "Control+") else if (mac) "Command+" else "Ctrl+";
+    const alt = if (mac and !aria) "Option+" else "Alt+";
+    const key = binding.key;
+    const name = if (std.mem.eql(u8, key, " ")) "Space" else if (key.len == 1) &[_]u8{std.ascii.toUpper(key[0])} else key;
+    return std.mem.concat(arena, u8, &.{
+        if (binding.primary == true) primary else "",
+        if (binding.alt == true) alt else "",
+        if (binding.shift == true) "Shift+" else "",
+        name,
+    });
+}
+
+pub fn contextLabel(arena: std.mem.Allocator, binding: Binding) ![]const u8 {
+    const focus = switch (binding.context orelse .page) {
+        .source => "Source focused",
+        .search => "Find field focused",
+        .replacement => "Replacement field focused",
+        .page => "",
     };
+    if (binding.search_open) |open| {
+        const find = if (open) "Find open" else "Find closed";
+        if (focus.len == 0) return find;
+        return std.mem.concat(arena, u8, &.{ focus, ", ", find });
+    }
+    return if (focus.len == 0) "Editor" else focus;
+}
+
+pub fn labelFor(id: []const u8) []const u8 {
+    for (definitions) |def| if (std.mem.eql(u8, def.id, id)) return def.label;
+    return id;
+}
+
+fn appendLabel(arena: std.mem.Allocator, dst: *[]const u8, separator: []const u8, value: []const u8) !void {
+    dst.* = if (dst.len == 0) value else try std.mem.concat(arena, u8, &.{ dst.*, separator, value });
+}
+
+pub fn catalogWith(allocator: std.mem.Allocator, facts: Facts, current: []const Binding) ![]u8 {
+    var scratch = std.heap.ArenaAllocator.init(allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    const Entry = struct {
+        id: []const u8,
+        label: []const u8,
+        category: []const u8,
+        unavailable: ?[]const u8,
+        keys: []const u8 = "",
+        aria: []const u8 = "",
+        reference: []const u8 = "",
+        warning: []const u8 = "",
+    };
+    var entries: [definitions.len]Entry = undefined;
+    const hint_ids = [_][]const u8{ "search.open", "search.openReplace", "file.open", "file.save" };
+    var hints: [hint_ids.len][]const u8 = @splat("");
+    for (definitions, &entries) |def, *entry| {
+        entry.* = .{ .id = def.id, .label = def.label, .category = def.category, .unavailable = unavailable(def.requirement, facts) };
+        var unique: std.ArrayList([]const u8) = .empty;
+        for (current) |binding| {
+            if (!std.mem.eql(u8, binding.command, def.id)) continue;
+            const keys = try shortcut(arena, binding, facts.mac, false);
+            const context = try contextLabel(arena, binding);
+            try appendLabel(arena, &entry.reference, " · ", try std.mem.concat(arena, u8, &.{ keys, " (", context, ")" }));
+            // The same chord can be active in several distinct contexts.
+            for (unique.items) |seen| {
+                if (std.mem.eql(u8, keys, seen)) break;
+            } else {
+                if (unique.items.len == 0) for (hint_ids, &hints) |id, *hint| {
+                    if (std.mem.eql(u8, def.id, id)) hint.* = try std.mem.concat(arena, u8, &.{ keys, " ", def.label });
+                };
+                try unique.append(arena, keys);
+                try appendLabel(arena, &entry.keys, ", ", keys);
+                try appendLabel(arena, &entry.aria, " ", try shortcut(arena, binding, facts.mac, true));
+            }
+        }
+        if (entry.reference.len == 0) entry.reference = "Unbound";
+    }
+    var footer: []const u8 = "";
+    for (hints) |hint| if (hint.len > 0) try appendLabel(arena, &footer, " · ", hint);
     const Conflict = struct { first: []const u8, second: []const u8, binding: Binding };
     var conflicts: std.ArrayList(Conflict) = .empty;
     defer conflicts.deinit(allocator);
     for (current, 0..) |a, i| {
         for (current[i + 1 ..]) |b| {
-            if (!std.mem.eql(u8, a.command, b.command) and overlaps(a, b))
-                try conflicts.append(allocator, .{ .first = a.command, .second = b.command, .binding = a });
+            if (std.mem.eql(u8, a.command, b.command) or !overlaps(a, b)) continue;
+            try conflicts.append(allocator, .{ .first = a.command, .second = b.command, .binding = a });
+            const keys = try shortcut(arena, a, facts.mac, false);
+            for (&entries) |*entry| {
+                const other = if (std.mem.eql(u8, entry.id, a.command)) b.command else if (std.mem.eql(u8, entry.id, b.command)) a.command else continue;
+                try appendLabel(arena, &entry.warning, ", ", try std.mem.concat(arena, u8, &.{ keys, " also runs ", labelFor(other) }));
+            }
         }
     }
-    return std.json.Stringify.valueAlloc(allocator, .{ .commands = &entries, .bindings = current, .conflicts = conflicts.items }, .{});
+    return std.json.Stringify.valueAlloc(allocator, .{ .commands = &entries, .bindings = if (facts.compact) &.{} else current, .conflicts = conflicts.items, .hints = footer }, .{});
+}
+
+test "shortcut presentation resolves both conflict labels and distinguishes ARIA modifiers" {
+    const allocator = std.testing.allocator;
+    const conflicting = [_]Binding{
+        .{ .command = "file.open", .key = "a", .primary = true, .alt = true },
+        .{ .command = "file.save", .key = "A", .primary = true, .alt = true, .context = .source },
+    };
+    const output = try catalogWith(allocator, .{ .mac = true }, &conflicting);
+    defer allocator.free(output);
+    const parsed = try std.json.parseFromSlice(std.json.Value, allocator, output, .{});
+    defer parsed.deinit();
+    const registry = parsed.value.object;
+    try std.testing.expectEqual(1, registry.get("conflicts").?.array.items.len);
+    var matches: usize = 0;
+    for (registry.get("commands").?.array.items) |entry| {
+        const label = entry.object.get("id").?.string;
+        const open = std.mem.eql(u8, label, "file.open");
+        if (!open and !std.mem.eql(u8, label, "file.save")) continue;
+        matches += 1;
+        try std.testing.expectEqualStrings("Meta+Alt+A", entry.object.get("aria").?.string);
+        try std.testing.expectEqualStrings(if (open) "Command+Option+A also runs Save" else "Command+Option+A also runs Open document", entry.object.get("warning").?.string);
+    }
+    try std.testing.expectEqual(2, matches);
 }
 
 test "catalog covers every shortcut and distinguishes conflicting and contextual bindings" {

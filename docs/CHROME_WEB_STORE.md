@@ -1,6 +1,6 @@
 # Chrome Web Store submission
 
-This document contains the canonical copy and disclosures for the `0.45.8`
+This document contains the canonical copy and disclosures for the `0.45.9`
 submission. Use these details with the matching ZIP. Confirm the published
 [privacy policy](https://github.com/alogic0/zig-markdown-viewer/blob/main/PRIVACY.md)
 matches [this revision](../PRIVACY.md) before submitting.

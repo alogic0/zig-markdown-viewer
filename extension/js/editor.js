@@ -74,7 +74,7 @@
   function commandCatalog() {
     const history = state.renderer?.documentAction(5) || 0;
     return state.app.commandCatalog({
-      mac,
+      mac, compact: true,
       ready: !!state.renderer, markdown: state.language === 'markdown',
       multiple: state.renderer?.occurrenceCount() > 1,
       canUndo: !!(history & 2), canRedo: !!(history & 4),
@@ -936,24 +936,18 @@
   }
 
   function updateShortcutHints() {
-    const { commands, bindings } = commandCatalog();
-    function shortcuts(id) {
-      return [...new Set(bindings.filter(binding => binding.command === id)
-        .map(binding => globalThis.ZigEditorPalette.shortcut(binding, mac)))];
-    }
+    const { commands, hints } = commandCatalog();
+    const { keycaps } = globalThis.ZigEditorPalette;
     for (const button of document.querySelectorAll('button[data-command]')) {
-      const id = button.dataset.command;
-      const keys = shortcuts(id);
-      const hint = keys.length ? ' (' + keys.join(', ') + ')' : '';
+      const command = commands.find(c => c.id === button.dataset.command);
+      const hint = command.keys ? ' (' + keycaps(command.keys) + ')' : '';
       button.dataset.shortcutHint = hint;
-      button.dataset.baseTitle ??= button.title || commands.find(command => command.id === id).label;
+      button.dataset.baseTitle ??= button.title || command.label;
       button.title = (button === previewToggle ? (state.previewVisible ? 'Hide preview pane' : 'Show preview pane') : button.dataset.baseTitle) + hint;
-      if (keys.length) button.setAttribute('aria-keyshortcuts', keys.join(' ')
-        .replaceAll('Ctrl+', 'Control+').replaceAll('Command+', 'Meta+').replaceAll('Option+', 'Alt+'));
+      if (command.aria) button.setAttribute('aria-keyshortcuts', keycaps(command.aria));
       else button.removeAttribute('aria-keyshortcuts');
     }
-    document.querySelector('#editor-shortcut-hints').textContent = ['search.open', 'search.openReplace', 'file.open', 'file.save']
-      .filter(id => shortcuts(id).length).map(id => shortcuts(id)[0] + ' ' + commands.find(command => command.id === id).label).join(' · ');
+    document.querySelector('#editor-shortcut-hints').textContent = keycaps(hints);
   }
 
   function bindActions() {
@@ -1058,7 +1052,7 @@
     const settings = state.app.transition('settings', await storageGet(state.app.settings())).settings;
     state.theme = settings.theme;
     document.documentElement.dataset.zigMarkdownTheme = state.theme;
-    shortcuts = globalThis.ZigShortcutSettings.create(state.app, () => {
+    shortcuts = globalThis.ZigShortcutSettings.create(state.app, mac, () => {
       updateShortcutHints();
       palette.refresh();
     });
