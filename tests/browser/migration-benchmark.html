@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Zig migration benchmark</title>
 <script>globalThis.chrome = { runtime: { getURL: path => new URL(path, location.href).href } };</script>
 <script src="js/app.js"></script><script src="js/wasm.js"></script>
+<script src="js/editor-wasm.js"></script>
 <script src="js/sanitizer.js"></script>
 <script src="benchmark_fixtures.js"></script>
 </head><body><script>
@@ -9,7 +10,7 @@
     const started = performance.now();
     const app = await ZigViewerApp.load();
     const appLoaded = performance.now();
-    const renderer = await ZigMarkdownRenderer.load();
+    const renderer = await ZigEditorRenderer.load();
     const rendererLoaded = performance.now();
     ZigMarkdownSanitizer.initialize(app);
     const fixtures = benchmarkFixtures();

@@ -10,6 +10,12 @@ test('packages a CSP-safe editor with the shared renderer and sanitizer', async 
 
   assert.match(manifest, /"js\/sanitizer\.js", "js\/heading-picker\.js", "js\/content\.js"/);
   assert.match(editor, /<textarea id="zig-editor-source"/);
+  assert.match(editor, /src="js\/wasm\.js"><\/script>\s*<script src="js\/editor-wasm\.js"/);
+  assert.doesNotMatch(manifest, /editor-wasm\.js/);
+  for (const page of ['popup', 'sample', 'source']) {
+    assert.doesNotMatch(await text('extension/' + page + '.html'), /editor-wasm\.js/);
+  }
+  assert.doesNotMatch(await text('extension/popup.html'), /js\/wasm\.js/);
   assert.match(editor, /id="zig-editor-highlight" aria-hidden="true"/);
   assert.match(editor, /id="zig-editor-line-numbers" aria-hidden="true"/);
   assert.match(editor, /id="return-viewer"/);

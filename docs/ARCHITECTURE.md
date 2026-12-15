@@ -129,6 +129,11 @@ The registry and promotion requirements are defined in
 
 ## WebAssembly ABI
 
+`extension/js/wasm.js` exposes document rendering to the reader and the
+website. The editor also loads `editor-wasm.js` for selections, editing,
+occurrences, history and search. Both adapters use the same renderer binary.
+The popup loads only the application core.
+
 The content script allocates UTF-8 source with `allocateSource` and calls
 `renderMarkdownDocument`. Its output starts with three little-endian u32 values:
 ABI version 1, HTML byte length and metadata byte length. UTF-8 HTML then ordered

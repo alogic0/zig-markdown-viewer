@@ -5,6 +5,10 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- The playground loads less JavaScript and a smaller application module.
+  Each example keeps its own draft until you reload the page.
+- Zig now formats Word downloads and editor shortcut labels. The native
+  renderer, extension and playground share the offline HTML builder.
 - Try the [live Markdown editor](https://alogic0.github.io/zig-markdown-viewer/)
   without installing the extension. Edit examples with math, Mermaid and code,
   then download the result as Markdown, Word or standalone HTML.

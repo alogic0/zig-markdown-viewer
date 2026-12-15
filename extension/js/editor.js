@@ -1059,7 +1059,7 @@
     await shortcuts.start();
     bindActions();
     try {
-      state.renderer = await globalThis.ZigMarkdownRenderer.load();
+      state.renderer = await globalThis.ZigEditorRenderer.load();
     } catch (error) {
       console.error('Unable to load the Markdown renderer:', error);
       preview.classList.add('is-error');

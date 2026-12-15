@@ -1,4 +1,5 @@
 import '../extension/js/wasm.js';
+import '../extension/js/editor-wasm.js';
 import { bytes as readBytes, text } from '../tests/suite.js';
 
 export async function measure() {
@@ -18,7 +19,7 @@ export async function measure() {
       calls[key] = (calls[key] || 0) + 1;
       return value(...args);
     } : value]));
-  const renderer = new ZigMarkdownRenderer.Renderer({ exports });
+  const renderer = new ZigEditorRenderer({ exports });
   const measurements = {};
   for (const [name, source] of Object.entries(fixtures)) {
     const render = [], search = [];

@@ -1,14 +1,25 @@
 import { assert, test, bytes as loadBytes, text } from './suite.js';
 import '../extension/js/wasm.js';
+import '../extension/js/editor-wasm.js';
 
 const { Renderer } = ZigMarkdownRenderer;
 const bytes = await loadBytes('zig-out/extension/renderer.wasm');
 const module = new WebAssembly.Module(bytes);
 const instance = new WebAssembly.Instance(module, {});
 const wasm = instance.exports;
-const browserRenderer = new Renderer(instance);
+const browserRenderer = new ZigEditorRenderer(instance);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
+
+test('the reader renders independently without editor methods or editing state', () => {
+  const reader = new Renderer(instance);
+  assert.equal(reader.setEditorSource, undefined);
+  assert.equal(reader.searchEditor, undefined);
+  assert.equal(browserRenderer instanceof Renderer, true);
+  assert.equal(reader.render('# Shared'), browserRenderer.render('# Shared'));
+  assert.equal(reader.renderSource('zig', 'const x = 1;'), browserRenderer.renderSource('zig', 'const x = 1;'));
+  assert.equal(reader.textExportHtml('**Hello**'), browserRenderer.textExportHtml('**Hello**'));
+});
 
 test('frontmatter preserves body heading offsets and the original editable document', () => {
   for (const newline of ['\n', '\r\n']) {
