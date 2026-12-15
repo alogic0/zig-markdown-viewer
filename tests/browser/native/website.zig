@@ -176,10 +176,21 @@ fn edit(page: *Page, input: *cdp.agent.Page, original: []const u8) !void {
     );
     try page.css("[data-example=math]").click();
     try check(page, "document.querySelectorAll('#zig-md-document math').length >= 2");
+    const math_source = journey.str(try page.eval(source));
+    try page.css("#input").fill("# Edited equation");
     try page.css("[data-example=code]").click();
     try check(page, "!!document.querySelector('#zig-md-document pre code .syntax-keyword')");
     try page.css("[data-example=diagrams]").click();
     try check(page, "document.querySelectorAll('#zig-md-document svg').length >= 2");
+    try page.css("[data-example=math]").click();
+    try std.testing.expectEqualStrings("# Edited equation", journey.str(try page.eval(source)));
+    try check(page,
+        \\document.querySelectorAll('#input').length === 1 && document.querySelector('#input').checkVisibility() &&
+        \\document.querySelector('label[for=input]').control === document.querySelector('#input') &&
+        \\document.querySelector('[data-example=math]').getAttribute('aria-pressed') === 'true'
+    );
+    try page.css("#reset").click();
+    try std.testing.expectEqualStrings(math_source, journey.str(try page.eval(source)));
     try page.css("[data-example=notes]").click();
     try std.testing.expectEqualStrings(sample, journey.str(try page.eval(source)));
     try page.css("#reset").click();

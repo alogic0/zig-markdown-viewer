@@ -18,7 +18,7 @@ cp "$ext/css/fonts/ZigMathSTIX.woff2" "$ext/css/fonts/OFL.txt" "$out/engine/font
 cp "$ext/licenses/"*.txt LICENSE "$out/licenses/"
 # Invalidate old light styles even when the visitor has an earlier release cached.
 revision=$(cat "$out/site.css" "$out/playground.js" "$out/engine/content.css" | cksum | cut -d' ' -f1)
-sed -E "s#(site\.css|playground\.js|engine/content\.css)\"#\1?v=$revision\"#g" site/index.html > "$out/index.html"
+./build.sh generate-site-index -- "$out/index.html" "$revision"
 
 # Use the reader itself for both linked documents. Keep their original sources
 # authoritative and resolve the policy's repository-relative changelog link.

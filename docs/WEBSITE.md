@@ -20,6 +20,11 @@ the extension's renderer, app, sanitizer, style sheets and export modules.
 It writes the Pages tree to `zig-out/site/`. Edit the shared modules at
 their source. The website stays outside the Chrome Web Store archive.
 
+Edit the four Markdown examples under `site/examples/`. The Zig generator
+in `tools/generate_site_index.zig` defines their order, labels and filenames.
+It escapes the text into the generated HTML so the first example is editable
+while Wasm loads. Each example's textarea keeps its draft until reload.
+
 ## Preview locally
 
 On Linux, run `./tools/build_cdp.sh` once per checkout and after updating

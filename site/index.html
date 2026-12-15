@@ -19,9 +19,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
   <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="engine/content.css">
+  <link rel="stylesheet" href="engine/content.css?v=@revision@">
   <link rel="stylesheet" href="engine/math.css">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=@revision@">
   <script defer src="engine/app.js"></script>
   <script defer src="engine/wasm.js"></script>
   <script defer src="engine/mathml-policy.js"></script>
@@ -29,7 +29,7 @@
   <script defer src="engine/sanitizer.js"></script>
   <script defer src="engine/docx.js"></script>
   <script defer src="engine/standalone.js"></script>
-  <script defer src="playground.js"></script>
+  <script defer src="playground.js?v=@revision@"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,10 +77,7 @@
       <div class="frame">
         <div class="toolbar">
           <div class="examples" role="group" aria-label="Choose an editable example">
-            <button data-example="notes" aria-pressed="true"><svg><use href="#notes"/></svg>Field notes</button>
-            <button data-example="math" aria-pressed="false"><svg><use href="#math"/></svg>Math</button>
-            <button data-example="diagrams" aria-pressed="false"><svg><use href="#diagram"/></svg>Diagrams</button>
-            <button data-example="code" aria-pressed="false"><svg><use href="#code"/></svg>Code</button>
+            <!-- example-buttons -->
           </div>
           <div class="tools">
             <button id="reset" title="Reset this example" aria-label="Reset this example"><svg><use href="#refresh"/></svg><span>Reset</span></button>
@@ -105,7 +102,7 @@
               <div class="gutter" aria-hidden="true"><pre id="numbers"></pre></div>
               <div class="paper">
                 <pre id="highlight" aria-hidden="true"></pre>
-                <textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"></textarea>
+                <!-- example-inputs -->
               </div>
             </div>
           </section>

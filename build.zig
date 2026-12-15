@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.45.5";
+const release_version = "0.45.6";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
@@ -351,6 +351,19 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = rendererCoreModule(b, b.graph.host, .debug, syntax_inclusions, syntax_exclusions) });
     const test_step = b.step("test", "Run renderer tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+
+    const site_index = b.createModule(.{
+        .root_source_file = b.path("tools/generate_site_index.zig"),
+        .target = b.graph.host,
+        .optimize = .debug,
+        .imports = &.{.{ .name = "app_core", .module = app_core }},
+    });
+    const run_site_index = b.addRunArtifact(b.addExecutable(.{ .name = "generate-site-index", .root_module = site_index }));
+    run_site_index.setCwd(b.path("."));
+    run_site_index.addPassthruArgs();
+    b.step("generate-site-index", "Embed editable Markdown examples in the website").dependOn(&run_site_index.step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = site_index })).step);
+
     const native_test_optimize = b.option(
         std.builtin.OptimizeMode,
         "native-test-optimize",
