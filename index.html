@@ -19,17 +19,15 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
   <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="engine/content.css?v=2087508015">
-  <link rel="stylesheet" href="engine/math.css">
-  <link rel="stylesheet" href="site.css?v=2087508015">
-  <script defer src="engine/app.js"></script>
-  <script defer src="engine/wasm.js"></script>
-  <script defer src="engine/mathml-policy.js"></script>
-  <script defer src="engine/html-math-policy.js"></script>
-  <script defer src="engine/sanitizer.js"></script>
-  <script defer src="engine/docx.js"></script>
-  <script defer src="engine/standalone.js"></script>
-  <script defer src="playground.js?v=2087508015"></script>
+  <link rel="stylesheet" href="engine/content.css?v=1615088129">
+  <link rel="stylesheet" href="engine/math.css?v=1615088129">
+  <link rel="stylesheet" href="site.css?v=1615088129">
+  <script defer src="engine/app.js?v=1615088129"></script>
+  <script defer src="engine/wasm.js?v=1615088129"></script>
+  <script defer src="engine/sanitizer.js?v=1615088129"></script>
+  <script defer src="engine/docx.js?v=1615088129"></script>
+  <script defer src="engine/standalone.js?v=1615088129"></script>
+  <script defer src="playground.js?v=1615088129"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,10 +75,10 @@
       <div class="frame">
         <div class="toolbar">
           <div class="examples" role="group" aria-label="Choose an editable example">
-            <button data-example="notes" aria-pressed="true"><svg><use href="#notes"/></svg>Field notes</button>
-            <button data-example="math" aria-pressed="false"><svg><use href="#math"/></svg>Math</button>
-            <button data-example="diagrams" aria-pressed="false"><svg><use href="#diagram"/></svg>Diagrams</button>
-            <button data-example="code" aria-pressed="false"><svg><use href="#code"/></svg>Code</button>
+            <button data-example="notes" aria-pressed="true" aria-controls="input"><svg aria-hidden="true"><use href="#notes"/></svg>Field notes</button>
+            <button data-example="math" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#math"/></svg>Math</button>
+            <button data-example="diagrams" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#diagram"/></svg>Diagrams</button>
+            <button data-example="code" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#code"/></svg>Code</button>
           </div>
           <div class="tools">
             <button id="reset" title="Reset this example" aria-label="Reset this example"><svg><use href="#refresh"/></svg><span>Reset</span></button>
@@ -105,7 +103,102 @@
               <div class="gutter" aria-hidden="true"><pre id="numbers"></pre></div>
               <div class="paper">
                 <pre id="highlight" aria-hidden="true"></pre>
-                <textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"></textarea>
+                <textarea id="input" data-source="notes" data-filename="field-notes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
+# A moon in orbit
+
+In this model, a moon completes one circular
+orbit every **8 hours** at a constant speed.
+
+## Orbital angle
+
+In two hours, the moon makes a quarter turn.
+
+~~~math
+\theta = 360^\circ \times \frac{2}{8} = 90^\circ
+~~~
+
+## Observation plan
+
+~~~mermaid
+flowchart LR
+  A[Observe] --&gt; B[Plot] --&gt; C[Compare]
+~~~
+
+| Time | Angle | Orbit |
+| ---: | ---: | ---: |
+| 0 h | 0° | Start |
+| 2 h | 90° | Quarter |
+| 4 h | 180° | Half |
+
+- [x] Mark the starting position
+- [ ] Plot the next two positions</textarea>
+                <textarea hidden data-source="math" data-filename="math" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
+# How fast is the moon moving?
+
+Assume a circular orbit of radius $r$ and
+a period of $T$. In one orbit the moon
+travels a distance of $2\pi r$.
+
+## Orbital speed
+
+~~~math
+v = \frac{2\pi r}{T}
+~~~
+
+## Worked example
+
+For a radius of **40,000 km** and a
+period of **8 hours**, the speed is
+
+~~~math
+v = \frac{2\pi \times 40{,}000}{8}
+  \approx 31{,}416\,\text{km/h}
+~~~</textarea>
+                <textarea hidden data-source="diagrams" data-filename="diagrams" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
+# Mapping an orbit
+
+Follow a telescope image from the camera
+to a chart of the moon&#39;s path.
+
+~~~mermaid
+flowchart LR
+  A[Camera] --&gt; B[Image]
+  B --&gt; C[Archive]
+  B --&gt; D[Orbit plot]
+~~~
+
+## Capturing a frame
+
+~~~mermaid
+sequenceDiagram
+  participant Observer
+  participant Telescope
+  Observer-&gt;&gt;Telescope: Take an exposure
+  Telescope--&gt;&gt;Observer: Image and timestamp
+~~~</textarea>
+                <textarea hidden data-source="code" data-filename="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
+# Where is the moon?
+
+Our model moon completes a full turn every
+**8 hours**. Wrap the angle back to zero
+at the start of each new orbit.
+
+## Python
+
+~~~python
+def angle(hours):
+    return (360 * hours / 8) % 360
+
+print(angle(10))  # 90 degrees
+~~~
+
+## Zig
+
+~~~zig
+fn angle(hours: f64) f64 {
+    return @mod(360.0 * hours / 8.0, 360.0);
+}
+~~~</textarea>
               </div>
             </div>
           </section>

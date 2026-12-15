@@ -1,11 +1,7 @@
 (() => {
   'use strict';
   let app;
-  function initialize(core) {
-    app = core;
-    globalThis.ZigMarkdownMathMlPolicy.initialize(core);
-    globalThis.ZigMarkdownHtmlMathPolicy.initialize(core);
-  }
+  function initialize(core) { app = core; }
   // IDs are array indexes and live only during this synchronous parse/validate/apply.
   // Iterative traversal bounds work before encoding; Zig also checks tree limits.
   function snapshot(root, baseUrl) {

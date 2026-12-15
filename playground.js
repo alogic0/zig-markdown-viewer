@@ -1,105 +1,11 @@
 (() => {
   'use strict';
-  const samples = {
-    notes: String.raw`# A moon in orbit
-
-In this model, a moon completes one circular
-orbit every **8 hours** at a constant speed.
-
-## Orbital angle
-
-In two hours, the moon makes a quarter turn.
-
-~~~math
-\theta = 360^\circ \times \frac{2}{8} = 90^\circ
-~~~
-
-## Observation plan
-
-~~~mermaid
-flowchart LR
-  A[Observe] --> B[Plot] --> C[Compare]
-~~~
-
-| Time | Angle | Orbit |
-| ---: | ---: | ---: |
-| 0 h | 0° | Start |
-| 2 h | 90° | Quarter |
-| 4 h | 180° | Half |
-
-- [x] Mark the starting position
-- [ ] Plot the next two positions`,
-    math: String.raw`# How fast is the moon moving?
-
-Assume a circular orbit of radius $r$ and
-a period of $T$. In one orbit the moon
-travels a distance of $2\pi r$.
-
-## Orbital speed
-
-~~~math
-v = \frac{2\pi r}{T}
-~~~
-
-## Worked example
-
-For a radius of **40,000 km** and a
-period of **8 hours**, the speed is
-
-~~~math
-v = \frac{2\pi \times 40{,}000}{8}
-  \approx 31{,}416\,\text{km/h}
-~~~`,
-    diagrams: `# Mapping an orbit
-
-Follow a telescope image from the camera
-to a chart of the moon's path.
-
-~~~mermaid
-flowchart LR
-  A[Camera] --> B[Image]
-  B --> C[Archive]
-  B --> D[Orbit plot]
-~~~
-
-## Capturing a frame
-
-~~~mermaid
-sequenceDiagram
-  participant Observer
-  participant Telescope
-  Observer->>Telescope: Take an exposure
-  Telescope-->>Observer: Image and timestamp
-~~~`,
-    code: `# Where is the moon?
-
-Our model moon completes a full turn every
-**8 hours**. Wrap the angle back to zero
-at the start of each new orbit.
-
-## Python
-
-~~~python
-def angle(hours):
-    return (360 * hours / 8) % 360
-
-print(angle(10))  # 90 degrees
-~~~
-
-## Zig
-
-~~~zig
-fn angle(hours: f64) f64 {
-    return @mod(360.0 * hours / 8.0, 360.0);
-}
-~~~`,
-  };
   const byId = id => document.getElementById(id);
-  const input = byId('input'), preview = byId('zig-md-document'), highlight = byId('highlight');
+  let input = byId('input');
+  const paper = input.parentElement, preview = byId('zig-md-document'), highlight = byId('highlight');
   const indicator = byId('indicator'), numbers = byId('numbers'), formats = byId('formats');
   const demo = byId('playground'), expander = byId('expand-demo');
-  const drafts = { ...samples };
-  let active = 'notes', app, renderer, timer, notice;
+  let app, renderer, timer, notice;
   const sanitize = html => ZigMarkdownSanitizer.sanitize(html, location.href);
 
   function notify(text) {
@@ -151,12 +57,15 @@ fn angle(hours: f64) f64 {
   }
 
   function choose(key) {
-    drafts[active] = input.value;
-    active = key;
+    // Each textarea keeps its own draft and original Markdown.
+    input.hidden = true;
+    input.removeAttribute('id');
+    input = paper.querySelector(`[data-source="${key}"]`);
+    input.id = 'input';
+    input.hidden = false;
     for (const button of document.querySelectorAll('[data-example]')) {
       button.setAttribute('aria-pressed', String(button.dataset.example === key));
     }
-    input.value = drafts[key];
     input.setSelectionRange(0, 0);
     input.scrollTo(0, 0);
     preview.scrollTo(0, 0);
@@ -180,45 +89,24 @@ fn angle(hours: f64) f64 {
     if (!on) demo.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
-  async function asset(file) {
-    const res = await fetch('engine/' + file);
-    if (!res.ok) throw Error('Missing asset ' + file);
-    return res;
-  }
-
-  async function htmlExport(source) {
+  function htmlExport(source) {
     const article = document.createElement('article');
     article.append(documentFragment(source));
-    const headings = renderer.headings.filter(h => h.level <= 3);
-    let css = await (await asset('content.css')).text();
-    if (article.querySelector('.zig-math-composite')) {
-      const font = 'fonts/ZigMathSTIX.woff2';
-      const fontData = await (await asset(font)).blob();
-      const url = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(fontData);
-      });
-      css += (await (await asset('math.css')).text()).replace(font, url);
-    }
-    return ZigMarkdownStandalone.buildHtml({
-      documentHtml: article.innerHTML, css, centered: true,
+    return ZigMarkdownStandalone.exportHtml(article, {
+      headings: renderer.headings, centered: true,
       theme: document.documentElement.dataset.zigMarkdownTheme,
-      title: headings[0]?.label || 'Markdown document',
-      tocHtml: app.presentation({ headings }).toc, tocVisible: headings.length > 1,
     });
   }
 
   async function download(format) {
     menu(false);
     byId('export').focus({ preventScroll: true });
-    const source = input.value, name = active === 'notes' ? 'field-notes' : active;
+    const source = input.value, name = input.dataset.filename;
     try {
       let data = source, type = 'text/markdown;charset=utf-8';
       if (format === 'docx') {
         const fragment = sanitize(renderer.textExportHtml(source));
-        data = app.docx(ZigMarkdownDocx.parts(fragment, location.href));
+        data = app.docx(ZigMarkdownDocx.snapshot(fragment, location.href));
         type = ZigMarkdownDocx.mime;
       } else if (format === 'html') {
         data = await htmlExport(source);
@@ -234,8 +122,8 @@ fn angle(hours: f64) f64 {
     }
   }
 
-  input.addEventListener('scroll', scrollSource);
-  input.addEventListener('input', () => {
+  paper.addEventListener('scroll', scrollSource, true);
+  paper.addEventListener('input', () => {
     clearTimeout(timer);
     if (input.value.length < 8000) render();
     else {
@@ -244,7 +132,7 @@ fn angle(hours: f64) f64 {
       timer = setTimeout(render, 160);
     }
   });
-  input.addEventListener('compositionend', render);
+  paper.addEventListener('compositionend', render);
   for (const button of document.querySelectorAll('[data-example]')) {
     button.onclick = () => choose(button.dataset.example);
   }
@@ -254,8 +142,8 @@ fn angle(hours: f64) f64 {
     } else choose(a.dataset.open);
   };
   byId('reset').onclick = () => {
-    input.value = samples[active];
-    choose(active);
+    input.value = input.defaultValue;
+    choose(input.dataset.source);
     notify('Example restored');
   };
   byId('copy-source').onclick = async () => {
@@ -293,16 +181,17 @@ fn angle(hours: f64) f64 {
       cta.href = url.href;
     }
   }
+  const revision = new URL(document.currentScript.src).search;
   async function wasm(name) {
-    const response = await asset(name + '.wasm');
+    const response = await fetch('engine/' + name + '.wasm' + revision);
+    if (!response.ok) throw Error('Missing module ' + name);
     return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
   }
-  input.value = samples.notes;
   render();
   Promise.all([wasm('app'), wasm('renderer')]).then(([core, engine]) => {
     app = new ZigViewerApp.App(core);
     ZigMarkdownSanitizer.initialize(app);
-    ZigMarkdownStandalone.initialize(app);
+    ZigMarkdownStandalone.initialize(app, new URL('engine/', location.href));
     renderer = new ZigMarkdownRenderer.Renderer(engine);
     byId('export').disabled = false;
     render();
