@@ -77,7 +77,7 @@ Build the deterministic Chrome Web Store/GitHub release archive with:
 ```
 
 The validated package is written to
-`zig-out/dist/zig-markdown-viewer-0.46.1.zip` with `manifest.json` at the ZIP
+`zig-out/dist/zig-markdown-viewer-0.46.2.zip` with `manifest.json` at the ZIP
 root.
 
 Read the package version or update every viewer-version location with:
@@ -383,10 +383,10 @@ Zig and shell. The extension tests also use Python 3, and the print
 check uses Poppler's `pdftotext`.
 
 Run `./tools/build_cdp.sh` once per checkout and after a browser tool update.
-It builds the pinned CLI, test driver and website runner under `zig-out/cdp/bin/` with
-Zig 0.17.0, as required by zig-cdp 0.5.3. Set `CDP_ZIG_EXE` to that compiler
-if it is outside `~/.zig/0.17.0/files/zig` and `PATH`. The viewer continues
-to use Zig 0.17.1. The browser tools stay outside the extension package.
+It builds the pinned CLI, test driver and website runner under `zig-out/cdp/bin/`
+with the same Zig 0.17.1 compiler as the viewer. Set `ZIG_EXE` to select a
+compiler for both builds. `CDP_ZIG_EXE` still overrides the compiler path for
+the browser tools only. The browser tools stay outside the extension package.
 
 ```sh
 ./tools/build_cdp.sh

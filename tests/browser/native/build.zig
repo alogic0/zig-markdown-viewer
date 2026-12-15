@@ -1,5 +1,4 @@
-// The CDP library pins a different compiler from the viewer. Isolate it
-// here so browser tooling never becomes a dependency of the extension.
+// This host-only build keeps browser tooling out of the extension package.
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {

@@ -43,7 +43,8 @@ On Linux, run `./tools/build_cdp.sh` once per checkout and after updating
 the browser tools. It builds the native website runner with the pinned
 [zig-cdp](https://github.com/alogic0/zig-cdp) and
 [zig-http-fixture](https://github.com/alogic0/zig-http-fixture) libraries.
-They use Zig 0.17.0. Set `CDP_ZIG_EXE` to that compiler if needed.
+The runner uses the same Zig 0.17.1 compiler as the site build.
+Set `ZIG_EXE` to select the compiler for both.
 
 ```sh
 ./tools/build_cdp.sh

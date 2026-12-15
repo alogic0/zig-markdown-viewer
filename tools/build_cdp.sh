@@ -1,11 +1,8 @@
 #!/bin/sh
-# zig-cdp 0.5.3 requires Zig 0.17.0. Keep it independent of the viewer compiler.
 set -eu
 cd "$(dirname "$0")/../tests/browser/native"
-compiler=${CDP_ZIG_EXE:-"$HOME/.zig/0.17.0/files/zig"}
-if [ ! -x "$compiler" ] && [ -z "${CDP_ZIG_EXE:-}" ]; then compiler=zig; fi
-if [ "$("$compiler" version)" != 0.17.0 ]; then
-    echo "Set CDP_ZIG_EXE to Zig 0.17.0 for zig-cdp" >&2
-    exit 1
+# Keep the browser-specific override and reuse the viewer's compiler check.
+if [ -n "${CDP_ZIG_EXE:-}" ]; then
+    export ZIG_EXE="$CDP_ZIG_EXE"
 fi
-exec "$compiler" build -p ../../../zig-out/cdp
+exec ../../../build.sh -p ../../../zig-out/cdp "$@"

@@ -18,7 +18,7 @@ Chrome extension ZIP generated from that exact commit.
 ## Verify
 
 Install the [verification tools](../README.md#verification) on Linux.
-The viewer uses Zig 0.17.1. The pinned zig-cdp tools use Zig 0.17.0.
+Use Zig 0.17.1 for both the viewer and the pinned zig-cdp tools.
 
 When publishing changes developed with `./build.sh dev`, push the changed
 dependency repositories first, then refresh the three development pins.
@@ -28,7 +28,7 @@ dependency repositories first, then refresh the three development pins.
 ```
 
 ```sh
-zig fmt --check build.zig src tools
+zig fmt --check build.zig src tools tests/browser/native/*.zig tests/browser/native/build.zig.zon
 ./tools/build_cdp.sh
 ./build.sh test test-editor
 ./build.sh chromium-unit
@@ -43,8 +43,8 @@ zig fmt --check build.zig src tools
 ./tools/build_site.sh
 ./zig-out/cdp/bin/website
 ./build.sh package-extension
-unzip -t zig-out/dist/zig-markdown-viewer-0.46.1.zip
-sha256sum zig-out/dist/zig-markdown-viewer-0.46.1.zip
+unzip -t zig-out/dist/zig-markdown-viewer-0.46.2.zip
+sha256sum zig-out/dist/zig-markdown-viewer-0.46.2.zip
 ```
 
 Build the package a second time and confirm that its SHA-256 is identical.

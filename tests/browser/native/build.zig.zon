@@ -2,11 +2,11 @@
     .name = .viewer_browser_tests,
     .version = "0.0.0",
     .fingerprint = 0x589ea804b86c5e76,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .zig_cdp = .{
-            .url = "git+https://github.com/alogic0/zig-cdp.git#439af5346fab09a58d5d440927033448007f4006",
-            .hash = "zig_cdp-0.5.3-_HsZ7B07CgCUyWF4d9Za_avVyLjmI8zuNwE5yCtEIwJ8",
+            .url = "git+https://github.com/alogic0/zig-cdp.git#ea08ed9278a034079f02f9cd503015cec598a2b7",
+            .hash = "zig_cdp-0.5.3-_HsZ7B07CgA6V6gOp7ekwrMoUpch4mHfLbE9LK0SqqQC",
         },
         .http_fixture = .{
             .url = "git+https://github.com/alogic0/zig-http-fixture.git#b51873725fecd7936078e64026b6ea664783773e",

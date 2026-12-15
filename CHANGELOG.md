@@ -5,6 +5,8 @@ All notable changes to Zig Markdown Viewer are documented here. Releases use
 
 ## [Unreleased]
 
+- Browser checks and the website preview now build with the viewer's Zig
+  0.17.1 compiler.
 - The optimized build shares its section reader with `zig-wasm-tools` and
   rejects malformed Wasm section lengths and invalid custom section names.
 - Zig applications can import the native `renderer` module to turn Markdown

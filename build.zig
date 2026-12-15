@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.46.1";
+const release_version = "0.46.2";
 
 pub fn build(b: *std.Build) void {
     // A native consumer only needs the renderer and its dependencies.
