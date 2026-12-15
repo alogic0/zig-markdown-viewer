@@ -18,16 +18,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
-  <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="engine/content.css?v=1615088129">
-  <link rel="stylesheet" href="engine/math.css?v=1615088129">
-  <link rel="stylesheet" href="site.css?v=1615088129">
-  <script defer src="engine/app.js?v=1615088129"></script>
-  <script defer src="engine/wasm.js?v=1615088129"></script>
-  <script defer src="engine/sanitizer.js?v=1615088129"></script>
-  <script defer src="engine/docx.js?v=1615088129"></script>
-  <script defer src="engine/standalone.js?v=1615088129"></script>
-  <script defer src="playground.js?v=1615088129"></script>
+  <link rel="preload" as="font" href="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/fonts/inter.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/content.css">
+  <link rel="stylesheet" href="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/math.css">
+  <link rel="stylesheet" href="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/site.css">
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/app.js"></script>
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/wasm.js"></script>
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/sanitizer.js"></script>
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/docx.js"></script>
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/engine/standalone.js"></script>
+  <script defer src="assets/529e7f0ceb8a472a7476027a88b3f267b371426bd2cbb7fb8e0afea466dd49fa/playground.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -75,10 +75,23 @@
       <div class="frame">
         <div class="toolbar">
           <div class="examples" role="group" aria-label="Choose an editable example">
-            <button data-example="notes" aria-pressed="true" aria-controls="input"><svg aria-hidden="true"><use href="#notes"/></svg>Field notes</button>
-            <button data-example="math" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#math"/></svg>Math</button>
-            <button data-example="diagrams" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#diagram"/></svg>Diagrams</button>
-            <button data-example="code" aria-pressed="false" aria-controls="input"><svg aria-hidden="true"><use href="#code"/></svg>Code</button>
+            <button data-example="notes" aria-pressed="true" aria-controls="input">
+  <svg aria-hidden="true"><use href="#notes"></use></svg>
+  <span>Field notes</span>
+</button>
+<button data-example="math" aria-pressed="false" aria-controls="input">
+  <svg aria-hidden="true"><use href="#math"></use></svg>
+  <span>Math</span>
+</button>
+<button data-example="diagrams" aria-pressed="false" aria-controls="input">
+  <svg aria-hidden="true"><use href="#diagram"></use></svg>
+  <span>Diagrams</span>
+</button>
+<button data-example="code" aria-pressed="false" aria-controls="input">
+  <svg aria-hidden="true"><use href="#code"></use></svg>
+  <span>Code</span>
+</button>
+
           </div>
           <div class="tools">
             <button id="reset" title="Reset this example" aria-label="Reset this example"><svg><use href="#refresh"/></svg><span>Reset</span></button>
@@ -103,8 +116,7 @@
               <div class="gutter" aria-hidden="true"><pre id="numbers"></pre></div>
               <div class="paper">
                 <pre id="highlight" aria-hidden="true"></pre>
-                <textarea id="input" data-source="notes" data-filename="field-notes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
-# A moon in orbit
+                <textarea id="input" data-source="notes" data-filename="field-notes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"># A moon in orbit
 
 In this model, a moon completes one circular
 orbit every **8 hours** at a constant speed.
@@ -132,8 +144,7 @@ flowchart LR
 
 - [x] Mark the starting position
 - [ ] Plot the next two positions</textarea>
-                <textarea hidden data-source="math" data-filename="math" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
-# How fast is the moon moving?
+<textarea hidden data-source="math" data-filename="math" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"># How fast is the moon moving?
 
 Assume a circular orbit of radius $r$ and
 a period of $T$. In one orbit the moon
@@ -154,8 +165,7 @@ period of **8 hours**, the speed is
 v = \frac{2\pi \times 40{,}000}{8}
   \approx 31{,}416\,\text{km/h}
 ~~~</textarea>
-                <textarea hidden data-source="diagrams" data-filename="diagrams" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
-# Mapping an orbit
+<textarea hidden data-source="diagrams" data-filename="diagrams" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"># Mapping an orbit
 
 Follow a telescope image from the camera
 to a chart of the moon&#39;s path.
@@ -176,8 +186,7 @@ sequenceDiagram
   Observer-&gt;&gt;Telescope: Take an exposure
   Telescope--&gt;&gt;Observer: Image and timestamp
 ~~~</textarea>
-                <textarea hidden data-source="code" data-filename="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip">
-# Where is the moon?
+<textarea hidden data-source="code" data-filename="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off" aria-describedby="tip"># Where is the moon?
 
 Our model moon completes a full turn every
 **8 hours**. Wrap the angle back to zero
@@ -199,6 +208,7 @@ fn angle(hours: f64) f64 {
     return @mod(360.0 * hours / 8.0, 360.0);
 }
 ~~~</textarea>
+
               </div>
             </div>
           </section>
