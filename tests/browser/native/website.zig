@@ -39,9 +39,16 @@ fn run(init: std.process.Init, base: []const u8) !void {
     if (uri.host == null or uri.user != null or uri.query != null or uri.fragment != null or
         !(std.mem.eql(u8, uri.scheme, "http") or std.mem.eql(u8, uri.scheme, "https"))) return error.ExpectedSiteURL;
     const origin = try init.arena.allocator().print("{f}", .{uri.fmt(.{ .scheme = true, .authority = true })});
-    const browser = try journey.Browser.startWithOptions(init.arena.allocator(), init.io, .{
+    const options: journey.Browser.Options = .{
         .executable = init.environ_map.get("CHROME_EXE"),
-    });
+    };
+    // A cold runner can exceed zig-cdp's ten-second startup limit. It cleans
+    // up the timed-out process and profile before we try a fresh one.
+    const browser = journey.Browser.startWithOptions(init.arena.allocator(), init.io, options) catch |err| retry: {
+        if (err != error.BrowserLaunchTimeout) return err;
+        std.debug.print("Browser launch timed out. Retrying once with a fresh profile.\n", .{});
+        break :retry try journey.Browser.startWithOptions(init.arena.allocator(), init.io, options);
+    };
     defer browser.stop();
     const page = try browser.page(&.{origin});
     defer page.close();
