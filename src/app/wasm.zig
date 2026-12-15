@@ -2,15 +2,14 @@ const std = @import("std");
 const app = @import("root.zig");
 const allocator = std.heap.wasm_allocator;
 const max_input = 8 * 1024 * 1024;
-// WordprocessingML expands tabs and formatted runs. This larger allocation
-// is consumed only as four length-prefixed UTF-8 package parts, never as JSON.
-const max_docx_input = 128 * 1024 * 1024;
+// Only the compact, sanitized Word tree can use this allocation, never JSON.
+const max_docx_input = @import("docx.zig").max_bytes;
 var input: []u8 = &.{};
 var output: []u8 = &.{};
 var status: u32 = 0;
 
 export fn appVersion() u32 {
-    return 1;
+    return 2;
 }
 export fn appStatus() u32 {
     return status;

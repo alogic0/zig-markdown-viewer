@@ -89,12 +89,6 @@
     if (!on) demo.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
-  async function asset(file) {
-    const res = await fetch('engine/' + file);
-    if (!res.ok) throw Error('Missing asset ' + file);
-    return res;
-  }
-
   function htmlExport(source) {
     const article = document.createElement('article');
     article.append(documentFragment(source));
@@ -112,7 +106,7 @@
       let data = source, type = 'text/markdown;charset=utf-8';
       if (format === 'docx') {
         const fragment = sanitize(renderer.textExportHtml(source));
-        data = app.docx(ZigMarkdownDocx.parts(fragment, location.href));
+        data = app.docx(ZigMarkdownDocx.snapshot(fragment, location.href));
         type = ZigMarkdownDocx.mime;
       } else if (format === 'html') {
         data = await htmlExport(source);
@@ -187,8 +181,10 @@
       cta.href = url.href;
     }
   }
+  const revision = new URL(document.currentScript.src).search;
   async function wasm(name) {
-    const response = await asset(name + '.wasm');
+    const response = await fetch('engine/' + name + '.wasm' + revision);
+    if (!response.ok) throw Error('Missing module ' + name);
     return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
   }
   render();

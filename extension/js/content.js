@@ -202,7 +202,7 @@
     shell.querySelector('[data-action="download-docx"]').addEventListener('click', () => {
       try {
         const fragment = sanitize(state.renderer.textExportHtml(state.source));
-        const bytes = app.docx(globalThis.ZigMarkdownDocx.parts(fragment, location.href));
+        const bytes = app.docx(globalThis.ZigMarkdownDocx.snapshot(fragment, location.href));
         const name = globalThis.ZigMarkdownStandalone.downloadName(documentUrl, 'docx');
         globalThis.ZigBrowser.download(bytes, globalThis.ZigMarkdownDocx.mime, name);
         notify(`Downloaded ${name}`);

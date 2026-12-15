@@ -107,5 +107,6 @@ pub fn dispatch(allocator: std.mem.Allocator, operation: u32, value: std.json.Va
 }
 
 test {
+    _ = @import("docx.zig");
     std.testing.refAllDecls(@This());
 }

@@ -1,5 +1,6 @@
 import { assert, test, newApp } from './suite.js';
 import '../extension/js/command-palette.js';
+import '../extension/js/docx.js';
 
 const ready = newApp();
 
@@ -36,6 +37,8 @@ test('recent history respects opt-out and skips new web queries and fragments', 
 
 test('application ABI rejects malformed requests and recovers after memory growth', async () => {
   const app = await ready;
+  assert.equal(app.exports.appVersion(), 2);
+  assert.throws(() => new ZigViewerApp.App({ exports: { appVersion: () => 1 } }), /Unsupported application ABI/);
   assert.throws(() => app.call(9999, {}), /failed/);
   assert.throws(() => app.settings({ legacy: 'x'.repeat(9 * 1024 * 1024) }), /limits/);
   for (let i = 0; i < 30; i++) {
@@ -67,6 +70,28 @@ test('Word packaging rejects truncated frames and keeps the JSON request limit',
     assert.equal(exports.appAllocateDocx(128 * 1024 * 1024 + 1), 0);
     assert.equal(exports.appStatus(), 1);
   } finally { exports.appRelease(); }
+});
+
+test('Word snapshots preserve browser list values and split wide rows without losing content', async () => {
+  const app = await newApp();
+  const sample = document.createElement('template');
+  sample.innerHTML = '<ol reversed><li>first</li><li hidden>hidden</li><li value="-3">last</li></ol>' +
+    '<table><tr>' + '<td>item</td>'.repeat(63) + '<td>last cell</td></tr></table>';
+  const frame = ZigMarkdownDocx.snapshot(sample.content, 'https://example.org/view.md');
+  const first = app.docx(frame);
+  const xml = new TextDecoder().decode(first);
+  assert.match(xml, /<w:startOverride w:val="2"\/>/);
+  assert.match(xml, /<w:startOverride w:val="-3"\/>/);
+  assert.doesNotMatch(xml, /hidden/);
+  assert.equal(xml.match(/<w:tr>/g).length, 2);
+  assert.equal(xml.match(/>item<\/w:t>/g).length, 63);
+  assert.match(xml, />last cell<\/w:t>/);
+  assert.throws(() => app.docx(frame.slice(0, -1)), /Unable to package/);
+  assert.equal(app.exports.appOutputLength(), 0);
+  assert.equal(app.settings().enabled, true);
+  const again = app.docx(frame);
+  assert.equal(again.length, first.length);
+  assert.ok(again.every((byte, i) => byte === first[i]));
 });
 
 test('recent policy bounds, deduplicates, filters Unicode and discards malformed entries', async () => {

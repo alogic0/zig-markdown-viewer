@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const release_version = "0.45.9";
+const release_version = "0.45.10";
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{

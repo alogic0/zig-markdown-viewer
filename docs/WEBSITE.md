@@ -101,8 +101,9 @@ with the [extension icon](../extension/icons/favicon.svg).
 
 The build generates dark reader pages from `PRIVACY.md` and `LICENSE`.
 The playground's standalone HTML downloads also open in dark mode. Their
-reader toolbar still lets visitors switch themes. A checksum in the asset
-URLs refreshes older copies of the website styles and playground script.
+reader toolbar still lets visitors switch themes. A shared checksum on the
+script, stylesheet and Wasm URLs keeps the browser adapters in sync with
+their compiled modules across deployments.
 
 The page and social preview use the same [star atlas illustration](../site/orbit-atlas.webp).
 The four demo tabs explore a model moon's orbit through notes, equations,

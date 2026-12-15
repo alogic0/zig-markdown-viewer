@@ -10,14 +10,19 @@ cp site/site.css site/playground.js site/orbit-atlas.webp "$out/"
 cp "$ext/icons/favicon.svg" "$ext/icons/icon32.png" "$ext/icons/icon128.png" "$out/icons/"
 cp site/fonts/*.woff2 site/fonts/*-LICENSE.txt "$out/fonts/"
 cp "$ext/app.wasm" "$ext/renderer.wasm" "$ext/css/content.css" "$out/engine/"
-for module in app wasm sanitizer standalone docx; do
+modules='app wasm sanitizer standalone docx'
+for module in $modules; do
     cp "$ext/js/$module.js" "$out/engine/"
 done
 sed 's|chrome-extension://__MSG_@@extension_id__/css/fonts/|fonts/|g' "$ext/css/math.css" > "$out/engine/math.css"
 cp "$ext/css/fonts/ZigMathSTIX.woff2" "$ext/css/fonts/OFL.txt" "$out/engine/fonts/"
 cp "$ext/licenses/"*.txt LICENSE "$out/licenses/"
-# Invalidate old light styles even when the visitor has an earlier release cached.
-revision=$(cat "$out/site.css" "$out/playground.js" "$out/engine/content.css" | cksum | cut -d' ' -f1)
+# Change all script and Wasm URLs together when either side of the ABI changes.
+revision=$({
+    cat "$out/site.css" "$out/playground.js" "$out/engine/content.css" "$out/engine/math.css"
+    for module in $modules; do cat "$out/engine/$module.js"; done
+    cat "$out/engine/app.wasm" "$out/engine/renderer.wasm"
+} | cksum | cut -d' ' -f1)
 ./build.sh generate-site-index -- "$out/index.html" "$revision"
 
 # Use the reader itself for both linked documents. Keep their original sources
